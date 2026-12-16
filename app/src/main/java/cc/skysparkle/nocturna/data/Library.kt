@@ -1,0 +1,155 @@
+package cc.skysparkle.nocturna.data
+
+import android.app.DownloadManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.core.content.getSystemService
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import cc.skysparkle.nocturna.BuildConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+
+/** Скачанная сборка игры */
+@Serializable
+data class LibraryItem(
+    val slug: String,
+    val title: String,
+    val coverUrl: String = "",
+    val version: String? = null,
+    val fileId: Int,
+    val fileLabel: String = "",
+    val filename: String,
+    val platform: String = "",
+    val downloadId: Long = -1,
+    val size: Long? = null,
+    val addedAt: Long = System.currentTimeMillis(),
+)
+
+data class DownloadProgress(val status: Int, val done: Long, val total: Long) {
+    val running get() = status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_PAUSED
+    val ok get() = status == DownloadManager.STATUS_SUCCESSFUL
+    val failed get() = status == DownloadManager.STATUS_FAILED
+    val fraction get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
+}
+
+/**
+ * Библиотека: что скачано и откуда. Файлы лежат в папке приложения (Android/data/.../Download),
+ * разрешение на память не нужно. Скачивает системный DownloadManager — с уведомлением и докачкой.
+ */
+class Library(private val ctx: Context, scope: CoroutineScope, private val settings: SettingsRepo) {
+    private val key = stringPreferencesKey("library")
+    private val json = Json { ignoreUnknownKeys = true }
+    private val dm get() = ctx.getSystemService<DownloadManager>()!!
+
+    val items: StateFlow<List<LibraryItem>> = ctx.prefs.data.map { p ->
+        p[key]?.let { runCatching { json.decodeFromString(ListSerializer(LibraryItem.serializer()), it) }.getOrNull() } ?: emptyList()
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    private suspend fun save(list: List<LibraryItem>) = ctx.prefs.edit { it[key] = json.encodeToString(ListSerializer(LibraryItem.serializer()), list) }
+
+    fun fileOf(item: LibraryItem): File = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), localName(item.slug, item.fileId, item.filename))
+
+    private fun localName(slug: String, fileId: Int, filename: String) =
+        "$slug-$fileId-" + filename.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80)
+
+    suspend fun download(game: GameDetail, file: GameFile): LibraryItem {
+        val s = settings.state.value
+        val name = file.filename ?: "${game.slug}-${file.id}.bin"
+        val req = DownloadManager.Request(Uri.parse(file.publicDownloadUrl))
+            .setTitle(game.title)
+            .setDescription(file.label)
+            .addRequestHeader("User-Agent", "NocturnaAndroid/${BuildConfig.VERSION_NAME}")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, localName(game.slug, file.id, name))
+        // игры 18+ сайт отдаёт только после подтверждения возраста (cookie как в браузере)
+        if (s.mature) req.addRequestHeader("Cookie", "nx_age=1")
+        if (file.isApk) req.setMimeType(APK_MIME)
+        val old = items.value.filter { it.slug == game.slug && it.fileId == file.id }
+        old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
+        val id = dm.enqueue(req)
+        val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size)
+        save(items.value.filterNot { it.slug == game.slug && it.fileId == file.id } + item)
+        return item
+    }
+
+    fun progress(item: LibraryItem): Flow<DownloadProgress> = flow {
+        while (true) {
+            val p = query(item.downloadId) ?: run {
+                val f = fileOf(item)
+                if (f.exists()) DownloadProgress(DownloadManager.STATUS_SUCCESSFUL, f.length(), f.length()) else DownloadProgress(DownloadManager.STATUS_FAILED, 0, 0)
+            }
+            emit(p)
+            if (!p.running) break
+            delay(500)
+        }
+    }
+
+    private fun query(id: Long): DownloadProgress? {
+        if (id < 0) return null
+        dm.query(DownloadManager.Query().setFilterById(id)).use { c ->
+            if (!c.moveToFirst()) return null
+            val st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+            val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+            return DownloadProgress(st, done, total)
+        }
+    }
+
+    suspend fun cancel(item: LibraryItem) {
+        runCatching { dm.remove(item.downloadId) }
+        remove(item)
+    }
+
+    suspend fun remove(item: LibraryItem) {
+        fileOf(item).delete()
+        save(items.value.filterNot { it.slug == item.slug && it.fileId == item.fileId })
+    }
+
+    /* ---------- установка APK ---------- */
+
+    fun canInstall(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ctx.packageManager.canRequestPackageInstalls()
+
+    fun installPermissionIntent() = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+
+    fun installIntent(item: LibraryItem): Intent {
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", fileOf(item))
+        return Intent(Intent.ACTION_VIEW).setDataAndType(uri, APK_MIME)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** Пакет внутри скачанного APK и установлен ли он */
+    fun apkPackage(item: LibraryItem): String? =
+        runCatching { ctx.packageManager.getPackageArchiveInfo(fileOf(item).path, 0)?.packageName }.getOrNull()
+
+    fun launchIntent(item: LibraryItem): Intent? {
+        val pkg = apkPackage(item) ?: return null
+        return runCatching {
+            ctx.packageManager.getPackageInfo(pkg, 0)
+            ctx.packageManager.getLaunchIntentForPackage(pkg)
+        }.getOrNull()
+    }
+
+    fun isInstalled(item: LibraryItem): Boolean {
+        val pkg = apkPackage(item) ?: return false
+        return try { ctx.packageManager.getPackageInfo(pkg, 0); true } catch (_: PackageManager.NameNotFoundException) { false }
+    }
+
+    companion object { const val APK_MIME = "application/vnd.android.package-archive" }
+}

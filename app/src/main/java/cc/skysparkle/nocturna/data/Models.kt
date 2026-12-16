@@ -1,0 +1,208 @@
+package cc.skysparkle.nocturna.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/* Модели ответа Nocturna API v1 (см. /api-docs на сайте). Поля, которых нет, получают значения по умолчанию. */
+
+@Serializable
+data class Envelope<T>(val data: T, val meta: Meta? = null)
+
+@Serializable
+data class Meta(val page: Int = 1, @SerialName("per_page") val perPage: Int = 24, val total: Int? = null)
+
+@Serializable
+data class ApiError(val error: ErrorBody? = null) {
+    @Serializable data class ErrorBody(val code: String = "", val message: String = "")
+}
+
+@Serializable
+data class DevRef(val username: String = "", @SerialName("display_name") val displayName: String = "", val url: String = "")
+
+@Serializable
+data class Stats(val downloads: Int = 0, val likes: Int = 0, val rating: Double? = null, val ratings: Int = 0)
+
+@Serializable
+data class Game(
+    val id: Int,
+    val slug: String,
+    val url: String = "",
+    val title: String,
+    val tagline: String = "",
+    val version: String? = null,
+    val status: String? = null,
+    val engine: String? = null,
+    @SerialName("engine_name") val engineName: String? = null,
+    val genre: String? = null,
+    val platforms: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val labels: List<String> = emptyList(),
+    @SerialName("screenshot_url") val screenshotUrl: String? = null,
+    @SerialName("cover_url") val coverUrl: String = "",
+    @SerialName("playable_in_browser") val playableInBrowser: Boolean = false,
+    val mature: Boolean = false,
+    val developer: DevRef = DevRef(),
+    val stats: Stats = Stats(),
+    @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
+) {
+    /** Картинка пошире для баннеров: первый скриншот, иначе обложка */
+    val art: String get() = screenshotUrl ?: coverUrl
+}
+
+@Serializable
+data class GameFile(
+    val id: Int,
+    val label: String = "",
+    val filename: String? = null,
+    val platform: String = "",
+    val size: Long? = null,
+    val external: Boolean = false,
+    @SerialName("external_url") val externalUrl: String? = null,
+    @SerialName("browser_playable") val browserPlayable: Boolean = false,
+    val downloads: Int = 0,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("public_download_url") val publicDownloadUrl: String = "",
+    @SerialName("is_apk") val isApk: Boolean = false,
+)
+
+@Serializable
+data class Link(val url: String, val label: String = "")
+
+@Serializable
+data class DevlogRef(val id: Int, val title: String = "", val version: String? = null, @SerialName("created_at") val createdAt: String? = null, val url: String = "")
+
+@Serializable
+data class Play(val url: String, val width: Int = 960, val height: Int = 600)
+
+@Serializable
+data class GameDetail(
+    val id: Int,
+    val slug: String,
+    val url: String = "",
+    val title: String,
+    val tagline: String = "",
+    val version: String? = null,
+    val status: String? = null,
+    val engine: String? = null,
+    @SerialName("engine_name") val engineName: String? = null,
+    val genre: String? = null,
+    val platforms: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val labels: List<String> = emptyList(),
+    @SerialName("cover_url") val coverUrl: String = "",
+    @SerialName("playable_in_browser") val playableInBrowser: Boolean = false,
+    val mature: Boolean = false,
+    val developer: DevRef = DevRef(),
+    val stats: Stats = Stats(),
+    @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("description_html") val descriptionHtml: String = "",
+    @SerialName("description_text") val descriptionText: String = "",
+    val changelog: String = "",
+    val languages: List<String> = emptyList(),
+    val warnings: List<String> = emptyList(),
+    val links: List<Link> = emptyList(),
+    val screenshots: List<String> = emptyList(),
+    val files: List<GameFile> = emptyList(),
+    val play: Play? = null,
+    @SerialName("latest_devlogs") val latestDevlogs: List<DevlogRef> = emptyList(),
+) {
+    val apk: GameFile? get() = files.firstOrNull { it.isApk } ?: files.firstOrNull { it.platform == "android" && !it.external }
+}
+
+@Serializable
+data class Genre(val key: String, val games: Int = 0, @SerialName("art_url") val artUrl: String = "")
+
+@Serializable
+data class DevlogGame(val slug: String, val title: String = "", @SerialName("cover_url") val coverUrl: String = "", @SerialName("art_url") val artUrl: String? = null)
+
+@Serializable
+data class Devlog(
+    val id: Int,
+    val title: String = "",
+    val version: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    val excerpt: String = "",
+    val points: List<String> = emptyList(),
+    val url: String = "",
+    val game: DevlogGame = DevlogGame(""),
+    @SerialName("body_html") val bodyHtml: String? = null,
+)
+
+@Serializable
+data class Home(
+    val featured: List<Game> = emptyList(),
+    val fresh: List<Game> = emptyList(),
+    val updated: List<Game> = emptyList(),
+    @SerialName("top_rated") val topRated: List<Game> = emptyList(),
+    val android: List<Game> = emptyList(),
+    val genres: List<Genre> = emptyList(),
+    val devlogs: List<Devlog> = emptyList(),
+)
+
+@Serializable
+data class Developer(
+    val username: String,
+    @SerialName("display_name") val displayName: String = "",
+    val url: String = "",
+    @SerialName("bio_markdown") val bio: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("banner_url") val bannerUrl: String? = null,
+    val accent: String? = null,
+    val links: List<Link> = emptyList(),
+    val followers: Int = 0,
+    @SerialName("joined_at") val joinedAt: String? = null,
+    val games: List<Game> = emptyList(),
+)
+
+@Serializable
+data class Label(val key: String, val kind: String = "warn", val name: Localized = Localized(), val description: Localized = Localized())
+
+@Serializable
+data class Localized(val en: String = "", val ru: String = "") {
+    fun pick(lang: String) = if (lang == "ru" && ru.isNotBlank()) ru else en
+}
+
+@Serializable
+data class Me(
+    val username: String,
+    @SerialName("display_name") val displayName: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    val role: String = "user",
+    @SerialName("can_rate") val canRate: Boolean = false,
+    val url: String = "",
+)
+
+@Serializable
+data class Viewer(val rating: Int = 0, val liked: Boolean = false, val following: Boolean = false, val own: Boolean = false, @SerialName("can_rate") val canRate: Boolean = false)
+
+@Serializable
+data class RatingResult(val rating: Int = 0, val average: Double? = null, val ratings: Int = 0)
+
+@Serializable
+data class LikeResult(val liked: Boolean = false, val likes: Int = 0)
+
+@Serializable
+data class FollowResult(val following: Boolean = false, val followers: Int = 0)
+
+@Serializable
+data class CommentUser(val username: String = "", @SerialName("display_name") val displayName: String = "", @SerialName("avatar_url") val avatarUrl: String? = null, val developer: Boolean = false)
+
+@Serializable
+data class Comment(
+    val id: Int,
+    @SerialName("parent_id") val parentId: Int? = null,
+    val body: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+    val user: CommentUser = CommentUser(),
+    @SerialName("can_delete") val canDelete: Boolean = false,
+    val replies: List<Comment> = emptyList(),
+)
+
+@Serializable
+data class DevViewer(val following: Boolean = false, val own: Boolean = false)
+
+/** Сведения о свежей версии приложения на сайте (/assets/downloads/android.json) */
+@Serializable
+data class AppRelease(val version: String = "", @SerialName("version_code") val versionCode: Int = 0, val url: String = "", val size: Long = 0, val sha256: String = "")

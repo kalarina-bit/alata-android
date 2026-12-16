@@ -1,0 +1,629 @@
+package cc.skysparkle.nocturna.ui.screens
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import cc.skysparkle.nocturna.data.ApiException
+import cc.skysparkle.nocturna.ui.components.CommentsSection
+import cc.skysparkle.nocturna.ui.components.RateCard
+import cc.skysparkle.nocturna.ui.components.LikeButton
+import cc.skysparkle.nocturna.ui.components.SocialActions
+import cc.skysparkle.nocturna.ui.components.SocialState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
+import cc.skysparkle.nocturna.R
+import cc.skysparkle.nocturna.data.DownloadProgress
+import cc.skysparkle.nocturna.data.GameDetail
+import cc.skysparkle.nocturna.data.GameFile
+import cc.skysparkle.nocturna.data.Label
+import cc.skysparkle.nocturna.data.LibraryItem
+import cc.skysparkle.nocturna.ui.Load
+import cc.skysparkle.nocturna.ui.LocalApp
+import cc.skysparkle.nocturna.ui.components.Art
+import cc.skysparkle.nocturna.ui.components.ErrorBox
+import cc.skysparkle.nocturna.ui.components.Loading
+import cc.skysparkle.nocturna.ui.components.PlatformIcons
+import cc.skysparkle.nocturna.ui.components.Stars
+import cc.skysparkle.nocturna.ui.components.ago
+import cc.skysparkle.nocturna.ui.components.brandOf
+import cc.skysparkle.nocturna.ui.components.bytes
+import cc.skysparkle.nocturna.ui.components.compact
+import cc.skysparkle.nocturna.ui.components.genreName
+import cc.skysparkle.nocturna.ui.components.platformBrand
+import cc.skysparkle.nocturna.ui.components.statusName
+import cc.skysparkle.nocturna.ui.openUrl
+import cc.skysparkle.nocturna.ui.rememberLoad
+import cc.skysparkle.nocturna.ui.shareText
+import cc.skysparkle.nocturna.ui.theme.Nx
+import kotlinx.coroutines.launch
+
+class GameActions(
+    val back: () -> Unit,
+    val openDeveloper: (String) -> Unit,
+    val openDevlog: (Int) -> Unit,
+    val openTag: (String) -> Unit,
+    val login: () -> Unit = {},
+)
+
+/** Состояние кнопки установки — отдельно от экрана, чтобы его можно было подставить в тестах */
+sealed interface InstallState {
+    data object NoApk : InstallState
+    data object Idle : InstallState
+    data class Downloading(val progress: Float?) : InstallState
+    data class Ready(val installed: Boolean, val outdated: Boolean) : InstallState
+    data object Failed : InstallState
+}
+
+class InstallActions(val download: () -> Unit, val cancel: () -> Unit, val install: () -> Unit, val launch: () -> Unit)
+
+@Composable
+fun GameScreen(slug: String, a: GameActions) {
+    val app = LocalApp.current!!
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val mature = app.settings.state.value.mature
+    val load = rememberLoad(slug, mature) { app.api.game(slug) }
+    val labels = rememberLoad(Unit) { app.api.labels() }
+    when (val s = load.state) {
+        Load.Loading -> cc.skysparkle.nocturna.ui.components.SkeletonGame()
+        is Load.Err -> ErrorBox(s.error) { load.reload() }
+        is Load.Ok -> {
+            val g = s.value
+            val apk = g.apk
+            val items by app.library.items.collectAsState()
+            val item: LibraryItem? = apk?.let { f -> items.firstOrNull { it.slug == g.slug && it.fileId == f.id } }
+            val progress: DownloadProgress? = item?.let { app.library.progress(it).collectAsState(initial = null).value }
+            var askPermission by remember { mutableStateOf(false) }
+            val state = when {
+                apk == null -> InstallState.NoApk
+                item == null -> InstallState.Idle
+                progress == null || progress.running -> InstallState.Downloading(progress?.fraction)
+                progress.failed -> InstallState.Failed
+                else -> InstallState.Ready(installed = app.library.isInstalled(item), outdated = item.version != g.version)
+            }
+            val install = InstallActions(
+                download = { scope.launch { app.library.download(g, apk!!) } },
+                cancel = { item?.let { scope.launch { app.library.cancel(it) } } },
+                install = {
+                    if (!app.library.canInstall()) askPermission = true
+                    else item?.let { runCatching { ctx.startActivity(app.library.installIntent(it)) } }
+                },
+                launch = { item?.let { app.library.launchIntent(it) }?.let { ctx.startActivity(it) } },
+            )
+            val st by app.settings.state.collectAsState()
+            var social by remember(slug, st.token) { mutableStateOf(SocialState(signedIn = st.signedIn, likes = g.stats.likes, commentsLoading = true)) }
+            var cPage by remember(slug) { mutableIntStateOf(1) }
+            val tooFast = stringResource(R.string.error_too_fast)
+            val tooNew = stringResource(R.string.rate_too_new)
+            fun msg(e: Throwable) = when ((e as? ApiException)?.code) {
+                "account_too_new" -> tooNew
+                "too_fast", "rate_limited" -> tooFast
+                else -> e.message
+            }
+            LaunchedEffect(slug, st.token, cPage) {
+                runCatching { app.api.comments(slug, cPage) }.onSuccess { r ->
+                    social = social.copy(comments = if (cPage == 1) r.data else social.comments + r.data, commentsTotal = r.meta?.total ?: r.data.size, commentsLoading = false)
+                }.onFailure { social = social.copy(commentsLoading = false) }
+                if (st.signedIn && cPage == 1) runCatching { app.api.viewer(slug) }.onSuccess { v ->
+                    social = social.copy(liked = v.liked, myRating = v.rating, canRate = v.canRate, own = v.own)
+                }
+            }
+            val sa = SocialActions(
+                like = {
+                    if (!st.signedIn) a.login() else {
+                        val want = !social.liked
+                        social = social.copy(liked = want, likes = social.likes + if (want) 1 else -1)  // сразу, не дожидаясь сервера
+                        scope.launch { runCatching { app.api.like(slug, want) }.onSuccess { social = social.copy(liked = it.liked, likes = it.likes) }.onFailure { social = social.copy(liked = !want, message = msg(it)) } }
+                    }
+                },
+                rate = { stars ->
+                    val old = social.myRating
+                    social = social.copy(myRating = stars, message = null)
+                    scope.launch { runCatching { app.api.rate(slug, stars) }.onFailure { social = social.copy(myRating = old, message = msg(it)) } }
+                },
+                comment = { text, parent ->
+                    scope.launch {
+                        runCatching { app.api.postComment(slug, text, parent) }.onSuccess { c ->
+                            social = if (c.parentId == null) social.copy(comments = listOf(c) + social.comments, commentsTotal = social.commentsTotal + 1, message = null)
+                            else social.copy(comments = social.comments.map { if (it.id == c.parentId) it.copy(replies = it.replies + c) else it }, message = null)
+                        }.onFailure { social = social.copy(message = msg(it)) }
+                    }
+                },
+                delete = { id ->
+                    scope.launch {
+                        runCatching { app.api.deleteComment(id) }.onSuccess {
+                            social = social.copy(
+                                comments = social.comments.filter { it.id != id }.map { it.copy(replies = it.replies.filter { r -> r.id != id }) },
+                                commentsTotal = social.commentsTotal - if (social.comments.any { it.id == id }) 1 else 0,
+                            )
+                        }
+                    }
+                },
+                moreComments = { social = social.copy(commentsLoading = true); cPage++ },
+                login = a.login,
+            )
+            GameContent(g, (labels.state as? Load.Ok)?.value ?: emptyList(), state, install, a, social, sa)
+            if (askPermission) AlertDialog(
+                onDismissRequest = { askPermission = false },
+                title = { Text(stringResource(R.string.install_permission)) },
+                text = { Text(stringResource(R.string.install_permission_text)) },
+                confirmButton = { TextButton(onClick = { askPermission = false; ctx.startActivity(app.library.installPermissionIntent()) }) { Text(stringResource(R.string.open_settings)) } },
+                dismissButton = { TextButton(onClick = { askPermission = false }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GameContent(
+    g: GameDetail, labels: List<Label>, install: InstallState, ia: InstallActions, a: GameActions,
+    social: SocialState = SocialState(likes = g.stats.likes), sa: SocialActions = SocialActions(),
+) {
+    val ctx = LocalContext.current
+    val lang = LocalConfiguration.current.locales[0].language
+    var viewer by remember { mutableStateOf<Int?>(null) }
+    val list = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
+        /* ---- шапка ---- */
+        item {
+            Box {
+                Art(
+                    g.screenshots.firstOrNull() ?: g.coverUrl,
+                    Modifier.fillMaxWidth().aspectRatio(16f / 10f).graphicsLayer {
+                        if (list.firstVisibleItemIndex == 0) {
+                            val y = list.firstVisibleItemScrollOffset.toFloat()
+                            translationY = y * .5f; alpha = (1f - y / (size.height * 1.2f)).coerceIn(0f, 1f)
+                        }
+                    },
+                    RoundedCornerShape(0.dp),
+                )
+                Box(Modifier.matchParentSizeCompat().background(Brush.verticalGradient(0f to Color(0x990D0B17), .3f to Color.Transparent, .62f to Color.Transparent, 1f to Nx.Bg)))
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
+                    RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), a.back)
+                    Spacer(Modifier.weight(1f))
+                    LikeButton(social.liked, sa.like)
+                    Spacer(Modifier.width(8.dp))
+                    RoundIcon(Icons.Rounded.Share, stringResource(R.string.share_link)) { ctx.shareText("${g.title} — ${g.url}") }
+                }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOfNotNull(g.engineName?.takeIf { g.engine != "other" }, genreName(g.genre).ifBlank { null }, statusName(g.status).ifBlank { null }, if (g.mature) "18+" else null)
+                        .forEach { Chip(it) }
+                }
+                Text(g.title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 10.dp))
+                Text(
+                    stringResource(R.string.by_dev, g.developer.displayName), style = MaterialTheme.typography.titleSmall, color = Nx.RoseSoft,
+                    modifier = Modifier.padding(top = 4.dp).clip(CircleShape).clickable { a.openDeveloper(g.developer.username) }.padding(vertical = 4.dp),
+                )
+                if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodyLarge, color = Nx.Muted, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        /* ---- цифры, как у Aurora/Play ---- */
+        item {
+            Row(Modifier.padding(top = 18.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                StatCell(
+                    top = { Row(verticalAlignment = Alignment.CenterVertically) { Text(g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—", style = MaterialTheme.typography.titleMedium); Icon(Icons.Rounded.Star, null, tint = Nx.Star, modifier = Modifier.size(15.dp).padding(start = 2.dp)) } },
+                    label = if (g.stats.ratings > 0) pluralStringResource(R.plurals.ratings, g.stats.ratings, g.stats.ratings) else stringResource(R.string.no_rating),
+                )
+                StatDivider()
+                StatCell({ Text(compact(g.stats.downloads), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.downloads))
+                StatDivider()
+                StatCell({ Text(compact(social.likes), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.likes))
+                g.version?.let { StatDivider(); StatCell({ Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 1) }, stringResource(R.string.version)) }
+                g.apk?.size?.let { StatDivider(); StatCell({ Text(bytes(it), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.size)) }
+                StatDivider()
+                StatCell({ Text(ago(g.updatedAt), style = MaterialTheme.typography.titleMedium, maxLines = 1) }, stringResource(R.string.updated_at))
+            }
+        }
+        /* ---- главное действие ---- */
+        item { ActionBlock(g, install, ia) }
+        /* ---- метки (как панель приватности у Neo Store) ---- */
+        if (g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
+        item { RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) }
+        /* ---- скриншоты ---- */
+        if (g.screenshots.isNotEmpty()) item {
+            Column(Modifier.padding(top = 26.dp)) {
+                SubTitle(stringResource(R.string.screenshots))
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    itemsIndexed(g.screenshots) { i, u ->
+                        Art(u, Modifier.width(260.dp).aspectRatio(16f / 9f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)).clickable { viewer = i })
+                    }
+                }
+            }
+        }
+        /* ---- описание ---- */
+        if (g.descriptionHtml.isNotBlank() || g.descriptionText.isNotBlank()) item { About(g) }
+        if (g.changelog.isNotBlank()) item {
+            Column(Modifier.padding(top = 26.dp)) {
+                SubTitle(stringResource(R.string.changelog) + (g.version?.let { " · v$it" } ?: ""))
+                Text(
+                    g.changelog, style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .85f),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Nx.Bg2).padding(16.dp),
+                )
+            }
+        }
+        if (g.latestDevlogs.isNotEmpty()) item {
+            Column(Modifier.padding(top = 22.dp)) {
+                SubTitle(stringResource(R.string.devlogs))
+                g.latestDevlogs.forEach { d ->
+                    Row(Modifier.fillMaxWidth().clickable { a.openDevlog(d.id) }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(d.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(d.version?.let { "v$it" }, ago(d.createdAt)).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = Nx.Dim, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+        if (g.files.isNotEmpty()) item { Files(g.files) }
+        if (g.links.isNotEmpty()) item {
+            Column(Modifier.padding(top = 24.dp)) {
+                SubTitle(stringResource(R.string.links))
+                FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    g.links.forEach { l ->
+                        val b = brandOf(l.url)
+                        Row(
+                            Modifier.clip(CircleShape).background(Nx.Bg2).border(1.dp, Nx.Line, CircleShape).clickable { ctx.openUrl(l.url) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (b != null) Icon(painterResource(b.icon), null, tint = b.color, modifier = Modifier.size(16.dp))
+                            else Icon(Icons.Rounded.Link, null, tint = Nx.Muted, modifier = Modifier.size(16.dp))
+                            Text(l.label.ifBlank { l.url.removePrefix("https://") }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        item { Info(g) }
+        if (g.tags.isNotEmpty()) item {
+            FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                g.tags.forEach { t ->
+                    Text("#$t", style = MaterialTheme.typography.labelMedium, color = Nx.RoseSoft,
+                        modifier = Modifier.clip(CircleShape).background(Nx.Rose.copy(alpha = .1f)).clickable { a.openTag(t) }.padding(horizontal = 12.dp, vertical = 6.dp))
+                }
+            }
+        }
+        item { CommentsSection(social, sa, Modifier.padding(top = 24.dp)) }
+    }
+    viewer?.let { start -> ScreenshotViewer(g.screenshots, start) { viewer = null } }
+}
+
+/* ---------------- части экрана ---------------- */
+
+private fun Modifier.matchParentSizeCompat() = this.fillMaxWidth().aspectRatio(16f / 10f)
+
+@Composable
+private fun RoundIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0x990D0B17))) { Icon(icon, desc, tint = Nx.Text) }
+}
+
+@Composable
+private fun Chip(t: String) {
+    Text(t, style = MaterialTheme.typography.labelMedium, color = Nx.Text.copy(alpha = .9f),
+        modifier = Modifier.clip(CircleShape).background(Nx.Panel2).border(1.dp, Nx.Line, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp))
+}
+
+@Composable
+private fun SubTitle(t: String) = Text(t, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+
+@Composable
+private fun StatCell(top: @Composable () -> Unit, label: String) {
+    Column(Modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        top()
+        Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
+}
+
+@Composable
+private fun StatDivider() = Box(Modifier.padding(horizontal = 14.dp).width(1.dp).height(26.dp).background(Nx.Line2))
+
+@Composable
+private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
+    val ctx = LocalContext.current
+    Column(Modifier.padding(horizontal = 20.dp).padding(top = 20.dp)) {
+        AnimatedContent(
+            targetState = s,
+            contentKey = { it::class },
+            transitionSpec = { (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = .96f)) togetherWith fadeOut(tween(150)) using SizeTransform(clip = false) },
+            label = "install",
+        ) { s ->
+        when (s) {
+            InstallState.NoApk -> {
+                if (g.play != null || g.playableInBrowser) {
+                    Button(onClick = { ctx.openUrl(g.url) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) {
+                        Icon(Icons.Rounded.Language, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.in_browser))
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(16.dp)).padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.not_for_android), style = MaterialTheme.typography.titleSmall)
+                            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.available_on) + "  ", style = MaterialTheme.typography.bodySmall)
+                                PlatformIcons(g.platforms, tint = Nx.Text, size = 15.dp)
+                            }
+                        }
+                        OutlinedButton(onClick = { ctx.shareText("${g.title} — ${g.url}") }) { Text(stringResource(R.string.share_link), color = Nx.Text) }
+                    }
+                }
+            }
+            InstallState.Idle, InstallState.Failed -> {
+                Button(onClick = ia.download, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) {
+                    Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.install) + (g.apk?.size?.let { " · " + bytes(it) } ?: ""))
+                }
+                if (s == InstallState.Failed) Text(stringResource(R.string.download_failed), color = Nx.Err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            }
+            is InstallState.Downloading -> Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.downloading) + (s.progress?.let { "  ${(it * 100).toInt()}%" } ?: ""), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = ia.cancel) { Text(stringResource(R.string.cancel), color = Nx.Muted) }
+                }
+                val p by animateFloatAsState(s.progress ?: 0f, tween(450), label = "progress")
+                if (s.progress != null) LinearProgressIndicator(progress = { p }, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Nx.Rose2, trackColor = Nx.Panel2)
+                else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Nx.Rose2, trackColor = Nx.Panel2)
+            }
+            is InstallState.Ready -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                when {
+                    s.outdated -> Button(onClick = ia.download, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.update)) }
+                    s.installed -> Button(onClick = ia.launch, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.open)) }
+                    else -> Button(onClick = ia.install, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.install)) }
+                }
+                if (s.installed && !s.outdated) OutlinedButton(onClick = ia.install, modifier = Modifier.height(52.dp)) { Text(stringResource(R.string.installed), color = Nx.Muted) }
+            }
+        }
+        }
+    }
+}
+
+/** Метки, как F-Droid Anti-Features: сначала то, на что стоит обратить внимание, потом плюсы */
+@Composable
+private fun LabelsPanel(keys: List<String>, all: List<Label>, lang: String) {
+    var open by remember { mutableStateOf(false) }
+    val byKey = all.associateBy { it.key }
+    val list = keys.map { k -> byKey[k] ?: Label(k, "warn") }
+    val warn = list.filter { it.kind != "good" }
+    val good = list.filter { it.kind == "good" }
+    Column(
+        Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).clickable { open = !open }.animateContentSize().padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.labels), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            val rot by animateFloatAsState(if (open) 180f else 0f, spring(dampingRatio = .7f), label = "chev")
+            Icon(Icons.Rounded.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
+        }
+        Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (warn + good).forEach { LabelChip(it, lang) }
+        }
+        if (open) {
+            listOf(R.string.heads_up to warn, R.string.good_to_know to good).filter { it.second.isNotEmpty() }.forEach { (title, items) ->
+                Text(stringResource(title), style = MaterialTheme.typography.labelSmall, color = Nx.Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                items.forEach { l ->
+                    Row(Modifier.padding(vertical = 6.dp)) {
+                        LabelIcon(l, 18)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.titleSmall)
+                            Text(l.description.pick(lang), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun labelColor(kind: String) = when (kind) { "good" -> Nx.Ok; "bad" -> Nx.Err; else -> Nx.Warn }
+
+@Composable
+private fun LabelIcon(l: Label, size: Int) {
+    val id = afIcon(l.key)
+    if (id != 0) Icon(painterResource(id), null, tint = labelColor(l.kind), modifier = Modifier.size(size.dp))
+}
+
+@Composable
+private fun LabelChip(l: Label, lang: String) {
+    val c = labelColor(l.kind)
+    Row(
+        Modifier.clip(CircleShape).background(c.copy(alpha = .1f)).border(1.dp, c.copy(alpha = .35f), CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LabelIcon(l, 14)
+        Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.labelMedium, color = c, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+    }
+}
+
+private fun afIcon(key: String): Int = when (key) {
+    "account" -> R.drawable.af_account; "ads" -> R.drawable.af_ads; "ai" -> R.drawable.af_ai; "antivirus" -> R.drawable.af_antivirus
+    "crypto" -> R.drawable.af_crypto; "drm" -> R.drawable.af_drm; "iap" -> R.drawable.af_iap; "no_ads" -> R.drawable.af_no_ads
+    "offline" -> R.drawable.af_offline; "online" -> R.drawable.af_online; "open_source" -> R.drawable.af_open_source
+    "paywall" -> R.drawable.af_paywall; "third_party" -> R.drawable.af_third_party; "tracking" -> R.drawable.af_tracking
+    "translations" -> R.drawable.af_translations; else -> 0
+}
+
+@Composable
+private fun About(g: GameDetail) {
+    var more by remember { mutableStateOf(false) }
+    val text = remember(g.descriptionHtml) {
+        if (g.descriptionHtml.isNotBlank()) AnnotatedString.fromHtml(
+            g.descriptionHtml.replace(Regex("<img[^>]*>"), ""),
+            linkStyles = TextLinkStyles(style = SpanStyle(color = Nx.RoseSoft)),
+        ) else AnnotatedString(g.descriptionText)
+    }
+    Column(Modifier.padding(top = 26.dp)) {
+        SubTitle(stringResource(R.string.about_game))
+        Text(
+            text, style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .88f),
+            maxLines = if (more) Int.MAX_VALUE else 7, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp).animateContentSize(),
+        )
+        Text(
+            stringResource(if (more) R.string.show_less else R.string.show_more), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
+            modifier = Modifier.padding(horizontal = 12.dp).clip(CircleShape).clickable { more = !more }.padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun Files(files: List<GameFile>) {
+    val ctx = LocalContext.current
+    Column(Modifier.padding(top = 22.dp)) {
+        SubTitle(stringResource(R.string.files))
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).clip(RoundedCornerShape(16.dp)).background(Nx.Bg2)) {
+            files.forEachIndexed { i, f ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Nx.Line))
+                Row(
+                    Modifier.fillMaxWidth().clickable { ctx.openUrl(if (f.external) f.externalUrl ?: f.publicDownloadUrl else f.publicDownloadUrl) }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val b = platformBrand(f.platform)
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Nx.Panel2), contentAlignment = Alignment.Center) {
+                        if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(f.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (f.external) stringResource(R.string.external_file) else listOf(bytes(f.size), f.filename.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(if (f.external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.Rounded.Download, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Info(g: GameDetail) {
+    val rows = listOfNotNull(
+        g.genre?.let { stringResource(R.string.genre) to genreName(it) },
+        g.engineName?.let { stringResource(R.string.engine) to it },
+        statusName(g.status).ifBlank { null }?.let { stringResource(R.string.status) to it },
+        g.version?.let { stringResource(R.string.version) to it },
+        g.publishedAt?.let { stringResource(R.string.released) to ago(it) },
+        g.updatedAt?.let { stringResource(R.string.updated_at) to ago(it) },
+        g.languages.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.languages) to it.joinToString(", ") { l -> l.uppercase() } },
+    )
+    Column(Modifier.padding(top = 22.dp)) {
+        SubTitle(stringResource(R.string.info))
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).clip(RoundedCornerShape(16.dp)).background(Nx.Bg2).padding(horizontal = 16.dp, vertical = 6.dp)) {
+            rows.forEach { (k, v) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+                    Text(k, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.weight(1f))
+                    Text(v, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+/** Скриншоты на весь экран с перелистыванием */
+@Composable
+fun ScreenshotViewer(urls: List<String>, start: Int, close: () -> Unit) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val pager = rememberPagerState(initialPage = start) { urls.size }
+        Box(Modifier.fillMaxSize().background(Color(0xF2000000))) {
+            HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
+                AsyncImage(urls[i], null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().clickable(onClick = close))
+            }
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${pager.currentPage + 1} / ${urls.size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+            }
+        }
+    }
+}

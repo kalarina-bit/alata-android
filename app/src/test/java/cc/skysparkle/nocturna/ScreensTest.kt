@@ -1,0 +1,191 @@
+package cc.skysparkle.nocturna
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import cc.skysparkle.nocturna.data.Developer
+import cc.skysparkle.nocturna.data.Devlog
+import cc.skysparkle.nocturna.data.DownloadProgress
+import cc.skysparkle.nocturna.data.Envelope
+import cc.skysparkle.nocturna.data.Game
+import cc.skysparkle.nocturna.data.GameDetail
+import cc.skysparkle.nocturna.data.GameFile
+import cc.skysparkle.nocturna.data.Genre
+import cc.skysparkle.nocturna.data.Home
+import cc.skysparkle.nocturna.data.Label
+import cc.skysparkle.nocturna.data.LibraryItem
+import cc.skysparkle.nocturna.data.UserSettings
+import cc.skysparkle.nocturna.data.Api
+import cc.skysparkle.nocturna.ui.screens.BrowseContent
+import cc.skysparkle.nocturna.ui.screens.DeveloperContent
+import cc.skysparkle.nocturna.ui.screens.DevlogsContent
+import cc.skysparkle.nocturna.ui.screens.DiscoverActions
+import cc.skysparkle.nocturna.ui.screens.DiscoverContent
+import cc.skysparkle.nocturna.ui.screens.GameActions
+import cc.skysparkle.nocturna.ui.screens.GameContent
+import cc.skysparkle.nocturna.ui.screens.InstallActions
+import cc.skysparkle.nocturna.ui.screens.InstallState
+import cc.skysparkle.nocturna.ui.screens.LibraryContent
+import cc.skysparkle.nocturna.ui.screens.LibraryRow
+import cc.skysparkle.nocturna.ui.screens.SettingsActions
+import cc.skysparkle.nocturna.ui.screens.SettingsContent
+import cc.skysparkle.nocturna.ui.theme.NocturnaTheme
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.ImageResult
+import coil3.request.SuccessResult
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.net.URL
+
+/**
+ * Снимки экранов на настоящих ответах API (app/src/test/resources/fixtures).
+ * Картинки берутся с локального сервера Nocturna, если он запущен (http://localhost:3000); иначе остаются подложки.
+ * Запуск: ./gradlew recordRoborazziDebug — PNG появятся в app/build/outputs/roborazzi.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w400dp-h890dp-xxhdpi", application = android.app.Application::class)
+class ScreensTest {
+    @get:Rule val rule = createComposeRule()
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
+        private val bitmaps = HashMap<String, android.graphics.Bitmap?>()
+
+        fun <T> fixture(name: String, ser: KSerializer<T>): T =
+            json.decodeFromString(Envelope.serializer(ser), ScreensTest::class.java.getResource("/fixtures/$name.json")!!.readText()).data
+
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    @org.junit.Before fun images() {
+        run {
+            // картинки отдаём сразу из памяти, чтобы снимок не опережал загрузку
+            val loader = ImageLoader.Builder(ApplicationProvider.getApplicationContext())
+                .coroutineContext(Dispatchers.Unconfined)
+                .components {
+                    add(Interceptor { chain ->
+                        val url = chain.request.data.toString()
+                        val bmp = bitmaps.getOrPut(url) {
+                            runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) } }.getOrNull()
+                        }
+                        if (bmp != null) SuccessResult(bmp.asImage(), chain.request, DataSource.MEMORY) as ImageResult else chain.proceed()
+                    })
+                }.build()
+            SingletonImageLoader.setUnsafe(loader)
+        }
+    }
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) { Box(Modifier.fillMaxSize().statusBarsPadding()) { content() } } } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    private val noop = DiscoverActions({}, {}, { _, _ -> }, {}, {}, {}, {})
+    private val labels by lazy { fixture("labels", ListSerializer(Label.serializer())) }
+
+    @Test fun discover() = shot("01_discover") { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) }
+
+    @Test fun discoverScrolled() {
+        rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) } } }
+        rule.waitForIdle()
+        rule.scrollListTo(4)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/02_discover_lower.png")
+    }
+
+    private fun moonlitWithApk(): GameDetail {
+        val g = fixture("games_moonlit-academy", GameDetail.serializer())
+        val ash = fixture("games_ashen-crown", GameDetail.serializer())
+        val apk = GameFile(id = 99, label = "Android v0.7.3", filename = "moonlit-0.7.3.apk", platform = "android", size = 412_000_000, publicDownloadUrl = "", isApk = true)
+        return g.copy(files = listOf(apk) + g.files, screenshots = g.screenshots + ash.screenshots, platforms = g.platforms)
+    }
+
+    private val ga = GameActions({}, {}, {}, {})
+    private val ia = InstallActions({}, {}, {}, {})
+
+    @Test fun game() = shot("03_game") { GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga) }
+
+    @Test fun gameDownloading() = shot("04_game_downloading") { GameContent(moonlitWithApk(), labels, InstallState.Downloading(.42f), ia, ga) }
+
+    @Test fun gameLower() {
+        rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) { GameContent(moonlitWithApk(), labels, InstallState.Ready(installed = true, outdated = false), ia, ga) } } }
+        rule.waitForIdle()
+        rule.scrollListTo(7)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/05_game_lower.png")
+    }
+
+    @Test fun gamePc() = shot("06_game_pc_only") { GameContent(fixture("games_ashen-crown", GameDetail.serializer()), labels, InstallState.NoApk, ia, ga) }
+
+    @Test fun browse() = shot("07_browse") {
+        val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
+        val genres = fixture("genres_mature_1", ListSerializer(Genre.serializer()))
+        BrowseContent(Api.Query(), {}, list, list.size, false, null, genres, labels, false, {}, {}, {})
+    }
+
+    @Test fun developer() = shot("08_developer") { DeveloperContent(fixture("developers_EmberHollow", Developer.serializer()), {}, {}) }
+
+    @Test fun devlogs() = shot("09_devlogs") { DevlogsContent(fixture("devlogs_mature_1", ListSerializer(Devlog.serializer())), {}) }
+
+    @Test fun library() = shot("10_library") {
+        val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
+        fun row(g: Game, p: DownloadProgress, installed: Boolean, nv: String?) =
+            LibraryRow(LibraryItem(g.slug, g.title, g.coverUrl, g.version, 1, "Android", "${g.slug}.apk", "android", 1, 380_000_000), p, installed, nv)
+        LibraryContent(
+            listOf(
+                row(list[0], DownloadProgress(8, 380_000_000, 380_000_000), true, "1.5"),
+                row(list[1], DownloadProgress(2, 150_000_000, 380_000_000), false, null),
+                row(list[2], DownloadProgress(8, 380_000_000, 380_000_000), true, null),
+                row(list[3], DownloadProgress(8, 380_000_000, 380_000_000), false, null),
+            ),
+            checking = false, checked = true, check = {}, open = {}, install = {}, launch = {}, remove = {},
+        )
+    }
+
+    @Test fun skeleton() = shot("14_loading") { cc.skysparkle.nocturna.ui.components.SkeletonGame() }
+
+    @Test fun settings() = shot("11_settings") { SettingsContent(UserSettings(mature = true), SettingsActions({}, {}, {}, {})) }
+
+    @Test fun settingsSignedIn() = shot("15_settings_account") {
+        SettingsContent(UserSettings(mature = true, token = "nk_x", username = "nightowl", displayName = "Night Owl"), SettingsActions({}, {}, {}, {}),
+            cc.skysparkle.nocturna.data.AppRelease(version = "1.1.0", versionCode = 99))
+    }
+
+    @Test fun gameSocial() {
+        val comments = listOf(
+            cc.skysparkle.nocturna.data.Comment(1, body = "The new route is beautiful. Mira deserved it!", createdAt = "2026-12-16T08:00:00Z",
+                user = cc.skysparkle.nocturna.data.CommentUser("nightowl", "Night Owl"), canDelete = true,
+                replies = listOf(cc.skysparkle.nocturna.data.Comment(2, 1, "Thank you! More soon.", "2026-12-16T09:00:00Z", cc.skysparkle.nocturna.data.CommentUser("velvetdev", "velvetdev", developer = true)))),
+            cc.skysparkle.nocturna.data.Comment(3, body = "Saves from 0.6 load fine for me.", createdAt = "2026-12-15T20:00:00Z", user = cc.skysparkle.nocturna.data.CommentUser("ren", "Ren")),
+        )
+        val social = cc.skysparkle.nocturna.ui.components.SocialState(signedIn = true, liked = true, likes = 182, myRating = 4, comments = comments, commentsTotal = 2)
+        rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) {
+            GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga, social, cc.skysparkle.nocturna.ui.components.SocialActions())
+        } } }
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/16_game_like_rate.png")
+        rule.scrollListTo(13)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/17_game_comments.png")
+    }
+}

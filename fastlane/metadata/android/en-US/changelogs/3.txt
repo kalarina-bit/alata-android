@@ -1,0 +1,1 @@
+Sign in and sign up inside the app, ratings, likes, comments and follows. New design: search and genre chips on the home screen, trending shelf, floating navigation.

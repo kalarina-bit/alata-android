@@ -1,0 +1,1 @@
+First release: discover, catalog with filters, game pages, devlogs, developer profiles, APK install and library with update check.

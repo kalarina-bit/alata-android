@@ -1,0 +1,1 @@
+Crescent logo and icon, bottom navigation on every screen, animations: screen transitions, loading placeholders, press feedback, smoother carousel and install button. Fixed opening game links.
