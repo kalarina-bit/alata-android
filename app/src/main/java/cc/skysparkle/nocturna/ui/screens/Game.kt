@@ -1,5 +1,13 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import cc.skysparkle.nocturna.data.ApiException
@@ -161,22 +169,42 @@ fun GameScreen(slug: String, a: GameActions) {
             val apk = g.apk
             val items by app.library.items.collectAsState()
             val item: LibraryItem? = apk?.let { f -> items.firstOrNull { it.slug == g.slug && it.fileId == f.id } }
-            val progress: DownloadProgress? = item?.let { app.library.progress(it).collectAsState(initial = null).value }
+            // один поток прогресса на загрузку (раньше он пересоздавался при каждой перерисовке)
+            val progressFlow = remember(item?.downloadId) { item?.let { app.library.progress(it) } }
+            val progress: DownloadProgress? = progressFlow?.collectAsState(initial = null)?.value
             var askPermission by remember { mutableStateOf(false) }
+            // после возврата из установщика или настроек заново проверяем, установлено ли приложение
+            var resumes by remember { mutableIntStateOf(0) }
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            DisposableEffect(lifecycle) {
+                val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) resumes++ }
+                lifecycle.addObserver(obs)
+                onDispose { lifecycle.removeObserver(obs) }
+            }
             val state = when {
                 apk == null -> InstallState.NoApk
                 item == null -> InstallState.Idle
                 progress == null || progress.running -> InstallState.Downloading(progress?.fraction)
                 progress.failed -> InstallState.Failed
-                else -> InstallState.Ready(installed = app.library.isInstalled(item), outdated = item.version != g.version)
+                else -> { resumes; InstallState.Ready(installed = app.library.isInstalled(item), outdated = item.version != g.version) }
+            }
+            val curItem by rememberUpdatedState(item)
+            fun startInstaller() { curItem?.let { runCatching { ctx.startActivity(app.library.installIntent(it)) } } }
+            // разрешение «Установка из этого источника»: вернулись из настроек — сразу ставим, без второго нажатия
+            val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                if (app.library.canInstall()) startInstaller()
+            }
+            fun installNow() { if (!app.library.canInstall()) askPermission = true else startInstaller() }
+            // нажали «Установить» — после скачивания установщик откроется сам, как в магазине
+            var autoInstall by remember(slug) { mutableStateOf(false) }
+            LaunchedEffect(state, autoInstall) {
+                if (autoInstall && state is InstallState.Ready) { autoInstall = false; if (!state.installed || state.outdated) installNow() }
+                if (state is InstallState.Failed) autoInstall = false
             }
             val install = InstallActions(
-                download = { scope.launch { app.library.download(g, apk!!) } },
-                cancel = { item?.let { scope.launch { app.library.cancel(it) } } },
-                install = {
-                    if (!app.library.canInstall()) askPermission = true
-                    else item?.let { runCatching { ctx.startActivity(app.library.installIntent(it)) } }
-                },
+                download = { autoInstall = true; scope.launch { app.library.download(g, apk!!) } },
+                cancel = { autoInstall = false; item?.let { scope.launch { app.library.cancel(it) } } },
+                install = { installNow() },
                 launch = { item?.let { app.library.launchIntent(it) }?.let { ctx.startActivity(it) } },
             )
             val st by app.settings.state.collectAsState()
@@ -236,7 +264,7 @@ fun GameScreen(slug: String, a: GameActions) {
                 onDismissRequest = { askPermission = false },
                 title = { Text(stringResource(R.string.install_permission)) },
                 text = { Text(stringResource(R.string.install_permission_text)) },
-                confirmButton = { TextButton(onClick = { askPermission = false; ctx.startActivity(app.library.installPermissionIntent()) }) { Text(stringResource(R.string.open_settings)) } },
+                confirmButton = { TextButton(onClick = { askPermission = false; runCatching { permission.launch(app.library.installPermissionIntent()) } }) { Text(stringResource(R.string.open_settings)) } },
                 dismissButton = { TextButton(onClick = { askPermission = false }) { Text(stringResource(R.string.cancel)) } },
             )
         }
@@ -257,18 +285,19 @@ fun GameContent(
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
         /* ---- шапка ---- */
         item {
-            Box {
-                Art(
-                    g.screenshots.firstOrNull() ?: g.coverUrl,
-                    Modifier.fillMaxWidth().aspectRatio(16f / 10f).graphicsLayer {
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clipToBounds()) {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
                         if (list.firstVisibleItemIndex == 0) {
                             val y = list.firstVisibleItemScrollOffset.toFloat()
                             translationY = y * .5f; alpha = (1f - y / (size.height * 1.2f)).coerceIn(0f, 1f)
                         }
                     },
-                    RoundedCornerShape(0.dp),
-                )
-                Box(Modifier.matchParentSizeCompat().background(Brush.verticalGradient(0f to Color(0x99050505), .3f to Color.Transparent, .62f to Color.Transparent, 1f to Nx.Bg)))
+                ) {
+                    Art(g.screenshots.firstOrNull() ?: g.coverUrl, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
+                    // тень: сверху под кнопками и плавный уход фото в фон снизу
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xA6050505), .28f to Color.Transparent, .5f to Color.Transparent, .78f to Nx.Bg.copy(alpha = .75f), 1f to Nx.Bg)))
+                }
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                     RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), a.back)
                     Spacer(Modifier.weight(1f))
@@ -391,7 +420,6 @@ fun GameContent(
 
 /* ---------------- части экрана ---------------- */
 
-private fun Modifier.matchParentSizeCompat() = this.fillMaxWidth().aspectRatio(16f / 10f)
 
 @Composable
 private fun RoundIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {

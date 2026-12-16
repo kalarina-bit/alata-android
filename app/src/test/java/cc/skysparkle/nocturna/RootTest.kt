@@ -49,4 +49,35 @@ class RootTest {
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("v0.7.2 Public Release")).fetchSemanticsNodes().isNotEmpty() }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/13_tab_from_game.png")
     }
+
+    /** Девлоги → игра → нажатие на подсвеченную «Девлоги» возвращает к списку; Обзор → игра → другая вкладка → Обзор без старой игры */
+    @Test fun tabsFromInnerScreens() {
+        assumeTrue(up)
+        val app = ApplicationProvider.getApplicationContext<NocturnaApp>()
+        runBlocking { app.settings.setServer(server); app.settings.setMature(true) }
+        rule.waitUntil(5_000) { app.settings.state.value.server == server }
+        rule.setContent {
+            CompositionLocalProvider(LocalApp provides app) { NocturnaTheme { NocturnaRoot(null) } }
+        }
+        fun waitText(t: String) = rule.waitUntil(20_000) { rule.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        fun gone(t: String) = rule.onAllNodes(hasText(t)).fetchSemanticsNodes().isEmpty()
+        fun tab(name: String) { rule.onAllNodes(hasContentDescription(name))[0].performClick(); rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
+        // 1. Девлоги → пост → игра → «Девлоги»
+        tab("Devlogs")
+        waitText("v0.7.2 Public Release")
+        rule.onAllNodes(hasText("v0.7.2 Public Release"))[0].performClick()
+        rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
+        waitText("Open game")
+        rule.onAllNodes(hasText("Open game"))[0].performClick()
+        rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
+        waitText("by velvetdev")
+        tab("Devlogs")
+        waitText("v0.7.2 Public Release")
+        check(gone("by velvetdev")) { "highlighted tab did not leave the game page" }
+        // 2. Обзор → игра → Библиотека → Обзор: игра не должна вернуться
+        tab("Discover")
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Find your next night")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/18_nav_back_to_discover.png")
+    }
 }

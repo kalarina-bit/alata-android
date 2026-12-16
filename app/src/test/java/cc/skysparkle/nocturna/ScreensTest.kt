@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import cc.skysparkle.nocturna.data.Developer
 import cc.skysparkle.nocturna.data.Devlog
@@ -134,6 +136,16 @@ class ScreensTest {
         rule.waitForIdle()
         rule.scrollListTo(7)
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/05_game_lower.png")
+    }
+
+    /** Слегка прокрученная страница: фото шапки уходит в фон плавно, без резкой границы над заголовком */
+    @Test fun gameHeaderScrolled() {
+        rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) { GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga) } } }
+        rule.waitForIdle()
+        rule.onRoot().performTouchInput { swipeUp(startY = centerY, endY = centerY - 260f, durationMillis = 400) }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/19_game_header_scrolled.png")
     }
 
     @Test fun gamePc() = shot("06_game_pc_only") { GameContent(fixture("games_ashen-crown", GameDetail.serializer()), labels, InstallState.NoApk, ia, ga) }

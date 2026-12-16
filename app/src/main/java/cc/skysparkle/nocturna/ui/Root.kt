@@ -125,7 +125,8 @@ fun NocturnaRoot(deepLink: Uri?) {
     Scaffold(
         containerColor = Nx.Bg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = { if (!route.startsWith("auth")) FloatingNav(tabRoute) { t -> if (here == t) nav.popToTabTop(t) else nav.switchTab(t) } },
+        // нажатие на подсвеченную вкладку (в т.ч. со страницы игры) возвращает к её началу
+        bottomBar = { if (!route.startsWith("auth")) FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
     ) { pad ->
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
         val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("auth")) }
@@ -198,14 +199,15 @@ fun NocturnaRoot(deepLink: Uri?) {
 /** Повторное нажатие на текущую вкладку: убрать внутренние экраны поверх неё */
 private fun NavHostController.popToTabTop(route: String) {
     while (currentBackStackEntry?.destination?.route?.startsWith(route) == false && previousBackStackEntry != null) popBackStack()
+    // вкладки в стеке не оказалось (например, открыли игру по ссылке) — просто переходим на неё
+    if (currentBackStackEntry?.destination?.route?.startsWith(route) == false) switchTab(route)
 }
 
-/** Переход между вкладками: без дублей в стеке, с сохранением состояния */
+/** Переход между вкладками: вкладка всегда открывается с начала, без старых страниц игр поверх */
 private fun NavHostController.switchTab(route: String) {
     navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = !route.contains('?') }
+        popUpTo(graph.findStartDestination().id)
         launchSingleTop = true
-        restoreState = !route.contains('?')
     }
 }
 

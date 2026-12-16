@@ -149,7 +149,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                             Modifier.clip(CircleShape).background(Nx.Bg2).border(1.dp, Nx.Line, CircleShape).clickable { ctx.openUrl(l.url) }.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (b != null) Icon(painterResource(b.icon), null, tint = b.color, modifier = Modifier.size(15.dp))
+                            if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(15.dp))
                             else Icon(Icons.Rounded.Link, null, tint = Nx.Muted, modifier = Modifier.size(15.dp))
                             Text(l.label.ifBlank { l.url }, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 7.dp), maxLines = 1)
                         }
