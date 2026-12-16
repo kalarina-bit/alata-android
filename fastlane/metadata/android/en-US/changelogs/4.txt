@@ -1,0 +1,4 @@
+• New monochrome look and icon
+• App icons and phone screenshots on game pages
+• Antivirus (VirusTotal) status for every file
+• Support the developer: PayPal, Ko-fi, Patreon and more

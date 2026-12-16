@@ -119,7 +119,7 @@ fun errorText(e: Throwable): String = when {
 /** Картинка с тёмной подложкой, пока грузится */
 @Composable
 fun Art(url: String?, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(14.dp), contentScale: ContentScale = ContentScale.Crop) {
-    Box(modifier.clip(shape).background(Brush.linearGradient(listOf(Nx.Bg3, Color(0xFF241C3F))))) {
+    Box(modifier.clip(shape).background(Brush.linearGradient(listOf(Nx.Bg3, Color(0xFF1F1F1F))))) {
         if (!url.isNullOrBlank()) AsyncImage(model = url, contentDescription = null, contentScale = contentScale, modifier = Modifier.fillMaxSize())
     }
 }
@@ -157,7 +157,7 @@ fun Stars(rating: Double?, size: Dp = 13.dp) {
 }
 
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Nx.Text, bg: Color = Color(0xB30D0B17), border: Color = Nx.Line2) {
+fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Nx.Text, bg: Color = Color(0xB3050505), border: Color = Nx.Line2) {
     Text(
         text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp), color = color, maxLines = 1,
         modifier = modifier.clip(CircleShape).background(bg).border(1.dp, border, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
@@ -184,9 +184,8 @@ fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, onClick:
         Box {
             Art(g.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)))
             Row(Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                g.engineName?.takeIf { it.isNotBlank() && g.engine != "other" }?.let { Pill(it) }
                 Spacer(Modifier.weight(1f))
-                if (g.mature) Pill(stringResource(R.string.mature), color = Nx.RoseSoft, border = Nx.Rose.copy(alpha = .5f))
+                if (g.mature) Pill(stringResource(R.string.mature), color = Nx.Bg, bg = Nx.Rose2, border = Nx.Rose2)
             }
         }
         Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp, top = 9.dp))

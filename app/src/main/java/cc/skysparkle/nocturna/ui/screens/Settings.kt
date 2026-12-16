@@ -117,7 +117,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.login_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
                     Row(Modifier.padding(top = 12.dp)) {
-                        Button(onClick = a.login, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.sign_in)) }
+                        Button(onClick = a.login, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.sign_in)) }
                         Spacer(Modifier.width(10.dp))
                         OutlinedButton(onClick = a.register, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.create_account), color = Nx.Text, maxLines = 1) }
                     }

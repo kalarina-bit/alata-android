@@ -16,25 +16,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.skysparkle.nocturna.R
 
-/* Цвета сайта Nocturna (public/css/app.css) */
+/* Цвета сайта Nocturna (public/css/app.css): монохром — чёрный, белый, серые; красный только для ошибок */
 object Nx {
-    val Bg = Color(0xFF0D0B17)
-    val Bg2 = Color(0xFF141127)
-    val Bg3 = Color(0xFF1B1734)
+    val Bg = Color(0xFF050505)
+    val Bg2 = Color(0xFF0E0E0E)
+    val Bg3 = Color(0xFF171717)
     val Panel = Color(0x09FFFFFF)
     val Panel2 = Color(0x0FFFFFFF)
     val Line = Color(0x17FFFFFF)
     val Line2 = Color(0x29FFFFFF)
-    val Text = Color(0xFFECE8F5)
-    val Muted = Color(0xFFA39CBA)
-    val Dim = Color(0xFF6F6888)
-    val Rose = Color(0xFFD0546B)
-    val Rose2 = Color(0xFFE46A81)
-    val RoseSoft = Color(0xFFFF9FB5)
-    val Ok = Color(0xFF3ECF8E)
-    val Warn = Color(0xFFF5B04C)
+    val Text = Color(0xFFEDEDED)
+    val Muted = Color(0xFF9A9A9A)
+    val Dim = Color(0xFF646464)
+    val Rose = Color(0xFFF2F2F2)
+    val Rose2 = Color(0xFFFFFFFF)
+    val RoseSoft = Color(0xFFD9D9D9)
+    val Ok = Color(0xFFE6E6E6)
+    val Warn = Color(0xFFCFCFCF)
     val Err = Color(0xFFFF5D73)
-    val Star = Color(0xFFFFC94D)
+    val Star = Color(0xFFFFFFFF)
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -45,7 +45,8 @@ val Manrope = FontFamily(
     manrope(FontWeight.Bold), manrope(FontWeight.ExtraBold),
 )
 
-private val base = TextStyle(fontFamily = Manrope, color = Nx.Text)
+// цвет текста не задаём: его берут из LocalContentColor (на светлых кнопках он тёмный)
+private val base = TextStyle(fontFamily = Manrope)
 
 val NxType = Typography(
     displaySmall = base.copy(fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.8).sp),
@@ -64,14 +65,14 @@ val NxType = Typography(
 
 private val scheme = darkColorScheme(
     primary = Nx.Rose,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF3A1A2A),
-    onPrimaryContainer = Nx.RoseSoft,
+    onPrimary = Color(0xFF0A0A0A),
+    primaryContainer = Color(0xFF2A2A2A),
+    onPrimaryContainer = Color.White,
     secondary = Nx.RoseSoft,
     onSecondary = Nx.Bg,
-    secondaryContainer = Color(0x29D0546B),
+    secondaryContainer = Color(0x29FFFFFF),
     onSecondaryContainer = Nx.Text,
-    tertiary = Color(0xFF8FB8FF),
+    tertiary = Color(0xFFBDBDBD),
     background = Nx.Bg,
     onBackground = Nx.Text,
     surface = Nx.Bg,
@@ -79,10 +80,10 @@ private val scheme = darkColorScheme(
     surfaceVariant = Nx.Bg3,
     onSurfaceVariant = Nx.Muted,
     surfaceContainerLowest = Nx.Bg,
-    surfaceContainerLow = Color(0xFF110E1F),
+    surfaceContainerLow = Color(0xFF0B0B0B),
     surfaceContainer = Nx.Bg2,
     surfaceContainerHigh = Nx.Bg3,
-    surfaceContainerHighest = Color(0xFF231E40),
+    surfaceContainerHighest = Color(0xFF222222),
     outline = Nx.Line2,
     outlineVariant = Nx.Line,
     error = Nx.Err,

@@ -112,7 +112,7 @@ fun AuthScreen(register: Boolean, done: () -> Unit) {
             factory = { c ->
                 CookieManager.getInstance().setAcceptCookie(true)
                 WebView(c).apply {
-                    setBackgroundColor(android.graphics.Color.parseColor("#0D0B17"))
+                    setBackgroundColor(android.graphics.Color.parseColor("#050505"))
                     settings.javaScriptEnabled = true       // нужно для проверки Turnstile
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false

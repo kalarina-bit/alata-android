@@ -156,4 +156,11 @@
     <string name="all">Все</string>
     <string name="error_too_fast">Слишком часто. Попробуйте чуть позже.</string>
     <string name="likes">Лайки</string>
+    <string name="vt_clean">Вирусов нет · %1$s</string>
+    <string name="vt_flagged">Почти чисто · %1$s</string>
+    <string name="vt_blocked">Отмечен антивирусом — на проверке</string>
+    <string name="vt_allowed">Отмечен — разрешён модератором</string>
+    <string name="vt_waiting">Идёт проверка антивирусом</string>
+    <string name="support_dev">Поддержать автора</string>
+    <string name="support_direct">Деньги идут напрямую автору — %1$s.</string>
 </resources>

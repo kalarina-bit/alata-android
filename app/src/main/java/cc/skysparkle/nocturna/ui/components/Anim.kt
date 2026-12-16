@@ -49,7 +49,7 @@ fun Modifier.shimmer(): Modifier = composed {
     drawWithCache {
         val w = size.width
         val brush = Brush.linearGradient(
-            listOf(Nx.Bg3, Color(0xFF2A2347), Nx.Bg3),
+            listOf(Nx.Bg3, Color(0xFF262626), Nx.Bg3),
             start = Offset(w * x - w * .6f, 0f), end = Offset(w * x, size.height),
         )
         onDrawBehind { drawRect(brush) }

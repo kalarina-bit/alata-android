@@ -97,7 +97,7 @@ fun LikeButton(liked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
     val scale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(liked) { if (liked) { scale.snapTo(.7f); scale.animateTo(1f, spring(dampingRatio = .35f, stiffness = Spring.StiffnessMedium)) } }
-    IconButton(onClick = { scope.launch { onClick() } }, modifier = modifier.clip(CircleShape).background(Color(0x990D0B17))) {
+    IconButton(onClick = { scope.launch { onClick() } }, modifier = modifier.clip(CircleShape).background(Color(0x99050505))) {
         Icon(
             if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, stringResource(R.string.like),
             tint = if (liked) Nx.Rose2 else Nx.Text, modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
@@ -216,7 +216,7 @@ fun LoginSheet(onDismiss: () -> Unit, onLogin: () -> Unit, onRegister: () -> Uni
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 14.dp))
             Text(stringResource(R.string.login_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(20.dp))
-            Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) {
+            Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
                 Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
             }
             OutlinedButton(onClick = onRegister, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) {

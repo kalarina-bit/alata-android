@@ -155,4 +155,11 @@
     <string name="all">All</string>
     <string name="error_too_fast">Too fast. Try again in a moment.</string>
     <string name="likes">Likes</string>
+    <string name="vt_clean">Virus-free · %1$s</string>
+    <string name="vt_flagged">Mostly clean · %1$s</string>
+    <string name="vt_blocked">Flagged by antivirus — under review</string>
+    <string name="vt_allowed">Flagged — allowed by moderator</string>
+    <string name="vt_waiting">Antivirus check in progress</string>
+    <string name="support_dev">Support the developer</string>
+    <string name="support_direct">Money goes directly to %1$s.</string>
 </resources>

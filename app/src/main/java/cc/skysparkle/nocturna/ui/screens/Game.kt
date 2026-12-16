@@ -56,6 +56,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
@@ -250,6 +252,7 @@ fun GameContent(
     val ctx = LocalContext.current
     val lang = LocalConfiguration.current.locales[0].language
     var viewer by remember { mutableStateOf<Int?>(null) }
+    val shots = remember(g) { g.phoneScreenshots + g.screenshots }
     val list = rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
         /* ---- шапка ---- */
@@ -265,7 +268,7 @@ fun GameContent(
                     },
                     RoundedCornerShape(0.dp),
                 )
-                Box(Modifier.matchParentSizeCompat().background(Brush.verticalGradient(0f to Color(0x990D0B17), .3f to Color.Transparent, .62f to Color.Transparent, 1f to Nx.Bg)))
+                Box(Modifier.matchParentSizeCompat().background(Brush.verticalGradient(0f to Color(0x99050505), .3f to Color.Transparent, .62f to Color.Transparent, 1f to Nx.Bg)))
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
                     RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), a.back)
                     Spacer(Modifier.weight(1f))
@@ -278,10 +281,13 @@ fun GameContent(
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOfNotNull(g.engineName?.takeIf { g.engine != "other" }, genreName(g.genre).ifBlank { null }, statusName(g.status).ifBlank { null }, if (g.mature) "18+" else null)
+                    listOfNotNull(g.engineName?.takeIf { g.engine != "other" }, genreName(g.genre).takeIf { g.genre != null && g.genre != "other" && it.isNotBlank() }, statusName(g.status).takeIf { g.status != "in_dev" && it.isNotBlank() }, if (g.mature) "18+" else null)
                         .forEach { Chip(it) }
                 }
-                Text(g.title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 10.dp))
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    g.iconUrl?.let { Art(it, Modifier.padding(end = 14.dp).size(60.dp).border(1.dp, Nx.Line2, RoundedCornerShape(15.dp)), shape = RoundedCornerShape(15.dp)) }
+                    Text(g.title, style = MaterialTheme.typography.displaySmall)
+                }
                 Text(
                     stringResource(R.string.by_dev, g.developer.displayName), style = MaterialTheme.typography.titleSmall, color = Nx.RoseSoft,
                     modifier = Modifier.padding(top = 4.dp).clip(CircleShape).clickable { a.openDeveloper(g.developer.username) }.padding(vertical = 4.dp),
@@ -312,12 +318,14 @@ fun GameContent(
         if (g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
         item { RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) }
         /* ---- скриншоты ---- */
-        if (g.screenshots.isNotEmpty()) item {
+        if (shots.isNotEmpty()) item {
             Column(Modifier.padding(top = 26.dp)) {
                 SubTitle(stringResource(R.string.screenshots))
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
-                    itemsIndexed(g.screenshots) { i, u ->
-                        Art(u, Modifier.width(260.dp).aspectRatio(16f / 9f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)).clickable { viewer = i })
+                    itemsIndexed(shots) { i, u ->
+                        // скриншоты с телефона — вертикальные, как в магазине приложений
+                        if (i < g.phoneScreenshots.size) Art(u, Modifier.width(132.dp).aspectRatio(9f / 19.5f).border(1.dp, Nx.Line2, RoundedCornerShape(18.dp)).clickable { viewer = i }, shape = RoundedCornerShape(18.dp))
+                        else Art(u, Modifier.width(260.dp).aspectRatio(16f / 9f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)).clickable { viewer = i })
                     }
                 }
             }
@@ -348,6 +356,7 @@ fun GameContent(
             }
         }
         if (g.files.isNotEmpty()) item { Files(g.files) }
+        if (g.support.isNotEmpty()) item { Support(g) }
         if (g.links.isNotEmpty()) item {
             Column(Modifier.padding(top = 24.dp)) {
                 SubTitle(stringResource(R.string.links))
@@ -358,7 +367,7 @@ fun GameContent(
                             Modifier.clip(CircleShape).background(Nx.Bg2).border(1.dp, Nx.Line, CircleShape).clickable { ctx.openUrl(l.url) }.padding(horizontal = 14.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (b != null) Icon(painterResource(b.icon), null, tint = b.color, modifier = Modifier.size(16.dp))
+                            if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(16.dp))
                             else Icon(Icons.Rounded.Link, null, tint = Nx.Muted, modifier = Modifier.size(16.dp))
                             Text(l.label.ifBlank { l.url.removePrefix("https://") }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
                         }
@@ -377,7 +386,7 @@ fun GameContent(
         }
         item { CommentsSection(social, sa, Modifier.padding(top = 24.dp)) }
     }
-    viewer?.let { start -> ScreenshotViewer(g.screenshots, start) { viewer = null } }
+    viewer?.let { start -> ScreenshotViewer(shots, start) { viewer = null } }
 }
 
 /* ---------------- части экрана ---------------- */
@@ -386,7 +395,7 @@ private fun Modifier.matchParentSizeCompat() = this.fillMaxWidth().aspectRatio(1
 
 @Composable
 private fun RoundIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0x990D0B17))) { Icon(icon, desc, tint = Nx.Text) }
+    IconButton(onClick = onClick, colors = IconButtonDefaults.iconButtonColors(containerColor = Color(0x99050505))) { Icon(icon, desc, tint = Nx.Text) }
 }
 
 @Composable
@@ -422,7 +431,7 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
         when (s) {
             InstallState.NoApk -> {
                 if (g.play != null || g.playableInBrowser) {
-                    Button(onClick = { ctx.openUrl(g.url) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) {
+                    Button(onClick = { ctx.openUrl(g.url) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
                         Icon(Icons.Rounded.Language, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.in_browser))
                     }
                 } else {
@@ -442,7 +451,7 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
                 }
             }
             InstallState.Idle, InstallState.Failed -> {
-                Button(onClick = ia.download, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) {
+                Button(onClick = ia.download, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
                     Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.install) + (g.apk?.size?.let { " · " + bytes(it) } ?: ""))
                 }
                 if (s == InstallState.Failed) Text(stringResource(R.string.download_failed), color = Nx.Err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
@@ -458,9 +467,9 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
             }
             is InstallState.Ready -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
-                    s.outdated -> Button(onClick = ia.download, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.update)) }
-                    s.installed -> Button(onClick = ia.launch, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.open)) }
-                    else -> Button(onClick = ia.install, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.install)) }
+                    s.outdated -> Button(onClick = ia.download, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.update)) }
+                    s.installed -> Button(onClick = ia.launch, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.open)) }
+                    else -> Button(onClick = ia.install, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.install)) }
                 }
                 if (s.installed && !s.outdated) OutlinedButton(onClick = ia.install, modifier = Modifier.height(52.dp)) { Text(stringResource(R.string.installed), color = Nx.Muted) }
             }
@@ -566,7 +575,7 @@ private fun Files(files: List<GameFile>) {
             files.forEachIndexed { i, f ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Nx.Line))
                 Row(
-                    Modifier.fillMaxWidth().clickable { ctx.openUrl(if (f.external) f.externalUrl ?: f.publicDownloadUrl else f.publicDownloadUrl) }.padding(14.dp),
+                    Modifier.fillMaxWidth().clickable(enabled = f.available) { ctx.openUrl(if (f.external) f.externalUrl ?: f.publicDownloadUrl else f.publicDownloadUrl) }.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val b = platformBrand(f.platform)
@@ -579,13 +588,59 @@ private fun Files(files: List<GameFile>) {
                             if (f.external) stringResource(R.string.external_file) else listOf(bytes(f.size), f.filename.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                        vtText(f)?.let { (t, bad) -> Text(t, style = MaterialTheme.typography.labelMedium, color = if (bad) Nx.Err else Nx.Text, modifier = Modifier.padding(top = 3.dp)) }
                     }
-                    Icon(if (f.external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.Rounded.Download, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
+                    Icon(if (!f.available) Icons.Rounded.Lock else if (f.external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.Rounded.Download, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
                 }
             }
         }
     }
 }
+
+/** Строка о проверке антивирусом: текст и «плохо ли» */
+@Composable
+private fun vtText(f: GameFile): Pair<String, Boolean>? {
+    val v = f.virustotal ?: return null
+    val n = "${v.malicious ?: 0}/${v.engines ?: 0}"
+    return when (v.status) {
+        "clean" -> stringResource(R.string.vt_clean, n) to false
+        "flagged" -> stringResource(R.string.vt_flagged, n) to false
+        "malicious" -> stringResource(if (f.available) R.string.vt_allowed else R.string.vt_blocked) to true
+        "queued", "scanning" -> stringResource(R.string.vt_waiting) to false
+        else -> null
+    }
+}
+
+/** Поддержать разработчика: деньги идут напрямую ему */
+@Composable
+private fun Support(g: GameDetail) {
+    val ctx = LocalContext.current
+    Column(Modifier.padding(top = 24.dp)) {
+        SubTitle(stringResource(R.string.support_dev))
+        Text(stringResource(R.string.support_direct, g.developer.displayName), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            g.support.forEach { s ->
+                val b = brandOf(s.url)
+                val host = runCatching { java.net.URI(s.url).host?.removePrefix("www.") }.getOrNull() ?: s.url
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, Nx.Line2, RoundedCornerShape(14.dp)).clickable { ctx.openUrl(s.url) }.padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(18.dp))
+                    else Icon(Icons.Rounded.Favorite, null, tint = Nx.Text, modifier = Modifier.size(18.dp))
+                    Text(SUPPORT_NAMES[s.kind] ?: host, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = Nx.Dim, modifier = Modifier.size(16.dp))
+                }
+            }
+        }
+    }
+}
+
+private val SUPPORT_NAMES = mapOf(
+    "paypal" to "PayPal", "kofi" to "Ko-fi", "patreon" to "Patreon", "boosty" to "Boosty", "buymeacoffee" to "Buy Me a Coffee",
+    "liberapay" to "Liberapay", "opencollective" to "Open Collective", "githubsponsors" to "GitHub Sponsors", "subscribestar" to "SubscribeStar",
+    "pixiv" to "pixivFANBOX", "fantia" to "Fantia", "gumroad" to "Gumroad", "stripe" to "Stripe",
+)
 
 @Composable
 private fun Info(g: GameDetail) {

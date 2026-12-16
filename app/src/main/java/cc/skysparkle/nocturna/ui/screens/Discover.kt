@@ -200,7 +200,7 @@ private fun Portraits(title: String, list: List<Game>, open: (String) -> Unit, m
                         .border(1.dp, Nx.Line, RoundedCornerShape(22.dp)).clickable(interactionSource = src, indication = ripple()) { open(g.slug) },
                 ) {
                     Art(g.coverUrl, Modifier.fillMaxSize(), RoundedCornerShape(22.dp))
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Transparent, 1f to Color(0xEE0D0B17))))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Transparent, 1f to Color(0xEE050505))))
                     Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                         Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +242,7 @@ private fun Featured(list: List<Game>, open: (String) -> Unit) {
                     .border(1.dp, Nx.Line, RoundedCornerShape(24.dp)).clickable(interactionSource = src, indication = ripple()) { open(g.slug) },
             ) {
                 Art(g.art, Modifier.fillMaxSize(), RoundedCornerShape(24.dp))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .35f to Color.Transparent, 1f to Color(0xF20D0B17))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .35f to Color.Transparent, 1f to Color(0xF2050505))))
                 Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                     Text(stringResource(R.string.top_pick).uppercase(), style = MaterialTheme.typography.labelSmall, color = Nx.RoseSoft)
                     Text(g.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
@@ -340,7 +340,7 @@ private fun Genres(list: List<Genre>, open: (String) -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Art(g.artUrl, Modifier.fillMaxSize(), RoundedCornerShape(16.dp))
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x400D0B17), Color(0xC00D0B17)))))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x40050505), Color(0xC0050505)))))
                     Text(genreName(g.key).uppercase(), style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp))
                 }
             }
@@ -374,7 +374,7 @@ private fun LatestUpdate(logs: List<Devlog>, a: DiscoverActions) {
                     }
                 } else if (d.excerpt.isNotBlank()) Text(d.excerpt, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 4, modifier = Modifier.padding(top = 10.dp))
                 Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { a.openDevlog(d.id) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose)) { Text(stringResource(R.string.read_devlog)) }
+                    Button(onClick = { a.openDevlog(d.id) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.read_devlog)) }
                     OutlinedButton(onClick = { a.openGame(d.game.slug) }) { Text(stringResource(R.string.open_game), color = Nx.Text) }
                 }
                 Text(ago(d.createdAt), style = MaterialTheme.typography.bodySmall, color = Nx.Dim, modifier = Modifier.padding(top = 10.dp))

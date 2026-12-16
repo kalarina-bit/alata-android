@@ -39,6 +39,7 @@ data class Game(
     val labels: List<String> = emptyList(),
     @SerialName("screenshot_url") val screenshotUrl: String? = null,
     @SerialName("cover_url") val coverUrl: String = "",
+    @SerialName("icon_url") val iconUrl: String? = null,
     @SerialName("playable_in_browser") val playableInBrowser: Boolean = false,
     val mature: Boolean = false,
     val developer: DevRef = DevRef(),
@@ -64,7 +65,17 @@ data class GameFile(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("public_download_url") val publicDownloadUrl: String = "",
     @SerialName("is_apk") val isApk: Boolean = false,
+    val virustotal: VirusTotal? = null,
+    val available: Boolean = true,
 )
+
+/** Результат проверки файла на VirusTotal (делает сервер) */
+@Serializable
+data class VirusTotal(val status: String = "", val malicious: Int? = null, val engines: Int? = null, @SerialName("report_url") val reportUrl: String? = null)
+
+/** Ссылка «поддержать разработчика»: PayPal, Ko-fi, Patreon… */
+@Serializable
+data class SupportLink(val kind: String? = null, val url: String)
 
 @Serializable
 data class Link(val url: String, val label: String = "")
@@ -91,6 +102,7 @@ data class GameDetail(
     val tags: List<String> = emptyList(),
     val labels: List<String> = emptyList(),
     @SerialName("cover_url") val coverUrl: String = "",
+    @SerialName("icon_url") val iconUrl: String? = null,
     @SerialName("playable_in_browser") val playableInBrowser: Boolean = false,
     val mature: Boolean = false,
     val developer: DevRef = DevRef(),
@@ -104,11 +116,13 @@ data class GameDetail(
     val warnings: List<String> = emptyList(),
     val links: List<Link> = emptyList(),
     val screenshots: List<String> = emptyList(),
+    @SerialName("phone_screenshots") val phoneScreenshots: List<String> = emptyList(),
+    val support: List<SupportLink> = emptyList(),
     val files: List<GameFile> = emptyList(),
     val play: Play? = null,
     @SerialName("latest_devlogs") val latestDevlogs: List<DevlogRef> = emptyList(),
 ) {
-    val apk: GameFile? get() = files.firstOrNull { it.isApk } ?: files.firstOrNull { it.platform == "android" && !it.external }
+    val apk: GameFile? get() = files.firstOrNull { it.isApk && it.available } ?: files.firstOrNull { it.platform == "android" && !it.external && it.available }
 }
 
 @Serializable
