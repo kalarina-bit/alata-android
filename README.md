@@ -1,84 +1,110 @@
-# Nocturna для Android
+<p align="center">
+  <img src="assets/icon-rounded.png" width="104" alt="Nocturna icon">
+</p>
 
-Android-клиент магазина инди-игр [Nocturna](https://nocturna.skysparkle.cc). Kotlin, Jetpack Compose, Material 3.
-Без Google-сервисов, рекламы, трекеров и аналитики, поэтому подходит для F-Droid.
+<h1 align="center">Nocturna</h1>
 
-## Что умеет
+<p align="center">
+  <b>Indie games from their creators — discover, install and follow on Android</b><br>
+  <sub>The official app for <a href="https://nocturna.skysparkle.cc">nocturna.skysparkle.cc</a>: APKs straight from developers, devlogs, ratings and comments. No ads, no trackers.</sub>
+</p>
 
-- **Главная**: витрина, свежие игры, игры для Android, вкладки «Обновлённые / Лучшие», жанры, последний девлог.
-- **Каталог**: поиск, сортировка, фильтры по жанру и платформе, скрытие игр с нежелательными метками. Страницы подгружаются при прокрутке.
-- **Страница игры**:
-  - рейтинг, загрузки, версия, размер и дата обновления;
-  - установка APK с прогрессом;
-  - метки в стиле F-Droid: что настораживает и что хорошо;
-  - скриншоты на весь экран, описание, «Что нового», девлоги, файлы, ссылки с логотипами площадок.
-- **Девлоги** всех игр и **профили разработчиков**.
-- **Библиотека**: скачанные сборки, установка и запуск, проверка обновлений одним запросом.
-- **Настройки**:
-  - игры 18+ скрыты, пока пользователь не подтвердит возраст;
-  - свой сервер Nocturna и необязательный API-ключ.
-- Ссылки `https://nocturna.skysparkle.cc/g/…` и `/u/…` открываются в приложении.
-- Языки: английский и русский.
+<p align="center">
+  <a href="https://github.com/kalarina-bit/nocturna-android/releases/latest"><img src="assets/badges/release.svg" alt="Latest release"></a>
+  <img src="assets/badges/android.svg" alt="Android 8.0+">
+  <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: GPL-3.0"></a>
+</p>
 
-## Сервер
+<p align="center">
+  <a href="https://nocturna.skysparkle.cc/app"><img src="assets/badge_nocturna.png" height="52" alt="Get it on Nocturna"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/nocturna-android"><img src="assets/badge_obtainium.png" height="52" alt="Get it on Obtainium"></a>
+  <a href="https://github.com/kalarina-bit/nocturna-android/releases/latest"><img src="assets/badge_github.png" height="52" alt="Get it on GitHub"></a>
+</p>
 
-Нужен сервер Nocturna с API v1 из этого же обновления. Приложение использует эндпоинты:
+<p align="center">
+  <img src="assets/screenshots/1-discover.png" width="160" alt="Find your next night">
+  <img src="assets/screenshots/2-install.png" width="160" alt="One tap install">
+  <img src="assets/screenshots/3-browse.png" width="160" alt="Every genre">
+  <img src="assets/screenshots/4-creators.png" width="160" alt="Follow the creators">
+</p>
 
-| Эндпоинт | Для чего |
-|---|---|
-| `/home` | вся главная одним запросом |
-| `/games` | каталог |
-| `/games/{slug}` | страница игры |
-| `/genres` | жанры |
-| `/devlogs`, `/devlogs/{id}` | девлоги |
-| `/developers/{username}` | профиль разработчика |
-| `/labels` | метки |
-| `/updates` | проверка обновлений в библиотеке |
+## Features
 
-Файлы скачиваются по публичной ссылке `/download/{id}`. Для игр 18+ приложение передаёт cookie подтверждения возраста — так же, как браузер.
+- **Discover** — featured picks, fresh and trending games, Android games, genres and the latest devlog.
+- **Search and filters** — sort, platform and genre; hide games with labels you don't want. 18+ stays hidden until you turn it on and confirm your age.
+- **One-tap install** — the APK downloads with progress and the system installer opens by itself. The Library finds updates in one request.
+- **Safe files** — the server checks every file on VirusTotal. When a developer publishes their signing key, the app shows whether the APK matches it.
+- **Community** — sign in through the website, then rate, like, comment and follow developers.
+- **Creators** — devlogs, developer pages and direct support links: PayPal, Ko-fi, Patreon, Boosty and more.
+- **Private by design** — no analytics, no ads, no Google Play Services. You can point the app at your own Nocturna server.
+- **English and Russian**, picked from the device.
 
-Без ключа сервер даёт 30 запросов в минуту с одного адреса. Ответы кэшируются в памяти на минуту, а главная грузится одним запросом, поэтому обычному пользователю этого хватает.
+## How it works
 
-## Сборка
+The app talks to the Nocturna web API (`/api/v1`). Sign-in happens on the website inside a WebView; the app then gets a key limited to reading and social actions, which you can revoke at any time in your account settings. Games are downloaded with Android's DownloadManager and installed by the system installer — Nocturna never installs anything silently.
 
-Нужны JDK 17+ и Android SDK 36.
+Links to `https://nocturna.skysparkle.cc/g/…` and `/u/…` open in the app.
+
+## Verify the APK
+
+Every official APK is signed with the same key:
 
 ```sh
-./gradlew assembleDebug                 # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease -PsignDebug   # релиз, подписанный отладочным ключом, — для проверки
-./gradlew assembleRelease               # релиз с ключом из keystore.properties
+apksigner verify --print-certs Nocturna-v<version>.apk
 ```
 
-Для своей подписи положи `keystore.properties` рядом с `settings.gradle.kts`. В git его не добавляй:
+```
+42:F6:30:63:4B:D0:F8:7F:49:17:85:A8:84:87:70:E4:45:96:7B:36:F1:02:8E:FD:16:F8:F9:52:01:27:3A:29
+```
+
+On Android, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) with app ID `cc.skysparkle.nocturna`. The same fingerprint is published on the app's page at Nocturna.
+
+## Build
+
+JDK 17+ and Android SDK 36:
+
+```sh
+./gradlew assembleRelease
+```
+
+To sign, put `keystore.properties` next to `settings.gradle.kts` (it is ignored by git):
 
 ```properties
-storeFile=nocturna.jks
+storeFile=/path/to/release.jks
 storePassword=…
-keyAlias=nocturna
+keyAlias=…
 keyPassword=…
 ```
 
-F-Droid собирает приложение из исходников и подписывает своим ключом, ему keystore не нужен.
+<details>
+<summary>Releasing</summary>
 
-## Проверка
+1. Bump `versionName` and `versionCode` in `app/build.gradle.kts` (`versionCode` goes up by one).
+2. Add `fastlane/metadata/android/{en-US,ru-RU}/changelogs/<versionCode>.txt`.
+3. Build with `./gradlew assembleRelease` — the APK is signed by Gradle. Don't re-sign it with `apksigner`: reproducible builds compare exactly this file.
+4. Tag the commit as `v<versionName>` (e.g. `v1.2.1`) and upload the APK to the release as `Nocturna-v<versionName>.apk`.
+
+</details>
+
+<details>
+<summary>Tests</summary>
 
 ```sh
-./gradlew recordRoborazziDebug   # снимки 11 экранов в app/build/outputs/roborazzi (Robolectric, без эмулятора)
-./gradlew testDebugUnitTest      # плюс ApiTest против живого сервера (NOCTURNA_TEST_SERVER, по умолчанию localhost:3000)
+./gradlew testDebugUnitTest -Proborazzi.test.record=true
 ```
 
-Снимки строятся на настоящих ответах API из `app/src/test/resources/fixtures`.
+Robolectric renders every screen without an emulator; screenshots land in `app/build/outputs/roborazzi`. `ApiTest` and `RootTest` run against a live server (`NOCTURNA_TEST_SERVER`, default `http://localhost:3000`) and are skipped when it isn't running.
 
-## F-Droid
+</details>
 
-- Описание и скриншоты лежат в `fastlane/metadata/android/{en-US,ru-RU}`.
-- Зависимости только открытые: AndroidX, Compose, Coil, OkHttp, kotlinx.serialization.
-- Блок зависимостей в APK отключён (`dependenciesInfo`).
-- В каталоге игры с контентом для взрослых, поэтому при подаче в F-Droid стоит указать анти-функцию **NSFW**.
+## Contributing
 
-## Лицензии
+Bug reports, feature ideas, translations and pull requests are welcome in the [issue tracker](https://github.com/kalarina-bit/nocturna-android/issues). Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
-- Код — GPL-3.0-or-later (`LICENSE`).
-- Шрифт Manrope — SIL OFL 1.1 (`fonts-OFL.txt`).
-- Логотипы площадок — simple-icons (CC0).
-- Значки меток нарисованы для Nocturna.
+## Sponsor
+
+<a href="https://skysparkle.cc"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/skysparkle-dark.svg"><img src="assets/skysparkle.svg" width="20" alt=""></picture></a> Sponsored by **[Skysparkle](https://skysparkle.cc)** — independent encrypted DNS from Lithuania and the project behind Nocturna. Help keep the servers running: [support Skysparkle](https://buy.stripe.com/00wcN48ak8ZHgdIghof7i00).
+
+## License
+
+[GPL-3.0-or-later](LICENSE). Manrope font — SIL OFL 1.1 ([fonts-OFL.txt](fonts-OFL.txt)). Platform logos — [Simple Icons](https://simpleicons.org) (CC0).
