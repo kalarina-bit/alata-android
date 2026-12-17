@@ -108,7 +108,33 @@ class ScreensTest {
     private val noop = DiscoverActions({}, {}, { _, _ -> }, {}, {}, {}, {})
     private val labels by lazy { fixture("labels", ListSerializer(Label.serializer())) }
 
-    @Test fun discover() = shot("01_discover") { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) }
+    @Test fun discover() = shot("01_discover") {
+        androidx.compose.foundation.layout.Column {
+            cc.skysparkle.nocturna.ui.screens.StoreHeader(noop, null, "", false, cc.skysparkle.nocturna.ui.screens.StoreTab.ForYou) {}
+            DiscoverContent(fixture("home_mature_1", Home.serializer()), noop)
+        }
+    }
+
+    @Test fun genres() = shot("20_genres") {
+        androidx.compose.foundation.layout.Column {
+            cc.skysparkle.nocturna.ui.screens.StoreHeader(noop, null, "", false, cc.skysparkle.nocturna.ui.screens.StoreTab.Genres) {}
+            cc.skysparkle.nocturna.ui.screens.GenresContent(
+                fixture("genres_all_mature_1", ListSerializer(Genre.serializer())),
+                fixture("tags_mature_1", ListSerializer(cc.skysparkle.nocturna.data.TagGroup.serializer())), noop,
+            )
+        }
+    }
+
+    @Test fun top() = shot("21_top") {
+        androidx.compose.foundation.layout.Column {
+            cc.skysparkle.nocturna.ui.screens.StoreHeader(noop, null, "", false, cc.skysparkle.nocturna.ui.screens.StoreTab.Top) {}
+            fixture("top_mature_1", ListSerializer(Game.serializer())).forEachIndexed { i, g -> cc.skysparkle.nocturna.ui.components.RankRow(g, i + 1) {} }
+        }
+    }
+
+    @Test fun signIn() = shot("22_sign_in") { cc.skysparkle.nocturna.ui.screens.AuthScreen(register = false) {} }
+
+    @Test fun signUp() = shot("23_sign_up") { cc.skysparkle.nocturna.ui.screens.AuthScreen(register = true) {} }
 
     @Test fun discoverScrolled() {
         rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) } } }
@@ -128,6 +154,16 @@ class ScreensTest {
     private val ia = InstallActions({}, {}, {}, {})
 
     @Test fun game() = shot("03_game") { GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga) }
+
+    @Test fun gameSimilar() {
+        val similar = fixture("similar_moonlit", ListSerializer(Game.serializer()))
+        rule.setContent { NocturnaTheme { androidx.compose.material3.Surface(color = cc.skysparkle.nocturna.ui.theme.Nx.Bg) {
+            GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga, similar = similar)
+        } } }
+        rule.waitForIdle()
+        rule.scrollListTo(11)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/24_game_tags_similar.png")
+    }
 
     @Test fun gameDownloading() = shot("04_game_downloading") { GameContent(moonlitWithApk(), labels, InstallState.Downloading(.42f), ia, ga) }
 

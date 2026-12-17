@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -140,6 +141,7 @@ class GameActions(
     val openDevlog: (Int) -> Unit,
     val openTag: (String) -> Unit,
     val login: () -> Unit = {},
+    val openSimilar: (String) -> Unit = {},
 )
 
 /** Состояние кнопки установки — отдельно от экрана, чтобы его можно было подставить в тестах */
@@ -161,6 +163,7 @@ fun GameScreen(slug: String, a: GameActions) {
     val mature = app.settings.state.value.mature
     val load = rememberLoad(slug, mature) { app.api.game(slug) }
     val labels = rememberLoad(Unit) { app.api.labels() }
+    val similar = rememberLoad(slug, mature) { app.api.similar(slug) }
     when (val s = load.state) {
         Load.Loading -> cc.skysparkle.nocturna.ui.components.SkeletonGame()
         is Load.Err -> ErrorBox(s.error) { load.reload() }
@@ -210,7 +213,7 @@ fun GameScreen(slug: String, a: GameActions) {
                 if (state is InstallState.Failed) autoInstall = false
             }
             val install = InstallActions(
-                download = { autoInstall = true; scope.launch { app.library.download(g, apk!!) } },
+                download = { autoInstall = true; scope.launch { app.library.download(g, apk!!); app.api.event(g.slug, "install") } },
                 cancel = { autoInstall = false; item?.let { scope.launch { app.library.cancel(it) } } },
                 install = { installNow() },
                 launch = { item?.let { app.library.launchIntent(it) }?.let { ctx.startActivity(it) } },
@@ -267,7 +270,7 @@ fun GameScreen(slug: String, a: GameActions) {
                 moreComments = { social = social.copy(commentsLoading = true); cPage++ },
                 login = a.login,
             )
-            GameContent(g, (labels.state as? Load.Ok)?.value ?: emptyList(), state, install, a, social, sa)
+            GameContent(g, (labels.state as? Load.Ok)?.value ?: emptyList(), state, install, a, social, sa, (similar.state as? Load.Ok)?.value ?: emptyList())
             if (askPermission) AlertDialog(
                 onDismissRequest = { askPermission = false },
                 title = { Text(stringResource(R.string.install_permission)) },
@@ -284,6 +287,7 @@ fun GameScreen(slug: String, a: GameActions) {
 fun GameContent(
     g: GameDetail, labels: List<Label>, install: InstallState, ia: InstallActions, a: GameActions,
     social: SocialState = SocialState(likes = g.stats.likes), sa: SocialActions = SocialActions(),
+    similar: List<cc.skysparkle.nocturna.data.Game> = emptyList(),
 ) {
     val ctx = LocalContext.current
     val lang = LocalConfiguration.current.locales[0].language
@@ -317,11 +321,7 @@ fun GameContent(
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOfNotNull(g.engineName?.takeIf { g.engine != "other" }, genreName(g.genre).takeIf { g.genre != null && g.genre != "other" && it.isNotBlank() }, statusName(g.status).takeIf { g.status != "in_dev" && it.isNotBlank() }, if (g.mature) "18+" else null)
-                        .forEach { Chip(it) }
-                }
-                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     g.iconUrl?.let { Art(it, Modifier.padding(end = 14.dp).size(60.dp).border(1.dp, Nx.Line2, RoundedCornerShape(15.dp)), shape = RoundedCornerShape(15.dp)) }
                     Text(g.title, style = MaterialTheme.typography.displaySmall)
                 }
@@ -330,6 +330,9 @@ fun GameContent(
                     modifier = Modifier.padding(top = 4.dp).clip(CircleShape).clickable { a.openDeveloper(g.developer.username) }.padding(vertical = 4.dp),
                 )
                 if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodyLarge, color = Nx.Muted, modifier = Modifier.padding(top = 4.dp))
+                // как «Есть реклама · Покупки в приложении» в Google Play: только минусы, мелко
+                val bad = g.labels.mapNotNull { k -> labels.firstOrNull { it.key == k && it.kind == "bad" } }
+                if (bad.isNotEmpty()) Text(bad.joinToString(" · ") { it.name.pick(lang).ifBlank { it.key } }, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
         /* ---- цифры, как у Aurora/Play ---- */
@@ -341,12 +344,15 @@ fun GameContent(
                 )
                 StatDivider()
                 StatCell({ Text(compact(g.stats.downloads), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.downloads))
-                StatDivider()
-                StatCell({ Text(compact(social.likes), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.likes))
-                g.version?.let { StatDivider(); StatCell({ Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 1) }, stringResource(R.string.version)) }
+                if (g.genre != null && g.genre != "other") {
+                    StatDivider()
+                    StatCell({ Icon(genreIcon(g.genre), null, tint = Nx.Text, modifier = Modifier.size(20.dp)) }, genreName(g.genre))
+                }
+                if (g.mature) {
+                    StatDivider()
+                    StatCell({ Text("18+", style = MaterialTheme.typography.labelLarge, modifier = Modifier.border(1.5.dp, Nx.Text, RoundedCornerShape(5.dp)).padding(horizontal = 5.dp)) }, stringResource(R.string.adults))
+                }
                 g.apk?.size?.let { StatDivider(); StatCell({ Text(bytes(it), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.size)) }
-                StatDivider()
-                StatCell({ Text(ago(g.updatedAt), style = MaterialTheme.typography.titleMedium, maxLines = 1) }, stringResource(R.string.updated_at))
             }
         }
         /* ---- главное действие ---- */
@@ -413,11 +419,22 @@ fun GameContent(
             }
         }
         item { Info(g) }
-        if (g.tags.isNotEmpty()) item {
-            FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                g.tags.forEach { t ->
-                    Text("#$t", style = MaterialTheme.typography.labelMedium, color = Nx.RoseSoft,
-                        modifier = Modifier.clip(CircleShape).background(Nx.Rose.copy(alpha = .1f)).clickable { a.openTag(t) }.padding(horizontal = 12.dp, vertical = 6.dp))
+        if (g.tagNames.isNotEmpty()) item {
+            Column(Modifier.padding(top = 18.dp)) {
+                SubTitle(stringResource(R.string.tags))
+                FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    g.tagNames.forEach { t ->
+                        Text(t.pick(lang), style = MaterialTheme.typography.labelMedium, color = Nx.Text,
+                            modifier = Modifier.clip(CircleShape).border(1.dp, Nx.Line2, CircleShape).clickable { a.openTag(t.key) }.padding(horizontal = 12.dp, vertical = 7.dp))
+                    }
+                }
+            }
+        }
+        if (similar.isNotEmpty()) item {
+            Column(Modifier.padding(top = 18.dp)) {
+                SubTitle(stringResource(R.string.similar_games))
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    items(similar, key = { it.id }) { sg -> cc.skysparkle.nocturna.ui.components.GameCard(sg, width = 156.dp) { a.openSimilar(sg.slug) } }
                 }
             }
         }
@@ -517,41 +534,41 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
 /** Метки, как F-Droid Anti-Features: сначала то, на что стоит обратить внимание, потом плюсы */
 @Composable
 private fun LabelsPanel(keys: List<String>, all: List<Label>, lang: String) {
-    var open by remember { mutableStateOf(false) }
     val byKey = all.associateBy { it.key }
-    val list = keys.map { k -> byKey[k] ?: Label(k, "warn") }
-    val warn = list.filter { it.kind != "good" }
-    val good = list.filter { it.kind == "good" }
+    val list = keys.mapNotNull { k -> byKey[k] } // неизвестные (устаревшие) метки не показываем
+    if (list.isEmpty()) return
+    val minus = list.filter { it.kind != "good" }.sortedBy { if (it.kind == "bad") 0 else 1 }
+    val plus = list.filter { it.kind == "good" }
+    // как Anti-Features в F-Droid: значок, название и пояснение; плюсы — одной строкой внизу
     Column(
         Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).clickable { open = !open }.animateContentSize().padding(14.dp),
+            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.labels), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            val rot by animateFloatAsState(if (open) 180f else 0f, spring(dampingRatio = .7f), label = "chev")
-            Icon(Icons.Rounded.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
+        Text(stringResource(R.string.labels), style = MaterialTheme.typography.titleSmall)
+        minus.forEach { l ->
+            Row(Modifier.padding(top = 12.dp)) {
+                LabelIcon(l, 18)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.titleSmall)
+                    Text(l.description.pick(lang), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
+                }
+            }
         }
-        Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (warn + good).forEach { LabelChip(it, lang) }
-        }
-        if (open) {
-            listOf(R.string.heads_up to warn, R.string.good_to_know to good).filter { it.second.isNotEmpty() }.forEach { (title, items) ->
-                Text(stringResource(title), style = MaterialTheme.typography.labelSmall, color = Nx.Muted, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                items.forEach { l ->
-                    Row(Modifier.padding(vertical = 6.dp)) {
-                        LabelIcon(l, 18)
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.titleSmall)
-                            Text(l.description.pick(lang), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+        if (plus.isNotEmpty()) FlowRow(
+            Modifier.padding(top = if (minus.isEmpty()) 10.dp else 14.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            plus.forEach { l ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LabelIcon(l, 15)
+                    Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }
     }
 }
 
-private fun labelColor(kind: String) = when (kind) { "good" -> Nx.Ok; "bad" -> Nx.Err; else -> Nx.Warn }
+private fun labelColor(kind: String) = when (kind) { "bad" -> Nx.Text; else -> Nx.Muted }
 
 @Composable
 private fun LabelIcon(l: Label, size: Int) {

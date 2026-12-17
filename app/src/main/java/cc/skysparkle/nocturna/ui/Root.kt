@@ -160,16 +160,17 @@ fun NocturnaRoot(deepLink: Uri?) {
                         openDevlogs = { nav.switchTab("devlogs") },
                         openSearch = { nav.switchTab("browse?focus=1") },
                         openSettings = { nav.navigate("settings") },
+                        openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
                     ))
                 }
             }
             composable(
-                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}",
-                arguments = listOf("q", "sort", "genre", "platform", "focus").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
+                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}",
+                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
             ) { e ->
                 val a = e.arguments
                 Box(Modifier.statusBarsPadding()) {
-                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1"), game)
+                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty()), game)
                 }
             }
             composable("devlogs") { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } }
@@ -183,7 +184,8 @@ fun NocturnaRoot(deepLink: Uri?) {
             composable("game/{slug}", arguments = listOf(navArgument("slug") { type = NavType.StringType })) { e ->
                 GameScreen(e.arguments?.getString("slug").orEmpty(), GameActions(
                     back = { nav.popBackStack() }, openDeveloper = dev, openDevlog = devlog,
-                    openTag = { t -> nav.switchTab("browse?q=${enc(t)}") },
+                    openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
+                    openSimilar = game,
                     login = login,
                 ))
             }

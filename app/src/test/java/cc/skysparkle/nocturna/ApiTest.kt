@@ -30,24 +30,21 @@ class ApiTest {
         println("OK: featured=${home.featured.size} games=${page.meta?.total} dev=${dev.username} devlogs=${logs.size}")
     }
 
-    /** Вход как в приложении: регистрация на сайте → «Разрешить» → ключ; затем соцфункции и выход */
+    /** Регистрация и вход прямо в приложении (без WebView): защита от ботов, ключ, соцфункции, выход */
     @Test fun signInAndSocial() = runBlocking {
         assumeTrue("server not running", up)
-        val jar = object : okhttp3.CookieJar {
-            val store = mutableListOf<okhttp3.Cookie>()
-            override fun saveFromResponse(url: okhttp3.HttpUrl, cookies: List<okhttp3.Cookie>) { store += cookies }
-            override fun loadForRequest(url: okhttp3.HttpUrl) = store.toList()
-        }
-        val web = okhttp3.OkHttpClient.Builder().cookieJar(jar).followRedirects(false).build()
         val user = "apptest" + (System.currentTimeMillis() % 1_000_000)
-        val state = "state_" + "x".repeat(20)
-        fun post(path: String, vararg f: Pair<String, String>) = web.newCall(okhttp3.Request.Builder().url("$server$path").header("Origin", server)
-            .post(okhttp3.FormBody.Builder().apply { f.forEach { add(it.first, it.second) } }.build()).build()).execute()
-        post("/register", "type" to "user", "username" to user, "email" to "$user@example.com", "password" to "password123", "adult" to "1", "next" to "/app/authorize?state=$state").use {
-            assertTrue("register → ${it.code} ${it.header("location")}", it.header("location")?.contains("/app/authorize") == true)
-        }
-        val page = post("/app/authorize", "state" to state).use { it.body.string() }
-        val token = java.net.URLDecoder.decode(Regex("token=([^\"&]+)").find(page)!!.groupValues[1], "UTF-8")
+        val guest = Api(Api.defaultHttp()) { Api.Config(server, null, mature = true) }
+        val ch = guest.challenge()
+        val nonce = cc.skysparkle.nocturna.ui.screens.solveChallenge(ch.challenge, ch.bits)
+        val reg = guest.register(user, "$user@example.com", "password123", developer = false, challenge = ch.challenge, nonce = nonce, device = "Robolectric")
+        assertTrue(reg.user.username == user && reg.token.startsWith("nk_"))
+        // тот же вызов второй раз не принимается
+        val reused = runCatching { guest.register(user + "x", "${user}x@example.com", "password123", false, ch.challenge, nonce, "x") }.exceptionOrNull() as? cc.skysparkle.nocturna.data.ApiException
+        assertTrue("challenge reuse rejected: ${reused?.code}", reused?.code == "challenge_used")
+        val wrong = runCatching { guest.login(user, "nope-nope", "x") }.exceptionOrNull() as? cc.skysparkle.nocturna.data.ApiException
+        assertTrue(wrong?.code == "wrong_credentials")
+        val token = guest.login(user, "password123", "Robolectric").token
         val api = Api(Api.defaultHttp()) { Api.Config(server, null, mature = true, token = token) }
         assertTrue(api.me().username == user)
         assertTrue(api.like("ashen-crown", true).liked)
@@ -58,8 +55,22 @@ class ApiTest {
         val tooNew = runCatching { api.rate("ashen-crown", 5) }.exceptionOrNull() as? cc.skysparkle.nocturna.data.ApiException
         assertTrue("new accounts can't rate", tooNew?.code == "account_too_new")
         api.revoke()
+        api.revoke()
         assertTrue(runCatching { api.me() }.isFailure)
         println("OK social: $user")
+    }
+
+    /** Рекомендации гостю по X-Client-Id: скачал игру → подборка становится личной */
+    @Test fun recommendations() = runBlocking {
+        assumeTrue("server not running", up)
+        val id = "testclient" + System.currentTimeMillis()
+        val api = Api(Api.defaultHttp()) { Api.Config(server, null, mature = true, clientId = id, track = true) }
+        assertTrue(!api.recommendations().personal)
+        api.event("moonlit-academy", "install")
+        val r = api.recommendations()
+        assertTrue("personal after install", r.personal && r.forYou.none { it.slug == "moonlit-academy" })
+        assertTrue(api.genres(all = true).size >= 20 && api.tags().isNotEmpty() && api.top("popular").isNotEmpty())
+        println("OK recs: ${r.forYou.map { it.slug }} because=${r.because.map { it.seed.slug }}")
     }
 
     @Test fun matureHiddenByDefault() = runBlocking {

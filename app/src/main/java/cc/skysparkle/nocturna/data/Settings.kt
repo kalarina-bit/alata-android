@@ -23,6 +23,10 @@ data class UserSettings(
     val username: String = "",
     val displayName: String = "",
     val avatarUrl: String = "",
+    /** случайный id установки для рекомендаций гостю (не связан с аккаунтом и устройством) */
+    val clientId: String = "",
+    /** рекомендации по истории: выключены, пока человек сам не включит (приложение ничего не сообщает о просмотрах без согласия) */
+    val personalized: Boolean = false,
 ) {
     val signedIn get() = token.isNotBlank()
 }
@@ -35,6 +39,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     private val kUser = stringPreferencesKey("username")
     private val kName = stringPreferencesKey("display_name")
     private val kAvatar = stringPreferencesKey("avatar_url")
+    private val kClient = stringPreferencesKey("client_id")
+    private val kPersonal = booleanPreferencesKey("personalized")
 
     val state: StateFlow<UserSettings> = ctx.prefs.data.map {
         UserSettings(
@@ -45,6 +51,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
             username = it[kUser] ?: "",
             displayName = it[kName] ?: "",
             avatarUrl = it[kAvatar] ?: "",
+            clientId = it[kClient] ?: "",
+            personalized = it[kPersonal] ?: false,
         )
     }.stateIn(scope, SharingStarted.Eagerly, UserSettings())
 
@@ -53,6 +61,19 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     suspend fun setMature(v: Boolean) = ctx.prefs.edit { it[kMature] = v }
     suspend fun signIn(token: String, me: Me) = ctx.prefs.edit {
         it[kToken] = token; it[kUser] = me.username; it[kName] = me.displayName; it[kAvatar] = me.avatarUrl ?: ""
+    }
+    suspend fun signIn(token: String, u: AuthUser) = ctx.prefs.edit {
+        it[kToken] = token; it[kUser] = u.username; it[kName] = u.displayName; it[kAvatar] = u.avatarUrl ?: ""
+    }
+    suspend fun setPersonalized(v: Boolean) = ctx.prefs.edit { it[kPersonal] = v }
+    /** id установки создаётся один раз; «Выключить рекомендации» гостя создаёт новый */
+    suspend fun ensureClientId(reset: Boolean = false): String {
+        var id = ""
+        ctx.prefs.edit {
+            id = it[kClient]?.takeIf { v -> v.isNotBlank() && !reset } ?: java.util.UUID.randomUUID().toString().replace("-", "")
+            it[kClient] = id
+        }
+        return id
     }
     suspend fun signOut() = ctx.prefs.edit { it.remove(kToken); it.remove(kUser); it.remove(kName); it.remove(kAvatar) }
 

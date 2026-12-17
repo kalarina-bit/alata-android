@@ -1,10 +1,12 @@
 <p>Nocturna is a store for independent games, published by the people who make them. This app is the Android client for the Nocturna website.</p>
 <ul>
-<li>Browse new, updated and top-rated games, filter by genre and platform</li>
+<li>For you, Top charts, New and Genres</li>
 <li>Install Android builds — APK, APKS and XAPK — and get notified in the library when a new version is out</li>
-<li>Read devlogs and changelogs, see screenshots, files and links of each game</li>
+<li>Similar games, devlogs, changelogs, screenshots, files and links of each game</li>
 <li>Labels show what to expect: ads, online-only, paid content, works offline and more</li>
+<li>Sign in or create an account right in the app to rate, like, comment and follow developers</li>
+<li>Optional personal recommendations</li>
 <li>Use your own Nocturna server and an optional API key</li>
 </ul>
-<p>No ads, no trackers, no analytics. The app talks only to the Nocturna server you choose.</p>
+<p>No ads, no third-party trackers or analytics. The app talks only to the Nocturna server you choose.</p>
 <p>Some games on Nocturna are for adults only. They stay hidden until you confirm your age in the settings.</p>

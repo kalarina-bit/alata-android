@@ -13,7 +13,7 @@ data class Meta(val page: Int = 1, @SerialName("per_page") val perPage: Int = 24
 
 @Serializable
 data class ApiError(val error: ErrorBody? = null) {
-    @Serializable data class ErrorBody(val code: String = "", val message: String = "")
+    @Serializable data class ErrorBody(val code: String = "", val message: String = "", val field: String? = null)
 }
 
 @Serializable
@@ -34,8 +34,10 @@ data class Game(
     val engine: String? = null,
     @SerialName("engine_name") val engineName: String? = null,
     val genre: String? = null,
+    @SerialName("genre_name") val genreLabel: Localized? = null,
     val platforms: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    @SerialName("tag_names") val tagNames: List<TagName> = emptyList(),
     val labels: List<String> = emptyList(),
     @SerialName("screenshot_url") val screenshotUrl: String? = null,
     @SerialName("cover_url") val coverUrl: String = "",
@@ -105,8 +107,10 @@ data class GameDetail(
     val engine: String? = null,
     @SerialName("engine_name") val engineName: String? = null,
     val genre: String? = null,
+    @SerialName("genre_name") val genreLabel: Localized? = null,
     val platforms: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    @SerialName("tag_names") val tagNames: List<TagName> = emptyList(),
     val labels: List<String> = emptyList(),
     @SerialName("cover_url") val coverUrl: String = "",
     @SerialName("icon_url") val iconUrl: String? = null,
@@ -133,7 +137,50 @@ data class GameDetail(
 }
 
 @Serializable
-data class Genre(val key: String, val games: Int = 0, @SerialName("art_url") val artUrl: String = "")
+data class Genre(val key: String, val games: Int = 0, @SerialName("art_url") val artUrl: String? = null, val name: Localized = Localized(), val icon: String = "")
+
+/** Тег из словаря сайта: ключ и название на двух языках */
+@Serializable
+data class TagName(val key: String, val en: String = "", val ru: String = "") {
+    fun pick(lang: String) = if (lang == "ru" && ru.isNotBlank()) ru else en.ifBlank { key }
+}
+
+@Serializable
+data class TagItem(val key: String, val name: Localized = Localized(), val games: Int = 0)
+
+@Serializable
+data class TagGroup(val key: String, val name: Localized = Localized(), val tags: List<TagItem> = emptyList())
+
+/** Ряд «Похоже на …»: игра-основа и похожие на неё */
+@Serializable
+data class SeedRef(val slug: String, val title: String = "")
+
+@Serializable
+data class BecauseRow(val seed: SeedRef, val games: List<Game> = emptyList())
+
+@Serializable
+data class Recommendations(
+    val personal: Boolean = false,
+    @SerialName("for_you") val forYou: List<Game> = emptyList(),
+    val because: List<BecauseRow> = emptyList(),
+    @SerialName("top_charts") val topCharts: List<Game> = emptyList(),
+)
+
+/* ---------- вход и регистрация в приложении ---------- */
+@Serializable
+data class Challenge(val challenge: String, val bits: Int = 18)
+
+@Serializable
+data class AuthUser(
+    val username: String,
+    @SerialName("display_name") val displayName: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    val role: String = "user",
+    val personalized: Boolean = true,
+)
+
+@Serializable
+data class AuthResult(val token: String, val user: AuthUser)
 
 @Serializable
 data class DevlogGame(val slug: String, val title: String = "", @SerialName("cover_url") val coverUrl: String = "", @SerialName("art_url") val artUrl: String? = null)
@@ -160,6 +207,11 @@ data class Home(
     val android: List<Game> = emptyList(),
     val genres: List<Genre> = emptyList(),
     val devlogs: List<Devlog> = emptyList(),
+    /** true — подборка построена по истории человека, false — просто популярное */
+    val personal: Boolean = false,
+    @SerialName("for_you") val forYou: List<Game> = emptyList(),
+    val because: List<BecauseRow> = emptyList(),
+    @SerialName("top_charts") val topCharts: List<Game> = emptyList(),
 )
 
 @Serializable
@@ -193,6 +245,7 @@ data class Me(
     val role: String = "user",
     @SerialName("can_rate") val canRate: Boolean = false,
     val url: String = "",
+    val personalized: Boolean = true,
 )
 
 @Serializable

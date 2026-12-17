@@ -77,11 +77,11 @@ class RootTest {
         // 2. Обзор → игра → Библиотека → Обзор: игра не должна вернуться
         tab("Discover")
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Find your next night")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("For you")).fetchSemanticsNodes().isNotEmpty() }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/18_nav_back_to_discover.png")
         // 3. Девлоги → Обзор → Настройки: подсвечен «Обзор», а не «Девлоги»
         tab("Devlogs"); waitText("v0.7.2 Public Release")
-        tab("Discover"); rule.waitUntil(20_000) { rule.onAllNodes(hasText("Find your next night")).fetchSemanticsNodes().isNotEmpty() }
+        tab("Discover"); rule.waitUntil(20_000) { rule.onAllNodes(hasText("For you")).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(hasContentDescription("Account"))[0].performClick()
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         waitText("Show 18+ games")

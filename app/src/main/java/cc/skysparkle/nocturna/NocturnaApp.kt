@@ -13,6 +13,7 @@ import cc.skysparkle.nocturna.data.SettingsRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
 
 /** Простой контейнер зависимостей: без DI-библиотек, всё создаётся один раз. */
@@ -21,9 +22,15 @@ class NocturnaApp : Application(), SingletonImageLoader.Factory {
     val http by lazy { Api.defaultHttp() }
     val settings by lazy { SettingsRepo(this, scope) }
     val api by lazy {
-        Api(http) { settings.state.value.let { Api.Config(it.server, it.apiKey, it.mature, it.token) } }
+        Api(http) { settings.state.value.let { Api.Config(it.server, it.apiKey, it.mature, it.token, it.clientId.takeIf { _ -> it.personalized }, track = it.personalized) } }
     }
     val library by lazy { Library(this, scope, settings) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // случайный id установки для рекомендаций (создаётся один раз)
+        scope.launch { settings.ensureClientId() }
+    }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }

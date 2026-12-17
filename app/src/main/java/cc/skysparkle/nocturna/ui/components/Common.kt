@@ -1,5 +1,15 @@
 package cc.skysparkle.nocturna.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalConfiguration
+
 import androidx.compose.runtime.remember
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -95,6 +105,15 @@ fun genreName(key: String?): String = when (key) {
     "platformer" -> stringResource(R.string.g_platformer)
     "management" -> stringResource(R.string.g_management)
     "kinetic_novel" -> stringResource(R.string.g_kinetic_novel)
+    "board" -> stringResource(R.string.g_board)
+    "arcade" -> stringResource(R.string.g_arcade)
+    "shooter" -> stringResource(R.string.g_shooter)
+    "fighting" -> stringResource(R.string.g_fighting)
+    "rhythm" -> stringResource(R.string.g_rhythm)
+    "interactive_fiction" -> stringResource(R.string.g_interactive_fiction)
+    "casual" -> stringResource(R.string.g_casual)
+    "idle" -> stringResource(R.string.g_idle)
+    "racing" -> stringResource(R.string.g_racing)
     else -> stringResource(R.string.g_other)
 }
 
@@ -173,58 +192,86 @@ fun PlatformIcons(platforms: List<String>, tint: Color = Nx.Muted, size: Dp = 13
 
 /* ---------------- карточки игр ---------------- */
 
-/** Карточка как на сайте: обложка 16:9, движок, 18+, название, разработчик · версия, рейтинг/лайки, платформы */
+/** Подпись карточки как в Google Play: жанр · оценка (или скачивания) */
 @Composable
-fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, onClick: () -> Unit) {
+fun cardMeta(g: Game): String {
+    val genre = genreName(g.genre).takeIf { g.genre != null && g.genre != "other" && it.isNotBlank() }
+    val score = g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: g.stats.downloads.takeIf { it > 0 }?.let { "${compact(it)} ↓" }
+    return listOfNotNull(genre ?: g.developer.displayName.ifBlank { null }, score).joinToString(" · ")
+}
+
+/**
+ * Карточка в духе Google Play: картинка, значок, название, жанр и оценка. Без плашек и значков поверх.
+ * onHide — долгое нажатие открывает «Не интересно» (для подборки «Для вас»).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Boolean = false, onHide: (() -> Unit)? = null, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
+    var menu by remember { mutableStateOf(false) }
     Column(
         (if (width != null) modifier.width(width) else modifier.fillMaxWidth())
-            .pressScale(src).clip(RoundedCornerShape(16.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(bottom = 6.dp),
+            .pressScale(src).clip(RoundedCornerShape(16.dp))
+            .combinedClickable(interactionSource = src, indication = ripple(), onClick = onClick, onLongClick = onHide?.let { { menu = true } })
+            .padding(bottom = 4.dp),
     ) {
         Box {
-            Art(g.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)))
-            Row(Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Spacer(Modifier.weight(1f))
-                if (g.mature) Pill(stringResource(R.string.mature), color = Nx.Bg, bg = Nx.Rose2, border = Nx.Rose2)
+            Art(if (wide) g.art else g.coverUrl, Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 16f / 10f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)))
+            if (onHide != null) DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Nx.Bg3) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { menu = false; onHide() })
             }
         }
-        Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp, top = 9.dp))
-        Text(
-            listOfNotNull(g.developer.displayName.ifBlank { null }, g.version?.let { "v$it" }).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp),
-        )
-        Row(Modifier.padding(start = 2.dp, top = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (g.stats.rating != null) Stars(g.stats.rating, 12.dp) else {
-                Icon(Icons.Rounded.Favorite, null, tint = Nx.Dim, modifier = Modifier.size(12.dp))
-                Text(" ${compact(g.stats.likes)}", style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.Top) {
+            if (g.iconUrl != null) Art(g.iconUrl, Modifier.padding(end = 10.dp).size(if (wide) 40.dp else 34.dp), RoundedCornerShape(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(g.title, style = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val meta = cardMeta(g)
+                if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
-            Spacer(Modifier.width(10.dp))
-            Icon(Icons.Rounded.Download, null, tint = Nx.Dim, modifier = Modifier.size(12.dp))
-            Text(" ${compact(g.stats.downloads)}", style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.weight(1f))
-            PlatformIcons(g.platforms, tint = Nx.Dim, size = 12.dp)
         }
     }
 }
 
-/** Строка списка (вкладки, каталог в виде списка): маленькая обложка, название, жанр · движок, теги */
+/** Строка списка: значок, название, жанр · движок, теги из словаря */
 @Composable
 fun GameRow(g: Game, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
+    val lang = LocalConfiguration.current.locales[0].language
     Row(
         modifier.fillMaxWidth().pressScale(src, .98f).clip(RoundedCornerShape(14.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Art(g.coverUrl, Modifier.size(64.dp).border(1.dp, Nx.Line, RoundedCornerShape(16.dp)), RoundedCornerShape(16.dp))
+        Art(g.iconUrl ?: g.coverUrl, Modifier.size(64.dp).border(1.dp, Nx.Line, RoundedCornerShape(16.dp)), RoundedCornerShape(16.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOf(genreName(g.genre), g.engineName.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, maxLines = 1)
-            if (g.tags.isNotEmpty()) Text(
-                g.tags.take(3).joinToString("  ") { "#$it" }, style = MaterialTheme.typography.bodySmall, color = Nx.RoseSoft.copy(alpha = .85f),
+            if (g.tagNames.isNotEmpty()) Text(
+                g.tagNames.take(3).joinToString(" · ") { it.pick(lang) }, style = MaterialTheme.typography.bodySmall, color = Nx.Dim,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
             )
         }
         trailing?.invoke()
+    }
+}
+
+/** Строка топ-чарта: место, значок, название, автор, жанр · оценка */
+@Composable
+fun RankRow(g: Game, n: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    Row(
+        modifier.fillMaxWidth().pressScale(src, .98f).clip(RoundedCornerShape(14.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$n", style = MaterialTheme.typography.titleSmall, color = Nx.Muted, modifier = Modifier.width(26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Art(g.iconUrl ?: g.coverUrl, Modifier.padding(start = 6.dp).size(56.dp).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)), RoundedCornerShape(14.dp))
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(g.developer.displayName, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val genre = genreName(g.genre).takeIf { g.genre != null && g.genre != "other" }
+            val score = g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: g.stats.downloads.takeIf { it > 0 }?.let { "${compact(it)} ↓" }
+            val meta = listOfNotNull(genre, score).joinToString(" · ")
+            if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
+        }
     }
 }
 

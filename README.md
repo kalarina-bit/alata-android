@@ -22,26 +22,28 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/1-discover.png" width="160" alt="Find your next night">
+  <img src="assets/screenshots/1-discover.png" width="160" alt="For you">
   <img src="assets/screenshots/2-install.png" width="160" alt="One tap install">
-  <img src="assets/screenshots/3-browse.png" width="160" alt="Every genre">
-  <img src="assets/screenshots/4-creators.png" width="160" alt="Follow the creators">
+  <img src="assets/screenshots/3-genres.png" width="160" alt="Genres and tags">
+  <img src="assets/screenshots/4-sign-in.png" width="160" alt="Sign in in the app">
 </p>
 
 ## Features
 
-- **Discover** — featured picks, fresh and trending games, Android games, genres and the latest devlog.
-- **Search and filters** — sort, platform and genre; hide games with labels you don't want. 18+ stays hidden until you turn it on and confirm your age.
+- **Store** — *For you*, *Top charts*, *New* and *Genres*, similar games on every page.
+- **Recommendations** — optional, off by default. Long-press a card for *Not interested*.
+- **Genres and tags** — one genre and up to ten tags per game.
+- **Search and filters** — sort, platform, genre and tags; hide games with labels you don't want. 18+ stays hidden until you turn it on.
 - **One-tap install** — the file downloads with progress and the system installer opens by itself. Split packages (**APKS**, **XAPK**) are installed part by part: only the CPU architecture, screen density and languages your phone needs. The Library finds updates in one request.
 - **Safe files** — the server checks every file on VirusTotal. When a developer publishes their signing key, the app shows whether the APK matches it.
-- **Community** — sign in through the website, then rate, like, comment and follow developers.
+- **Community** — sign in or create an account right in the app, then rate, like, comment and follow developers.
 - **Creators** — devlogs, developer pages and direct support links: PayPal, Ko-fi, Patreon, Boosty and more.
-- **Private by design** — no analytics, no ads, no Google Play Services. You can point the app at your own Nocturna server.
+- **Private** — no ads, no third-party analytics, no Google Play Services. You can use your own Nocturna server.
 - **English and Russian**, picked from the device.
 
 ## How it works
 
-The app talks to the Nocturna web API (`/api/v1`). Sign-in happens on the website inside a WebView; the app then gets a key limited to reading and social actions, which you can revoke at any time in your account settings. Games are downloaded with Android's DownloadManager and installed by the system installer — Nocturna never installs anything silently.
+The app talks to the Nocturna web API (`/api/v1`). Sign-in and sign-up are native screens; the app gets a key for reading and social actions, which you can revoke in your account settings. Games are downloaded with Android's DownloadManager and installed by the system installer — Nocturna never installs anything silently.
 
 Links to `https://nocturna.skysparkle.cc/g/…` and `/u/…` open in the app.
 

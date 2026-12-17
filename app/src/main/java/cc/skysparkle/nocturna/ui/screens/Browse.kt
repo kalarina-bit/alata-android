@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,13 +78,14 @@ import cc.skysparkle.nocturna.ui.rememberLoad
 import cc.skysparkle.nocturna.ui.theme.Nx
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false)
+data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false, val tag: String = "")
 
 @Composable
 fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
     val app = LocalApp.current!!
     val mature = app.settings.state.value.mature
-    var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform)) }
+    var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }))) }
+    val tagGroups = rememberLoad(mature) { app.api.tags() }
     val genres = rememberLoad(mature) { app.api.genres() }
     val labels = rememberLoad(Unit) { app.api.labels() }
     // постраничная загрузка
@@ -107,6 +110,7 @@ fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
         games = games, total = total, loading = loading, error = error,
         genres = (genres.state as? Load.Ok)?.value ?: emptyList(),
         labels = (labels.state as? Load.Ok)?.value ?: emptyList(),
+        tagGroups = (tagGroups.state as? Load.Ok)?.value ?: emptyList(),
         focusSearch = init.focusSearch,
         loadMore = { if (!loading && error == null && (total ?: 0) > games.size) page++ },
         retry = { retry++ },
@@ -121,6 +125,7 @@ fun BrowseContent(
     games: List<Game>, total: Int?, loading: Boolean, error: Throwable?,
     genres: List<Genre>, labels: List<Label>, focusSearch: Boolean,
     loadMore: () -> Unit, retry: () -> Unit, openGame: (String) -> Unit,
+    tagGroups: List<cc.skysparkle.nocturna.data.TagGroup> = emptyList(),
 ) {
     var text by remember(query.q) { mutableStateOf(query.q) }
     var sheet by remember { mutableStateOf(false) }
@@ -163,6 +168,10 @@ fun BrowseContent(
                     FilterPill(stringResource(R.string.android_only), query.platform == "android", icon = R.drawable.brand_android) {
                         onQuery(query.copy(platform = if (query.platform == "android") "" else "android"))
                     }
+                    query.tags.forEach { t ->
+                        val name = tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t
+                        FilterPill("$name  ✕", true) { onQuery(query.copy(tags = query.tags - t)) }
+                    }
                     genres.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
                 }
                 if (total != null) Text(stringResource(R.string.results_n, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
@@ -179,7 +188,7 @@ fun BrowseContent(
     }
 
     if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }, containerColor = Nx.Bg2) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text(stringResource(R.string.sort), style = MaterialTheme.typography.titleMedium)
             FlowRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 sorts().forEach { (k, label) -> FilterPill(label, query.sort == k) { onQuery(query.copy(sort = k)) } }
@@ -188,6 +197,15 @@ fun BrowseContent(
             FlowRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterPill(stringResource(R.string.any_genre), query.genre.isEmpty()) { onQuery(query.copy(genre = "")) }
                 genres.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = g.key)) } }
+            }
+            tagGroups.forEach { grp ->
+                Text(grp.name.pick(lang), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                FlowRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    grp.tags.forEach { t ->
+                        val on = t.key in query.tags
+                        FilterPill(t.name.pick(lang), on) { onQuery(query.copy(tags = if (on) query.tags - t.key else (query.tags + t.key).take(5).toSet())) }
+                    }
+                }
             }
             if (labels.isNotEmpty()) {
                 Text(stringResource(R.string.hide_with), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))

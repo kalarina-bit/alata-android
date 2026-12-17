@@ -15,7 +15,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class ApiException(val code: String, message: String, val status: Int = 0) : IOException(message)
+class ApiException(val code: String, message: String, val status: Int = 0, val field: String? = null) : IOException(message)
 
 /**
  * Клиент Nocturna API v1.
@@ -27,7 +27,8 @@ class Api(
     private val config: () -> Config,
 ) {
     /** token — ключ входа в приложение (важнее ручного API-ключа из настроек) */
-    data class Config(val server: String, val apiKey: String?, val mature: Boolean, val token: String? = null)
+    /** track — человек включил рекомендации: только тогда сервер узнаёт о просмотрах и скачиваниях */
+    data class Config(val server: String, val apiKey: String?, val mature: Boolean, val token: String? = null, val clientId: String? = null, val track: Boolean = false)
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
     private val cache = object : LinkedHashMap<String, Pair<Long, String>>(64, .75f, true) {
@@ -50,13 +51,15 @@ class Api(
             .header("User-Agent", "NocturnaAndroid/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
             .apply { auth()?.let { header("Authorization", "Bearer $it") } }
+            // случайный id установки: по нему сервер подбирает рекомендации, пока человек не вошёл
+            .apply { config().clientId?.takeIf { it.isNotBlank() }?.let { header("X-Client-Id", it) } }
             .method(method, body?.toRequestBody("application/json".toMediaType()) ?: if (method == "GET") null else "{}".toRequestBody("application/json".toMediaType()))
             .build()
         http.newCall(req).execute().use { res ->
             val text = res.body.string()
             if (!res.isSuccessful) {
                 val e = runCatching { json.decodeFromString(ApiError.serializer(), text).error }.getOrNull()
-                throw ApiException(e?.code ?: "http_${res.code}", e?.message ?: "HTTP ${res.code}", res.code)
+                throw ApiException(e?.code ?: "http_${res.code}", e?.message ?: "HTTP ${res.code}", res.code, e?.field)
             }
             return text
         }
@@ -90,9 +93,30 @@ class Api(
     fun clearCache() = synchronized(cache) { cache.clear() }
 
     suspend fun home() = get(url("/home"), Home.serializer()).data
-    suspend fun game(slug: String) = get(url("/games/$slug"), GameDetail.serializer(), 30_000).data
+    suspend fun game(slug: String) = get(url("/games/$slug", "track" to if (config().track) null else 0), GameDetail.serializer(), 30_000).data
     suspend fun developer(username: String) = get(url("/developers/$username"), Developer.serializer()).data
-    suspend fun genres() = get(url("/genres"), ListSerializer(Genre.serializer()), 300_000).data
+    suspend fun genres(all: Boolean = false) = get(url("/genres", "all" to if (all) 1 else null), ListSerializer(Genre.serializer()), 300_000).data
+    suspend fun tags() = get(url("/tags"), ListSerializer(TagGroup.serializer()), 600_000).data
+    suspend fun top(chart: String, genre: String = "") = get(url("/top", "chart" to chart, "genre" to genre), ListSerializer(Game.serializer()), 120_000).data
+    suspend fun similar(slug: String) = get(url("/games/$slug/similar"), ListSerializer(Game.serializer()), 300_000).data
+    suspend fun recommendations() = get(url("/recommendations"), Recommendations.serializer(), 0).data
+
+    /** Сигнал для рекомендаций: view, install, hide (не интересно), unhide. Ошибки не важны. */
+    suspend fun event(slug: String, kind: String) = withContext(Dispatchers.IO) {
+        if (!config().track) return@withContext
+        runCatching { send(url("/events"), "POST", obj("game" to slug, "kind" to kind)) }
+        if (kind == "hide" || kind == "install") clearCache()
+    }
+
+    /* ---------- вход и регистрация без WebView ---------- */
+    suspend fun challenge() = get(url("/auth/challenge"), Challenge.serializer(), 0).data
+    suspend fun login(login: String, password: String, device: String) =
+        write("POST", url("/auth/login"), obj("login" to login, "password" to password, "device" to device), AuthResult.serializer())
+    suspend fun register(username: String, email: String, password: String, developer: Boolean, challenge: String, nonce: Long, device: String) =
+        write("POST", url("/auth/register"), obj("username" to username, "email" to email, "password" to password, "developer" to developer,
+            "accept_terms" to true, "challenge" to challenge, "nonce" to nonce.toString(), "device" to device), AuthResult.serializer())
+    suspend fun setRecommendations(enabled: Boolean) = withContext(Dispatchers.IO) { send(url("/me/recommendations"), "PUT", obj("enabled" to enabled)); clearCache() }
+    suspend fun clearHistory() = withContext(Dispatchers.IO) { send(url("/me/history"), "DELETE"); clearCache() }
     suspend fun labels() = get(url("/labels"), ListSerializer(Label.serializer()), 3_600_000).data
     suspend fun devlogs(page: Int) = get(url("/devlogs", "page" to page, "per_page" to 20), ListSerializer(Devlog.serializer())).data
     suspend fun devlog(id: Int) = get(url("/devlogs/$id"), Devlog.serializer()).data
@@ -104,11 +128,12 @@ class Api(
         val genre: String = "",
         val platform: String = "",
         val without: Set<String> = emptySet(),
+        val tags: Set<String> = emptySet(),
     )
 
     suspend fun games(query: Query, page: Int): Envelope<List<Game>> = get(
         url("/games", "q" to query.q.trim(), "sort" to query.sort, "genre" to query.genre, "platform" to query.platform,
-            "without" to query.without.joinToString(","), "page" to page, "per_page" to 24),
+            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "page" to page, "per_page" to 24),
         ListSerializer(Game.serializer()),
     )
 

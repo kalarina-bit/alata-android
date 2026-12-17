@@ -60,6 +60,7 @@ const val SOURCE_URL = "https://github.com/kalarina-bit/nocturna-android"
 class SettingsActions(
     val back: () -> Unit, val setMature: (Boolean) -> Unit, val setServer: (String) -> Unit, val setKey: (String) -> Unit,
     val login: () -> Unit = {}, val register: () -> Unit = {}, val signOut: () -> Unit = {},
+    val setPersonalized: (Boolean) -> Unit = {}, val clearHistory: () -> Unit = {},
 )
 
 @Composable
@@ -75,6 +76,19 @@ fun SettingsScreen(back: () -> Unit, login: () -> Unit = {}, register: () -> Uni
         setMature = { v -> scope.launch { app.settings.setMature(v); app.api.clearCache() } },
         setServer = { v -> scope.launch { app.settings.setServer(v); app.api.clearCache() } },
         setKey = { v -> scope.launch { app.settings.setApiKey(v); app.api.clearCache() } },
+        setPersonalized = { v ->
+            scope.launch {
+                // гостю — новый id установки, старая история на сервере больше ни с чем не связана; аккаунту — выключаем на сервере
+                enableRecs(app, v)
+            }
+        },
+        clearHistory = {
+            scope.launch {
+                if (app.settings.state.value.signedIn) runCatching { app.api.clearHistory() } else app.settings.ensureClientId(reset = true)
+                app.api.clearCache()
+                android.widget.Toast.makeText(app, app.getString(R.string.history_cleared), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        },
     ), release)
 }
 
@@ -135,6 +149,19 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
                     colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2),
                 )
             }
+        }
+        Group(stringResource(R.string.recommendations)) {
+            Row(Modifier.fillMaxWidth().clickable { a.setPersonalized(!s.personalized) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.recommended_for_you), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.recs_desc), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = s.personalized, onCheckedChange = { a.setPersonalized(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2),
+                )
+            }
+            if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
         }
         Group(stringResource(R.string.server)) {
             Column(Modifier.padding(16.dp)) {
