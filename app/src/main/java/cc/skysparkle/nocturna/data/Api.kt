@@ -92,12 +92,12 @@ class Api(
 
     fun clearCache() = synchronized(cache) { cache.clear() }
 
-    suspend fun home() = get(url("/home"), Home.serializer()).data
+    suspend fun home(kind: String = "game") = get(url("/home", "kind" to kind.takeIf { it == "app" }), Home.serializer()).data
     suspend fun game(slug: String) = get(url("/games/$slug", "track" to if (config().track) null else 0), GameDetail.serializer(), 30_000).data
     suspend fun developer(username: String) = get(url("/developers/$username"), Developer.serializer()).data
-    suspend fun genres(all: Boolean = false) = get(url("/genres", "all" to if (all) 1 else null), ListSerializer(Genre.serializer()), 300_000).data
+    suspend fun genres(all: Boolean = false, kind: String = "game") = get(url("/genres", "all" to if (all) 1 else null, "kind" to kind.takeIf { it == "app" }), ListSerializer(Genre.serializer()), 300_000).data
     suspend fun tags() = get(url("/tags"), ListSerializer(TagGroup.serializer()), 600_000).data
-    suspend fun top(chart: String, genre: String = "") = get(url("/top", "chart" to chart, "genre" to genre), ListSerializer(Game.serializer()), 120_000).data
+    suspend fun top(chart: String, genre: String = "", kind: String = "game") = get(url("/top", "chart" to chart, "genre" to genre, "kind" to kind.takeIf { it == "app" }), ListSerializer(Game.serializer()), 120_000).data
     suspend fun similar(slug: String) = get(url("/games/$slug/similar"), ListSerializer(Game.serializer()), 300_000).data
     suspend fun recommendations() = get(url("/recommendations"), Recommendations.serializer(), 0).data
 
@@ -129,11 +129,13 @@ class Api(
         val platform: String = "",
         val without: Set<String> = emptySet(),
         val tags: Set<String> = emptySet(),
+        /** "" — всё, "game" — игры, "app" — приложения */
+        val kind: String = "",
     )
 
     suspend fun games(query: Query, page: Int): Envelope<List<Game>> = get(
         url("/games", "q" to query.q.trim(), "sort" to query.sort, "genre" to query.genre, "platform" to query.platform,
-            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "page" to page, "per_page" to 24),
+            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "page" to page, "per_page" to 24),
         ListSerializer(Game.serializer()),
     )
 

@@ -34,6 +34,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Shield
@@ -136,10 +153,10 @@ suspend fun enableRecs(app: cc.skysparkle.nocturna.NocturnaApp, on: Boolean) {
 
 /** Вкладка «Игры» — витрина как в Google Play */
 @Composable
-fun DiscoverScreen(a: DiscoverActions) {
+fun DiscoverScreen(a: DiscoverActions, kind: String = "game") {
     val app = LocalApp.current!!
     val st = app.settings.state.value
-    val load = rememberLoad(st.mature, st.token, st.personalized) { app.api.home() }
+    val load = rememberLoad(st.mature, st.token, st.personalized, kind) { app.api.home(kind) }
     val scope = rememberCoroutineScope()
     when (val s = load.state) {
         Load.Loading -> Column { TopBar(a, st.avatarUrl.ifBlank { null }, st.displayName.ifBlank { st.username }, st.signedIn); cc.skysparkle.nocturna.ui.components.SkeletonDiscover() }
@@ -147,7 +164,7 @@ fun DiscoverScreen(a: DiscoverActions) {
         is Load.Ok -> DiscoverContent(
             s.value, a, onHide = { g -> scope.launch { app.api.event(g.slug, "hide") } },
             askRecs = !st.personalized, enableRecs = { scope.launch { enableRecs(app, true) } },
-            avatar = st.avatarUrl.ifBlank { null }, name = st.displayName.ifBlank { st.username }, signedIn = st.signedIn,
+            avatar = st.avatarUrl.ifBlank { null }, name = st.displayName.ifBlank { st.username }, signedIn = st.signedIn, kind = kind,
         )
     }
 }
@@ -155,7 +172,7 @@ fun DiscoverScreen(a: DiscoverActions) {
 @Composable
 fun DiscoverContent(
     h: Home, a: DiscoverActions, onHide: (Game) -> Unit = {}, askRecs: Boolean = false, enableRecs: () -> Unit = {},
-    avatar: String? = null, name: String = "", signedIn: Boolean = false,
+    avatar: String? = null, name: String = "", signedIn: Boolean = false, kind: String = "game",
 ) {
     val hidden = remember(h) { mutableStateListOf<Int>() }
     val open = a.openGame
@@ -163,7 +180,7 @@ fun DiscoverContent(
         item(key = "top") { TopBar(a, avatar, name, signedIn) }
         item(key = "chips") { ShortcutChips(h.genres, a) }
         if (h.featured.isEmpty() && h.fresh.isEmpty()) {
-            item { Empty(stringResource(R.string.empty_games)) }
+            item { Empty(stringResource(if (kind == "app") R.string.empty_apps else R.string.empty_games)) }
             return@LazyColumn
         }
         if (askRecs) item(key = "ask-recs") { RecsPrompt(enableRecs) }
@@ -183,7 +200,7 @@ fun DiscoverContent(
         if (h.personal && h.topCharts.size >= 3) item(key = "charts") {
             Section(stringResource(R.string.top_charts), more = a.openTop) { PlayColumns(h.topCharts, open, ranked = true) }
         }
-        if (h.fresh.isNotEmpty()) item(key = "fresh") { Section(stringResource(R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(h.fresh, open) } }
+        if (h.fresh.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(h.fresh, open) } }
         if (h.updated.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { PlayColumns(h.updated, open) } }
         if (h.android.isNotEmpty()) item(key = "android") { Section(stringResource(R.string.for_android), more = { a.openBrowse("updated", "android") }) { PlayIconRow(h.android, open) } }
         if (h.devlogs.isNotEmpty()) item(key = "devlogs") { Devlogs(h.devlogs, a) }
@@ -268,11 +285,11 @@ private fun Devlogs(logs: List<Devlog>, a: DiscoverActions) {
 
 /* ---------------- Топ-чарты: отдельный экран ---------------- */
 @Composable
-fun TopScreen(back: () -> Unit, openGame: (String) -> Unit) {
+fun TopScreen(back: () -> Unit, openGame: (String) -> Unit, kind: String = "game") {
     val app = LocalApp.current!!
     val mature = app.settings.state.value.mature
     var chart by rememberSaveable { mutableStateOf("popular") }
-    val load = rememberLoad(chart, mature) { app.api.top(chart) }
+    val load = rememberLoad(chart, mature, kind) { app.api.top(chart, kind = kind) }
     TopContent(chart, { chart = it }, (load.state as? Load.Ok)?.value, (load.state as? Load.Err)?.error, { load.reload() }, back, openGame)
 }
 
@@ -324,5 +341,22 @@ fun genreIcon(key: String): ImageVector = when (key) {
     "casual" -> Icons.Rounded.SentimentSatisfied
     "idle" -> Icons.Rounded.Timer
     "racing" -> Icons.Rounded.DirectionsCar
+    "tools" -> Icons.Rounded.Build
+    "productivity" -> Icons.Rounded.Checklist
+    "communication" -> Icons.Rounded.ChatBubble
+    "social" -> Icons.Rounded.Groups
+    "entertainment" -> Icons.Rounded.Movie
+    "video" -> Icons.Rounded.VideoLibrary
+    "music_audio" -> Icons.Rounded.Headphones
+    "photography" -> Icons.Rounded.PhotoCamera
+    "art_design" -> Icons.Rounded.Palette
+    "personalization" -> Icons.Rounded.Brush
+    "education" -> Icons.Rounded.School
+    "news" -> Icons.Rounded.Newspaper
+    "lifestyle" -> Icons.Rounded.LocalCafe
+    "health" -> Icons.Rounded.FitnessCenter
+    "finance" -> Icons.Rounded.AccountBalanceWallet
+    "travel" -> Icons.Rounded.Map
+    "books" -> Icons.Rounded.AutoStories
     else -> Icons.Rounded.Category
 }

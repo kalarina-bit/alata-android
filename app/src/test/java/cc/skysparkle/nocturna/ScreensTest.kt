@@ -113,7 +113,8 @@ class ScreensTest {
     @Test fun explore() = shot("20_search_explore") {
         BrowseContent(Api.Query(), {}, emptyList(), null, false, null,
             fixture("genres_all_mature_1", ListSerializer(Genre.serializer())), labels, false, {}, {}, {},
-            fixture("tags_mature_1", ListSerializer(cc.skysparkle.nocturna.data.TagGroup.serializer())))
+            fixture("tags_mature_1", ListSerializer(cc.skysparkle.nocturna.data.TagGroup.serializer())),
+            fixture("app_categories", ListSerializer(Genre.serializer())))
     }
 
     @Test fun top() = shot("21_top") {
@@ -202,6 +203,19 @@ class ScreensTest {
     @Test fun skeleton() = shot("14_loading") { cc.skysparkle.nocturna.ui.components.SkeletonGame() }
 
     @Test fun settings() = shot("11_settings") { SettingsContent(UserSettings(mature = true), SettingsActions({}, {}, {}, {})) }
+
+    @Test fun settingsOpen() = shot("25_settings_open") { SettingsContent(UserSettings(mature = true, personalized = true), SettingsActions({}, {}, {}, {}), open = setOf("content", "recs")) }
+
+    @Test fun account() = shot("26_account") {
+        cc.skysparkle.nocturna.ui.screens.AccountContent(UserSettings(), cc.skysparkle.nocturna.ui.screens.AccountActions({}, {}, {}, {}, {}, {}, {}))
+    }
+
+    @Test fun accountSignedIn() = shot("27_account_signed_in") {
+        cc.skysparkle.nocturna.ui.screens.AccountContent(UserSettings(token = "nk_x", username = "nightowl", displayName = "Night Owl", personalized = true),
+            cc.skysparkle.nocturna.ui.screens.AccountActions({}, {}, {}, {}, {}, {}, {}))
+    }
+
+    @Test fun apps() = shot("28_apps") { DiscoverContent(fixture("home_apps", Home.serializer()), noop, kind = "app") }
 
     @Test fun settingsSignedIn() = shot("15_settings_account") {
         SettingsContent(UserSettings(mature = true, token = "nk_x", username = "nightowl", displayName = "Night Owl"), SettingsActions({}, {}, {}, {}),

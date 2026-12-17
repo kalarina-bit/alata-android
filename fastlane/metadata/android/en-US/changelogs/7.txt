@@ -1,4 +1,4 @@
-• New store: For you, Top charts, New and Genres
+• New store: Games, Apps and Search tabs, Top charts
 • Personal recommendations (optional)
 • Sign in and sign up right in the app
 • Genres and tags, clearer labels

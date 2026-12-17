@@ -1,56 +1,78 @@
 package cc.skysparkle.nocturna.ui.screens
 
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.runtime.LaunchedEffect
-import cc.skysparkle.nocturna.ui.components.Avatar
-import cc.skysparkle.nocturna.data.AppRelease
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.nocturna.BuildConfig
 import cc.skysparkle.nocturna.R
+import cc.skysparkle.nocturna.data.AppRelease
 import cc.skysparkle.nocturna.data.SettingsRepo
 import cc.skysparkle.nocturna.data.UserSettings
 import cc.skysparkle.nocturna.ui.LocalApp
+import cc.skysparkle.nocturna.ui.components.Avatar
 import cc.skysparkle.nocturna.ui.openUrl
 import cc.skysparkle.nocturna.ui.theme.Nx
 import kotlinx.coroutines.launch
@@ -63,120 +85,181 @@ class SettingsActions(
     val setPersonalized: (Boolean) -> Unit = {}, val clearHistory: () -> Unit = {},
 )
 
+/** Общие действия для меню аккаунта и настроек */
 @Composable
-fun SettingsScreen(back: () -> Unit, login: () -> Unit = {}, register: () -> Unit = {}) {
+private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, register: () -> Unit): SettingsActions {
     val app = LocalApp.current!!
     val scope = rememberCoroutineScope()
+    return remember(back, login, register) {
+        SettingsActions(
+            back = back, login = login, register = register,
+            signOut = { scope.launch { signOut(app) } },
+            setMature = { v -> scope.launch { app.settings.setMature(v); app.api.clearCache() } },
+            setServer = { v -> scope.launch { app.settings.setServer(v); app.api.clearCache() } },
+            setKey = { v -> scope.launch { app.settings.setApiKey(v); app.api.clearCache() } },
+            setPersonalized = { v -> scope.launch { enableRecs(app, v) } },
+            clearHistory = {
+                scope.launch {
+                    if (app.settings.state.value.signedIn) runCatching { app.api.clearHistory() } else app.settings.ensureClientId(reset = true)
+                    app.api.clearCache()
+                    android.widget.Toast.makeText(app, app.getString(R.string.history_cleared), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
+    }
+}
+
+/* ======================= Меню аккаунта (по нажатию на аватар) ======================= */
+
+class AccountActions(
+    val close: () -> Unit, val settings: () -> Unit, val library: () -> Unit,
+    val login: () -> Unit, val register: () -> Unit, val signOut: () -> Unit, val setPersonalized: (Boolean) -> Unit,
+)
+
+@Composable
+fun AccountScreen(close: () -> Unit, openSettings: () -> Unit, openLibrary: () -> Unit, login: () -> Unit, register: () -> Unit) {
+    val app = LocalApp.current!!
     val s by app.settings.state.collectAsState()
-    var release by remember { mutableStateOf<AppRelease?>(null) }
-    LaunchedEffect(s.server) { release = app.api.appRelease()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE } }
-    SettingsContent(s, SettingsActions(
-        back = back, login = login, register = register,
-        signOut = { scope.launch { signOut(app) } },
-        setMature = { v -> scope.launch { app.settings.setMature(v); app.api.clearCache() } },
-        setServer = { v -> scope.launch { app.settings.setServer(v); app.api.clearCache() } },
-        setKey = { v -> scope.launch { app.settings.setApiKey(v); app.api.clearCache() } },
-        setPersonalized = { v ->
-            scope.launch {
-                // гостю — новый id установки, старая история на сервере больше ни с чем не связана; аккаунту — выключаем на сервере
-                enableRecs(app, v)
-            }
-        },
-        clearHistory = {
-            scope.launch {
-                if (app.settings.state.value.signedIn) runCatching { app.api.clearHistory() } else app.settings.ensureClientId(reset = true)
-                app.api.clearCache()
-                android.widget.Toast.makeText(app, app.getString(R.string.history_cleared), android.widget.Toast.LENGTH_SHORT).show()
-            }
-        },
-    ), release)
+    val sa = rememberSettingsActions(close, login, register)
+    AccountContent(s, AccountActions(close, openSettings, openLibrary, login, register, { sa.signOut(); close() }, sa.setPersonalized))
 }
 
 @Composable
-fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = null) {
+fun AccountContent(s: UserSettings, a: AccountActions) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxSize().background(Nx.Bg3).verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
+        // шапка: аккаунт по центру, крестик справа
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Row(Modifier.align(Alignment.Center).padding(horizontal = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (s.signedIn) Avatar(s.avatarUrl, s.displayName.ifBlank { s.username }, 30.dp)
+                else Icon(Icons.Rounded.AccountCircle, null, tint = Nx.Muted, modifier = Modifier.size(30.dp))
+                Text(
+                    if (s.signedIn) s.displayName.ifBlank { s.username } else stringResource(R.string.not_signed_in),
+                    style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+            IconButton(onClick = a.close, modifier = Modifier.align(Alignment.CenterEnd)) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+        }
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (s.signedIn) {
+                Pill(Icons.Rounded.AccountCircle, stringResource(R.string.my_profile), "@${s.username}") { ctx.openUrl("${s.server}/u/${s.username}") }
+            } else {
+                // кнопки во всю ширину: подписи не обрезаются
+                Text(
+                    stringResource(R.string.sign_in), style = MaterialTheme.typography.titleSmall, color = Nx.Bg, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Nx.Rose).clickable(onClick = a.login).padding(vertical = 16.dp),
+                )
+                Text(
+                    stringResource(R.string.create_account), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(CircleShape).border(1.dp, Nx.Line2, CircleShape).clickable(onClick = a.register).padding(vertical = 16.dp),
+                )
+            }
+            Group {
+                MenuRow(Icons.Rounded.Inventory2, stringResource(R.string.nav_library), onClick = a.library)
+                MenuRow(Icons.Rounded.AutoAwesome, stringResource(R.string.recommendations), stringResource(if (s.personalized) R.string.state_on else R.string.state_off)) { a.setPersonalized(!s.personalized) }
+            }
+            Group {
+                MenuRow(Icons.Rounded.Settings, stringResource(R.string.settings), onClick = a.settings)
+                MenuRow(Icons.AutoMirrored.Rounded.HelpOutline, stringResource(R.string.help_feedback)) { ctx.openUrl("$SOURCE_URL/issues") }
+                if (s.signedIn) MenuRow(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.sign_out), onClick = a.signOut)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pill(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(CircleShape).background(Nx.Bg).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
+        Column(Modifier.padding(start = 16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
+        }
+    }
+}
+
+/** Группа пунктов: скруглённая сверху и снизу, пункты разделены тонкой щелью — как в меню аккаунта Play */
+@Composable
+private fun Group(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, title: String, value: String? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Nx.Bg).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 18.dp).weight(1f))
+        if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
+    }
+}
+
+/* ======================= Настройки: раскрывающиеся разделы ======================= */
+
+@Composable
+fun SettingsScreen(back: () -> Unit, login: () -> Unit = {}, register: () -> Unit = {}) {
+    val app = LocalApp.current!!
+    val s by app.settings.state.collectAsState()
+    var release by remember { mutableStateOf<AppRelease?>(null) }
+    LaunchedEffect(s.server) { release = app.api.appRelease()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE } }
+    SettingsContent(s, rememberSettingsActions(back, login, register), release)
+}
+
+@Composable
+fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = null, open: Set<String> = emptySet()) {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
     var server by remember(s.server) { mutableStateOf(s.server) }
     var key by remember(s.apiKey) { mutableStateOf(s.apiKey) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = a.back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
-            Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 6.dp))
         }
-        release?.let { r ->
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(Nx.Rose.copy(alpha = .14f)).clickable { ctx.openUrl(r.url.let { u -> if (u.startsWith("/")) s.server + u else u }.ifBlank { s.server }) }.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.app_update), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.app_update_text, r.version), style = MaterialTheme.typography.bodySmall)
-                }
-                Text(stringResource(R.string.download), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft)
+        if (release != null) Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2)
+                .clickable { ctx.openUrl(release.url.let { u -> if (u.startsWith("/")) s.server + u else u }.ifBlank { s.server }) }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.app_update), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.app_update_text, release.version), style = MaterialTheme.typography.bodySmall)
             }
+            Text(stringResource(R.string.download), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft)
         }
-        Group(stringResource(R.string.account)) {
+        Section("general", stringResource(R.string.general), stringResource(R.string.general_sub), open) {
             if (s.signedIn) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(s.avatarUrl, s.displayName.ifBlank { s.username }, 48.dp)
-                    Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                        Text(s.displayName.ifBlank { s.username }, style = MaterialTheme.typography.titleMedium)
-                        Text("@${s.username}", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Item(stringResource(R.string.open_profile), s.server.removePrefix("https://") + "/u/" + s.username) { ctx.openUrl("${s.server}/u/${s.username}") }
+                Item(s.displayName.ifBlank { s.username }, "@${s.username}") { ctx.openUrl("${s.server}/u/${s.username}") }
                 Item(stringResource(R.string.sign_out), "") { a.signOut() }
             } else {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.login_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
-                    Row(Modifier.padding(top = 12.dp)) {
-                        Button(onClick = a.login, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.sign_in)) }
-                        Spacer(Modifier.width(10.dp))
-                        OutlinedButton(onClick = a.register, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.create_account), color = Nx.Text, maxLines = 1) }
-                    }
-                }
+                Item(stringResource(R.string.sign_in), "") { a.login() }
+                Item(stringResource(R.string.create_account), "") { a.register() }
+            }
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server_desc)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.api_key)) }, singleLine = true, colors = fieldColors(),
+                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                val dirty = SettingsRepo.normalizeServer(server) != s.server || key.trim() != s.apiKey
+                TextButton(onClick = { a.setServer(server); a.setKey(key) }, enabled = dirty) { Text(stringResource(R.string.save), color = if (dirty) Nx.Text else Nx.Dim) }
             }
         }
-        Group(stringResource(R.string.content)) {
-            Row(Modifier.fillMaxWidth().clickable { if (s.mature) a.setMature(false) else ask = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(stringResource(R.string.show_mature), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.show_mature_desc), style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(
-                    checked = s.mature, onCheckedChange = { if (it) ask = true else a.setMature(false) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2),
-                )
-            }
+        Section("content", stringResource(R.string.content), stringResource(R.string.content_sub), open) {
+            ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }
         }
-        Group(stringResource(R.string.recommendations)) {
-            Row(Modifier.fillMaxWidth().clickable { a.setPersonalized(!s.personalized) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(stringResource(R.string.recommended_for_you), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.recs_desc), style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(
-                    checked = s.personalized, onCheckedChange = { a.setPersonalized(it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2),
-                )
-            }
+        Section("recs", stringResource(R.string.recommendations), stringResource(R.string.recs_sub), open) {
+            ToggleItem(stringResource(R.string.recommended_for_you), stringResource(R.string.recs_desc), s.personalized) { a.setPersonalized(it) }
             if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
         }
-        Group(stringResource(R.string.server)) {
-            Column(Modifier.padding(16.dp)) {
-                OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server_desc)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.api_key)) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
-                Text(stringResource(R.string.api_key_desc), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-                val dirty = SettingsRepo.normalizeServer(server) != s.server || key.trim() != s.apiKey
-                TextButton(onClick = { a.setServer(server); a.setKey(key) }, enabled = dirty, modifier = Modifier.padding(top = 4.dp)) { Text(stringResource(R.string.save)) }
-            }
-        }
-        Group(stringResource(R.string.about)) {
-            Item("Nocturna ${BuildConfig.VERSION_NAME}", "GPL-3.0-or-later") {}
+        Section("about", stringResource(R.string.about), stringResource(R.string.about_sub), open) {
+            Item(stringResource(R.string.version), "Nocturna ${BuildConfig.VERSION_NAME}") {}
             Item(stringResource(R.string.source_code), SOURCE_URL.removePrefix("https://")) { ctx.openUrl(SOURCE_URL) }
+            Item(stringResource(R.string.license), "GPL-3.0-or-later") { ctx.openUrl("$SOURCE_URL/blob/main/LICENSE") }
             Item(s.server.removePrefix("https://"), stringResource(R.string.open_in_browser)) { ctx.openUrl(s.server) }
         }
     }
@@ -190,15 +273,42 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
 }
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
-    Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = Nx.Muted, modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp))
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2)) { content() }
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Rose2, focusedLabelColor = Nx.Text, cursorColor = Nx.Rose2)
+
+/** Раздел с подписью и стрелкой; нажатие раскрывает пункты */
+@Composable
+private fun Section(key: String, title: String, sub: String, open: Set<String>, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable(key) { mutableStateOf(key in open) }
+    val rot by animateFloatAsState(if (expanded) 180f else 0f, label = "chev")
+    Column {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 24.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
+            }
+            Icon(Icons.Rounded.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
+        }
+        AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(Modifier.padding(bottom = 8.dp)) { content() } }
+        Box(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(1.dp).background(Nx.Line))
+    }
 }
 
 @Composable
 private fun Item(title: String, sub: String, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
     }
 }
+
+@Composable
+private fun ToggleItem(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
+        }
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2))
+    }
+}
+

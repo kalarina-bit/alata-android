@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Inventory2
@@ -87,6 +89,7 @@ private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val TABS = listOf(
     Tab("discover", R.string.nav_discover, Icons.Rounded.SportsEsports),
+    Tab("apps", R.string.nav_apps, Icons.Rounded.Apps),
     Tab("browse", R.string.nav_browse, Icons.Rounded.Search),
     Tab("devlogs", R.string.nav_devlogs, Icons.AutoMirrored.Rounded.Article),
     Tab("library", R.string.nav_library, Icons.Rounded.Inventory2),
@@ -128,10 +131,10 @@ fun NocturnaRoot(deepLink: Uri?) {
         containerColor = Nx.Bg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         // нажатие на подсвеченную вкладку (в т.ч. со страницы игры) возвращает к её началу
-        bottomBar = { if (!route.startsWith("auth")) FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
+        bottomBar = { if (!route.startsWith("auth") && route != "account") FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
     ) { pad ->
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
-        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r == "top" || r.startsWith("auth")) }
+        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r.startsWith("auth")) }
         NavHost(
             nav, startDestination = "discover", modifier = Modifier.fillMaxSize().padding(pad),
             enterTransition = {
@@ -161,21 +164,49 @@ fun NocturnaRoot(deepLink: Uri?) {
                         openDevlogs = { nav.switchTab("devlogs") },
                         openSearch = { nav.switchTab("browse?focus=1") },
                         openSettings = { nav.navigate("settings") },
+                        openAccount = { nav.navigate("account") },
                         openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
                         openTop = { nav.navigate("top") },
                     ))
                 }
             }
+            composable("apps") {
+                Box(Modifier.statusBarsPadding()) {
+                    DiscoverScreen(DiscoverActions(
+                        openGame = game,
+                        openGenre = { g -> nav.switchTab("browse?genre=${enc(g)}&kind=app") },
+                        openBrowse = { sort, platform -> nav.switchTab("browse?sort=$sort&platform=$platform&kind=app") },
+                        openDevlog = devlog,
+                        openDevlogs = { nav.switchTab("devlogs") },
+                        openSearch = { nav.switchTab("browse?focus=1") },
+                        openSettings = { nav.navigate("settings") },
+                        openAccount = { nav.navigate("account") },
+                        openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
+                        openTop = { nav.navigate("top?kind=app") },
+                    ), kind = "app")
+                }
+            }
             composable(
-                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}",
-                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
+                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}&kind={kind}",
+                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag", "kind").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
             ) { e ->
                 val a = e.arguments
                 Box(Modifier.statusBarsPadding()) {
-                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty()), game)
+                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty()), game)
                 }
             }
-            composable("top") { cc.skysparkle.nocturna.ui.screens.TopScreen(back = { nav.popBackStack() }, openGame = game) }
+            composable("account") {
+                cc.skysparkle.nocturna.ui.screens.AccountScreen(
+                    close = { nav.popBackStack() },
+                    openSettings = { nav.navigate("settings") },
+                    openLibrary = { nav.switchTab("library") },
+                    login = { nav.navigate("auth?register=0") },
+                    register = { nav.navigate("auth?register=1") },
+                )
+            }
+            composable("top?kind={kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "game" })) { e ->
+                cc.skysparkle.nocturna.ui.screens.TopScreen(back = { nav.popBackStack() }, openGame = game, kind = e.arguments?.getString("kind") ?: "game")
+            }
             composable("devlogs") { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } }
             composable("library") { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } }
             composable("settings") {
@@ -217,28 +248,24 @@ private fun NavHostController.switchTab(route: String) {
     }
 }
 
-/** Плавающее меню: скруглённая панель, у активной вкладки — подсветка с подписью */
+/** Нижняя панель как в Google Play: у всех вкладок значок и подпись, у активной — подложка под значком */
 @Composable
 private fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().background(Nx.Bg).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(64.dp).shadow(18.dp, RoundedCornerShape(26.dp), spotColor = Nx.Rose.copy(alpha = .4f))
-                .clip(RoundedCornerShape(26.dp)).background(Nx.Bg3).border(1.dp, Nx.Line, RoundedCornerShape(26.dp)).padding(6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Column(Modifier.fillMaxWidth().background(Nx.Bg2).navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Nx.Line))
+        Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TABS.forEach { t ->
                 val on = selected == t.route
-                val bg by animateColorAsState(if (on) Nx.Rose.copy(alpha = .22f) else Color.Transparent, label = "navbg")
+                val bg by animateColorAsState(if (on) Nx.Rose.copy(alpha = .2f) else Color.Transparent, label = "navbg")
                 val tint by animateColorAsState(if (on) Nx.Text else Nx.Muted, label = "navtint")
-                Row(
-                    Modifier.weight(if (on) 1.6f else 1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(bg)
-                        .clickable { onSelect(t.route) }.animateContentSize(spring(dampingRatio = .8f, stiffness = 600f)),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
-                    AnimatedVisibility(on, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                        Text(stringResource(t.label), style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                    Box(Modifier.size(width = 60.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(bg), contentAlignment = Alignment.Center) {
+                        Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
                     }
+                    Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }

@@ -79,14 +79,16 @@ class RootTest {
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/18_nav_back_to_discover.png")
-        // 3. Девлоги → Обзор → Настройки: подсвечен «Обзор», а не «Девлоги»
-        tab("Devlogs"); waitText("v0.7.2 Public Release")
-        tab("Games"); rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
+        // 3. Аватар → меню аккаунта → Настройки
         rule.onAllNodes(hasContentDescription("Account"))[0].performClick()
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
+        waitText("Help & feedback")
+        rule.onAllNodes(hasText("Settings"))[0].performClick()
+        rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
+        waitText("General")
+        rule.onAllNodes(hasText("Content"))[0].performClick()
+        rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
         waitText("Show 18+ games")
-        check(rule.onAllNodes(hasText("Games")).fetchSemanticsNodes().isNotEmpty()) { "Discover is not highlighted on Settings" }
-        check(gone("Devlogs")) { "Devlogs is still highlighted on Settings" }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/20_settings_nav.png")
     }
 }

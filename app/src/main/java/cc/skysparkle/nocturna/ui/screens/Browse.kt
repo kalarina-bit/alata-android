@@ -82,13 +82,14 @@ import cc.skysparkle.nocturna.ui.rememberLoad
 import cc.skysparkle.nocturna.ui.theme.Nx
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false, val tag: String = "")
+data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false, val tag: String = "", val kind: String = "")
 
 @Composable
 fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
     val app = LocalApp.current!!
     val mature = app.settings.state.value.mature
-    var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }))) }
+    var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }), kind = init.kind)) }
+    val appCats = rememberLoad(mature) { app.api.genres(all = true, kind = "app") }
     val tagGroups = rememberLoad(mature) { app.api.tags() }
     val genres = rememberLoad(mature) { app.api.genres(all = true) }
     val labels = rememberLoad(Unit) { app.api.labels() }
@@ -115,6 +116,7 @@ fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
         genres = (genres.state as? Load.Ok)?.value ?: emptyList(),
         labels = (labels.state as? Load.Ok)?.value ?: emptyList(),
         tagGroups = (tagGroups.state as? Load.Ok)?.value ?: emptyList(),
+        appCategories = (appCats.state as? Load.Ok)?.value ?: emptyList(),
         focusSearch = init.focusSearch,
         loadMore = { if (!loading && error == null && (total ?: 0) > games.size) page++ },
         retry = { retry++ },
@@ -130,6 +132,7 @@ fun BrowseContent(
     genres: List<Genre>, labels: List<Label>, focusSearch: Boolean,
     loadMore: () -> Unit, retry: () -> Unit, openGame: (String) -> Unit,
     tagGroups: List<cc.skysparkle.nocturna.data.TagGroup> = emptyList(),
+    appCategories: List<Genre> = emptyList(),
 ) {
     var text by remember(query.q) { mutableStateOf(query.q) }
     val explore = query == Api.Query()
@@ -181,7 +184,7 @@ fun BrowseContent(
                         val name = tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t
                         FilterPill("$name  ✕", true) { onQuery(query.copy(tags = query.tags - t)) }
                     }
-                    genres.filter { it.games > 0 || it.key == query.genre }.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
+                    (if (query.kind == "app") appCategories else genres).filter { it.games > 0 || it.key == query.genre }.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
                 }
                 if (!explore && total != null) Text(stringResource(R.string.results_n, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
             }
@@ -191,6 +194,12 @@ fun BrowseContent(
             item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.explore_games), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
             items(genres.filter { it.key != "other" }.sortedByDescending { it.games }, key = { "g-" + it.key }) { g ->
                 ExploreTile(genreName(g.key), genreIcon(g.key), Modifier.fillMaxWidth()) { onQuery(query.copy(genre = g.key)) }
+            }
+            if (appCategories.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.explore_apps), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
+                items(appCategories.sortedByDescending { it.games }, key = { "a-" + it.key }) { g ->
+                    ExploreTile(genreName(g.key), genreIcon(g.key), Modifier.fillMaxWidth()) { onQuery(query.copy(genre = g.key, kind = "app")) }
+                }
             }
             val popular = tagGroups.flatMap { it.tags }.filter { it.games > 0 }.sortedByDescending { it.games }.take(8)
             if (popular.isNotEmpty()) {
