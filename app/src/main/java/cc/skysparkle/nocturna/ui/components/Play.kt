@@ -102,8 +102,8 @@ fun PlayListItem(g: Game, modifier: Modifier = Modifier, rank: Int? = null, onHi
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (rank != null) Text("$rank", style = MaterialTheme.typography.titleSmall, color = Nx.Muted, modifier = Modifier.width(28.dp))
-            Art(g.iconUrl ?: g.coverUrl, Modifier.size(64.dp).border(1.dp, Nx.Line, RoundedCornerShape(16.dp)), RoundedCornerShape(16.dp))
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Art(g.iconUrl ?: g.coverUrl, Modifier.size(56.dp).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)), RoundedCornerShape(14.dp))
+            Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(g.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(playSubtitle(g), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 RatingPill(g.stats.rating, Modifier.padding(top = 4.dp))
@@ -138,11 +138,11 @@ fun PlayIconRow(list: List<Game>, open: (String) -> Unit, onHide: ((Game) -> Uni
             val src = remember { MutableInteractionSource() }
             Box(Modifier.animateItem()) {
                 Column(
-                    Modifier.width(112.dp).pressScale(src).clip(RoundedCornerShape(16.dp))
+                    Modifier.width(96.dp).pressScale(src).clip(RoundedCornerShape(16.dp))
                         .combinedClickable(interactionSource = src, indication = ripple(), onClick = { open(g.slug) }, onLongClick = onHide?.let { { menu = true } }),
                 ) {
-                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(112.dp).border(1.dp, Nx.Line, RoundedCornerShape(24.dp)), RoundedCornerShape(24.dp))
-                    Text(g.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(96.dp).border(1.dp, Nx.Line, RoundedCornerShape(22.dp)), RoundedCornerShape(22.dp))
+                    Text(g.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                     RatingPill(g.stats.rating, Modifier.padding(top = 4.dp))
                 }
                 if (onHide != null) HideMenu(menu, { menu = false }) { onHide(g) }
@@ -171,7 +171,7 @@ fun PlayFeatureRow(list: List<Game>, open: (String) -> Unit, action: String) {
                     )
                 }
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(56.dp), RoundedCornerShape(14.dp))
+                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(52.dp), RoundedCornerShape(13.dp))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(g.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(g.developer.displayName, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -208,7 +208,7 @@ fun ExploreTile(text: String, icon: ImageVector, modifier: Modifier = Modifier, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Icon(icon, null, tint = Nx.Text, modifier = Modifier.padding(start = 8.dp).size(28.dp))
+        Icon(icon, null, tint = Nx.Text, modifier = Modifier.padding(start = 8.dp).size(32.dp))
     }
 }
 

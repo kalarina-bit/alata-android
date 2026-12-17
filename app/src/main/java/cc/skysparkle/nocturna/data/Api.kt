@@ -99,6 +99,7 @@ class Api(
     suspend fun tags() = get(url("/tags"), ListSerializer(TagGroup.serializer()), 600_000).data
     suspend fun top(chart: String, genre: String = "", kind: String = "game") = get(url("/top", "chart" to chart, "genre" to genre, "kind" to kind.takeIf { it == "app" }), ListSerializer(Game.serializer()), 120_000).data
     suspend fun similar(slug: String) = get(url("/games/$slug/similar"), ListSerializer(Game.serializer()), 300_000).data
+    suspend fun myRatings() = get(url("/me/ratings"), ListSerializer(MyRating.serializer()), 0).data
     suspend fun recommendations() = get(url("/recommendations"), Recommendations.serializer(), 0).data
 
     /** Сигнал для рекомендаций: view, install, hide (не интересно), unhide. Ошибки не важны. */

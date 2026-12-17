@@ -87,15 +87,25 @@ object SplitInstall {
         return out.distinctBy { it.name }
     }
 
-    /** Пишет выбранные части в сессию PackageInstaller и отправляет её на установку */
-    suspend fun install(ctx: Context, file: File): Int = withContext(Dispatchers.IO) {
+    /**
+     * Пишет APK (или нужные части набора) в сессию PackageInstaller и отправляет её на установку.
+     * silent — автообновление: на Android 12+ просим поставить без подтверждения (получится, если Nocturna
+     * уже ставила это приложение); если система всё же спросит — покажем уведомление, а не окно поверх всего.
+     */
+    suspend fun install(ctx: Context, file: File, silent: Boolean = false, title: String = ""): Int = withContext(Dispatchers.IO) {
         val pi = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(
+            if (silent) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED else PackageInstaller.SessionParams.USER_ACTION_REQUIRED,
+        )
         val id = pi.createSession(params)
         try {
             pi.openSession(id).use { s ->
-                ZipFile(file).use { zip ->
+                if (!isBundle(file.name)) {
+                    file.inputStream().use { input ->
+                        s.openWrite("base.apk", 0, file.length()).use { out -> input.copyTo(out, 256 * 1024); s.fsync(out) }
+                    }
+                } else ZipFile(file).use { zip ->
                     val parts = select(zip, ctx)
                     check(parts.isNotEmpty()) { "no_apk_parts" }
                     parts.forEachIndexed { i, e ->
@@ -108,6 +118,7 @@ object SplitInstall {
                     }
                 }
                 val intent = Intent(ctx, InstallResultReceiver::class.java).setAction(InstallResultReceiver.ACTION)
+                    .putExtra(InstallResultReceiver.EXTRA_SILENT, silent).putExtra(InstallResultReceiver.EXTRA_TITLE, title)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                 s.commit(PendingIntent.getBroadcast(ctx, id, intent, flags).intentSender)
             }
@@ -165,20 +176,29 @@ object SplitInstall {
 /** Ответ системы об установке: просьба подтвердить — показываем окно, ошибка — сообщаем */
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        val silent = intent.getBooleanExtra(EXTRA_SILENT, false)
+        val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-                confirm?.let { runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                confirm ?: return
+                // в фоне окно открыть нельзя — просим нажать на уведомление
+                if (silent) Updates.notifyConfirm(ctx, title, confirm)
+                else runCatching { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
-            PackageInstaller.STATUS_SUCCESS -> Unit
+            PackageInstaller.STATUS_SUCCESS -> if (silent) Updates.notifyUpdated(ctx, title)
             PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
             else -> {
                 val m = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-                Toast.makeText(ctx, ctx.getString(cc.skysparkle.nocturna.R.string.install_failed, m), Toast.LENGTH_LONG).show()
+                if (!silent) Toast.makeText(ctx, ctx.getString(cc.skysparkle.nocturna.R.string.install_failed, m), Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    companion object { const val ACTION = "cc.skysparkle.nocturna.INSTALL_RESULT" }
+    companion object {
+        const val ACTION = "cc.skysparkle.nocturna.INSTALL_RESULT"
+        const val EXTRA_SILENT = "silent"
+        const val EXTRA_TITLE = "title"
+    }
 }

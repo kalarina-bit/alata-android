@@ -25,7 +25,7 @@
   <img src="assets/screenshots/1-discover.png" width="160" alt="For you">
   <img src="assets/screenshots/2-install.png" width="160" alt="One tap install">
   <img src="assets/screenshots/3-search.png" width="160" alt="Explore games">
-  <img src="assets/screenshots/4-sign-in.png" width="160" alt="Sign in in the app">
+  <img src="assets/screenshots/4-manage.png" width="160" alt="Manage apps">
 </p>
 
 ## Features
@@ -34,6 +34,8 @@
 - **Recommendations** — optional, off by default. Long-press a card for *Not interested*.
 - **Genres and tags** — one genre and up to ten tags per game.
 - **Search and filters** — sort, platform, genre and tags; hide games with labels you don't want. 18+ stays hidden until you turn it on.
+- **Auto-update** — over Wi-Fi or any network, or off; *Manage apps* shows available updates with *Update all*. Android 12+ updates apps installed by Nocturna without extra prompts.
+- **Account menu** — manage apps, notifications, reviews, interests and settings.
 - **One-tap install** — the file downloads with progress and the system installer opens by itself. Split packages (**APKS**, **XAPK**) are installed part by part: only the CPU architecture, screen density and languages your phone needs. The Library finds updates in one request.
 - **Safe files** — the server checks every file on VirusTotal. When a developer publishes their signing key, the app shows whether the APK matches it.
 - **Community** — sign in or create an account right in the app, then rate, like, comment and follow developers.

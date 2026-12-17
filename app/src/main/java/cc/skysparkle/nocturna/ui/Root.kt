@@ -91,14 +91,13 @@ private val TABS = listOf(
     Tab("discover", R.string.nav_discover, Icons.Rounded.SportsEsports),
     Tab("apps", R.string.nav_apps, Icons.Rounded.Apps),
     Tab("browse", R.string.nav_browse, Icons.Rounded.Search),
-    Tab("devlogs", R.string.nav_devlogs, Icons.AutoMirrored.Rounded.Article),
     Tab("library", R.string.nav_library, Icons.Rounded.Inventory2),
 )
 
 private fun enc(s: String) = Uri.encode(s)
 
 @Composable
-fun NocturnaRoot(deepLink: Uri?) {
+fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route.orEmpty()
@@ -115,6 +114,12 @@ fun NocturnaRoot(deepLink: Uri?) {
         nav.currentBackStackEntryFlow.first()
         if (seg.size >= 2 && seg[0] == "g") nav.navigate("game/${enc(seg[1])}")
         if (seg.size >= 2 && seg[0] == "u") nav.navigate("dev/${enc(seg[1])}")
+    }
+    // из уведомления об обновлениях — сразу в библиотеку
+    LaunchedEffect(startTab) {
+        if (startTab == null) return@LaunchedEffect
+        nav.currentBackStackEntryFlow.first()
+        nav.switchTab(startTab)
     }
     var askLogin by remember { mutableStateOf(false) }
     val login: () -> Unit = { askLogin = true }
@@ -134,7 +139,7 @@ fun NocturnaRoot(deepLink: Uri?) {
         bottomBar = { if (!route.startsWith("auth") && route != "account") FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
     ) { pad ->
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
-        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r.startsWith("auth")) }
+        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("auth")) }
         NavHost(
             nav, startDestination = "discover", modifier = Modifier.fillMaxSize().padding(pad),
             enterTransition = {
@@ -202,7 +207,15 @@ fun NocturnaRoot(deepLink: Uri?) {
                     openLibrary = { nav.switchTab("library") },
                     login = { nav.navigate("auth?register=0") },
                     register = { nav.navigate("auth?register=1") },
+                    openNotifications = { nav.navigate("notifications") },
+                    openReviews = { nav.navigate("reviews") },
                 )
+            }
+            composable("notifications") {
+                cc.skysparkle.nocturna.ui.screens.NotificationsScreen(back = { nav.popBackStack() }, openGame = game, openDevlog = devlog, openLibrary = { nav.switchTab("library") })
+            }
+            composable("reviews") {
+                cc.skysparkle.nocturna.ui.screens.ReviewsScreen(back = { nav.popBackStack() }, openGame = game, login = { nav.navigate("auth?register=0") })
             }
             composable("top?kind={kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "game" })) { e ->
                 cc.skysparkle.nocturna.ui.screens.TopScreen(back = { nav.popBackStack() }, openGame = game, kind = e.arguments?.getString("kind") ?: "game")

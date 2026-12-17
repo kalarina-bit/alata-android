@@ -1,5 +1,11 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.NorthWest
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import cc.skysparkle.nocturna.ui.components.ExploreTile
 import cc.skysparkle.nocturna.ui.components.PlayListItem
@@ -87,6 +93,7 @@ data class BrowseInit(val q: String = "", val sort: String = "updated", val genr
 @Composable
 fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
     val app = LocalApp.current!!
+    val scope = rememberCoroutineScope()
     val mature = app.settings.state.value.mature
     var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }), kind = init.kind)) }
     val appCats = rememberLoad(mature) { app.api.genres(all = true, kind = "app") }
@@ -117,6 +124,8 @@ fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
         labels = (labels.state as? Load.Ok)?.value ?: emptyList(),
         tagGroups = (tagGroups.state as? Load.Ok)?.value ?: emptyList(),
         appCategories = (appCats.state as? Load.Ok)?.value ?: emptyList(),
+        recent = app.settings.state.collectAsState().value.searches,
+        onSearched = { q -> scope.launch { app.settings.addSearch(q) } },
         focusSearch = init.focusSearch,
         loadMore = { if (!loading && error == null && (total ?: 0) > games.size) page++ },
         retry = { retry++ },
@@ -133,6 +142,8 @@ fun BrowseContent(
     loadMore: () -> Unit, retry: () -> Unit, openGame: (String) -> Unit,
     tagGroups: List<cc.skysparkle.nocturna.data.TagGroup> = emptyList(),
     appCategories: List<Genre> = emptyList(),
+    recent: List<String> = emptyList(),
+    onSearched: (String) -> Unit = {},
 ) {
     var text by remember(query.q) { mutableStateOf(query.q) }
     val explore = query == Api.Query()
@@ -168,7 +179,7 @@ fun BrowseContent(
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onQuery(query.copy(q = text)) }),
+                    keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onSearched(text); onQuery(query.copy(q = text)) }),
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Rose2),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -190,6 +201,22 @@ fun BrowseContent(
             }
         }
         if (explore) {
+            // недавние запросы, как в Play: нажатие — искать снова, стрелка — подставить в поле
+            if (recent.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.recent_searches), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
+                items(recent.take(6), key = { "r-$it" }, span = { GridItemSpan(maxLineSpan) }) { r ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { text = r; kb?.hide(); onSearched(r); onQuery(query.copy(q = r)) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Bg3), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.History, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
+                        }
+                        Text(r, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 16.dp))
+                        IconButton(onClick = { text = r; runCatching { focus.requestFocus() } }) { Icon(Icons.Rounded.NorthWest, stringResource(R.string.search_hint), tint = Nx.Muted) }
+                    }
+                }
+            }
             // «Обзор игр»: жанры плитками, ниже — популярные теги и все теги
             item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.explore_games), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
             items(genres.filter { it.key != "other" }.sortedByDescending { it.games }, key = { "g-" + it.key }) { g ->

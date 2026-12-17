@@ -33,7 +33,9 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -41,6 +43,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -83,6 +87,8 @@ class SettingsActions(
     val back: () -> Unit, val setMature: (Boolean) -> Unit, val setServer: (String) -> Unit, val setKey: (String) -> Unit,
     val login: () -> Unit = {}, val register: () -> Unit = {}, val signOut: () -> Unit = {},
     val setPersonalized: (Boolean) -> Unit = {}, val clearHistory: () -> Unit = {},
+    val setAutoUpdate: (String) -> Unit = {}, val setDownloadNetwork: (String) -> Unit = {}, val setUpdateNotify: (Boolean) -> Unit = {},
+    val clearSearches: () -> Unit = {},
 )
 
 /** Общие действия для меню аккаунта и настроек */
@@ -98,6 +104,15 @@ private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, registe
             setServer = { v -> scope.launch { app.settings.setServer(v); app.api.clearCache() } },
             setKey = { v -> scope.launch { app.settings.setApiKey(v); app.api.clearCache() } },
             setPersonalized = { v -> scope.launch { enableRecs(app, v) } },
+            setAutoUpdate = { v -> scope.launch { app.settings.setAutoUpdate(v) } },
+            setDownloadNetwork = { v -> scope.launch { app.settings.setDownloadNetwork(v) } },
+            setUpdateNotify = { v -> scope.launch { app.settings.setUpdateNotify(v) } },
+            clearSearches = {
+                scope.launch {
+                    app.settings.clearSearches()
+                    android.widget.Toast.makeText(app, app.getString(R.string.search_history_cleared), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
             clearHistory = {
                 scope.launch {
                     if (app.settings.state.value.signedIn) runCatching { app.api.clearHistory() } else app.settings.ensureClientId(reset = true)
@@ -114,14 +129,18 @@ private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, registe
 class AccountActions(
     val close: () -> Unit, val settings: () -> Unit, val library: () -> Unit,
     val login: () -> Unit, val register: () -> Unit, val signOut: () -> Unit, val setPersonalized: (Boolean) -> Unit,
+    val notifications: () -> Unit = {}, val reviews: () -> Unit = {},
 )
 
 @Composable
-fun AccountScreen(close: () -> Unit, openSettings: () -> Unit, openLibrary: () -> Unit, login: () -> Unit, register: () -> Unit) {
+fun AccountScreen(
+    close: () -> Unit, openSettings: () -> Unit, openLibrary: () -> Unit, login: () -> Unit, register: () -> Unit,
+    openNotifications: () -> Unit = {}, openReviews: () -> Unit = {},
+) {
     val app = LocalApp.current!!
     val s by app.settings.state.collectAsState()
     val sa = rememberSettingsActions(close, login, register)
-    AccountContent(s, AccountActions(close, openSettings, openLibrary, login, register, { sa.signOut(); close() }, sa.setPersonalized))
+    AccountContent(s, AccountActions(close, openSettings, openLibrary, login, register, { sa.signOut(); close() }, sa.setPersonalized, openNotifications, openReviews))
 }
 
 @Composable
@@ -155,8 +174,12 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
                 )
             }
             Group {
-                MenuRow(Icons.Rounded.Inventory2, stringResource(R.string.nav_library), onClick = a.library)
-                MenuRow(Icons.Rounded.AutoAwesome, stringResource(R.string.recommendations), stringResource(if (s.personalized) R.string.state_on else R.string.state_off)) { a.setPersonalized(!s.personalized) }
+                MenuRow(Icons.Rounded.Apps, stringResource(R.string.manage_apps), onClick = a.library)
+                MenuRow(Icons.Rounded.Notifications, stringResource(R.string.notifications_title), onClick = a.notifications)
+                MenuRow(Icons.Rounded.RateReview, stringResource(R.string.reviews), onClick = a.reviews)
+            }
+            Group {
+                MenuRow(Icons.Rounded.AutoAwesome, stringResource(R.string.interests), stringResource(if (s.personalized) R.string.state_on else R.string.state_off)) { a.setPersonalized(!s.personalized) }
             }
             Group {
                 MenuRow(Icons.Rounded.Settings, stringResource(R.string.settings), onClick = a.settings)
@@ -214,6 +237,7 @@ fun SettingsScreen(back: () -> Unit, login: () -> Unit = {}, register: () -> Uni
 fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = null, open: Set<String> = emptySet()) {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
+    var choose by remember { mutableStateOf<String?>(null) }
     var server by remember(s.server) { mutableStateOf(s.server) }
     var key by remember(s.apiKey) { mutableStateOf(s.apiKey) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
@@ -240,6 +264,10 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
                 Item(stringResource(R.string.sign_in), "") { a.login() }
                 Item(stringResource(R.string.create_account), "") { a.register() }
             }
+            ToggleItem(stringResource(R.string.notifications), stringResource(R.string.notif_updates_desc), s.updateNotify) { a.setUpdateNotify(it) }
+            ToggleItem(stringResource(R.string.interests), stringResource(R.string.recs_desc), s.personalized) { a.setPersonalized(it) }
+            if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
+            if (s.searches.isNotEmpty()) Item(stringResource(R.string.clear_search_history), "") { a.clearSearches() }
             Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                 OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server_desc)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
@@ -249,12 +277,12 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
                 TextButton(onClick = { a.setServer(server); a.setKey(key) }, enabled = dirty) { Text(stringResource(R.string.save), color = if (dirty) Nx.Text else Nx.Dim) }
             }
         }
-        Section("content", stringResource(R.string.content), stringResource(R.string.content_sub), open) {
-            ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }
+        Section("network", stringResource(R.string.network_prefs), stringResource(R.string.network_sub), open) {
+            Item(stringResource(R.string.download_pref), stringResource(if (s.downloadNetwork == "wifi") R.string.net_wifi else R.string.net_any)) { choose = "download" }
+            Item(stringResource(R.string.auto_update), stringResource(when (s.autoUpdate) { "any" -> R.string.net_any; "off" -> R.string.auto_off; else -> R.string.net_wifi })) { choose = "auto" }
         }
-        Section("recs", stringResource(R.string.recommendations), stringResource(R.string.recs_sub), open) {
-            ToggleItem(stringResource(R.string.recommended_for_you), stringResource(R.string.recs_desc), s.personalized) { a.setPersonalized(it) }
-            if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
+        Section("content", stringResource(R.string.age_content), stringResource(R.string.age_content_sub), open) {
+            ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }
         }
         Section("about", stringResource(R.string.about), stringResource(R.string.about_sub), open) {
             Item(stringResource(R.string.version), "Nocturna ${BuildConfig.VERSION_NAME}") {}
@@ -262,6 +290,33 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
             Item(stringResource(R.string.license), "GPL-3.0-or-later") { ctx.openUrl("$SOURCE_URL/blob/main/LICENSE") }
             Item(s.server.removePrefix("https://"), stringResource(R.string.open_in_browser)) { ctx.openUrl(s.server) }
         }
+    }
+    // выбор варианта, как в настройках Play: список с переключателями
+    choose?.let { which ->
+        val opts = if (which == "auto") listOf("any" to R.string.net_any, "wifi" to R.string.net_wifi, "off" to R.string.auto_off)
+        else listOf("any" to R.string.net_any, "wifi" to R.string.net_wifi)
+        val cur = if (which == "auto") s.autoUpdate else s.downloadNetwork
+        AlertDialog(
+            onDismissRequest = { choose = null },
+            title = { Text(stringResource(if (which == "auto") R.string.auto_update else R.string.download_pref)) },
+            text = {
+                Column {
+                    opts.forEach { (v, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                                if (which == "auto") a.setAutoUpdate(v) else a.setDownloadNetwork(v); choose = null
+                            }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(cur == v, null, colors = RadioButtonDefaults.colors(selectedColor = Nx.Rose2))
+                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choose = null }) { Text(stringResource(R.string.cancel)) } },
+            containerColor = Nx.Bg3,
+        )
     }
     if (ask) AlertDialog(
         onDismissRequest = { ask = false },

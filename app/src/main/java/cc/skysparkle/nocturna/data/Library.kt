@@ -42,6 +42,9 @@ data class LibraryItem(
     val addedAt: Long = System.currentTimeMillis(),
     /** Пакет из данных сервера — для APKS/XAPK его не прочитать из файла напрямую */
     val packageName: String? = null,
+    val iconUrl: String? = null,
+    /** game или app */
+    val kind: String = "game",
 ) {
     val isBundle get() = SplitInstall.isBundle(filename)
 }
@@ -73,7 +76,8 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
     private fun localName(slug: String, fileId: Int, filename: String) =
         "$slug-$fileId-" + filename.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80)
 
-    suspend fun download(game: GameDetail, file: GameFile): LibraryItem {
+    /** wifiOnly — ждать Wi-Fi (по умолчанию — как в настройке «Скачивание приложений») */
+    suspend fun download(game: GameDetail, file: GameFile, wifiOnly: Boolean? = null): LibraryItem {
         val s = settings.state.value
         val name = file.filename ?: "${game.slug}-${file.id}.bin"
         val req = DownloadManager.Request(Uri.parse(file.publicDownloadUrl))
@@ -82,13 +86,15 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             .addRequestHeader("User-Agent", "NocturnaAndroid/${BuildConfig.VERSION_NAME}")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, localName(game.slug, file.id, name))
+            .setAllowedOverMetered(!(wifiOnly ?: (s.downloadNetwork == "wifi")))
         // игры 18+ сайт отдаёт только после подтверждения возраста (cookie как в браузере)
         if (s.mature) req.addRequestHeader("Cookie", "nx_age=1")
         if (file.isApk) req.setMimeType(if (SplitInstall.isBundle(name)) "application/octet-stream" else APK_MIME)
         val old = items.value.filter { it.slug == game.slug && it.fileId == file.id }
         old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
         val id = dm.enqueue(req)
-        val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size, packageName = file.apk?.packageName)
+        val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size,
+            packageName = file.apk?.packageName, iconUrl = game.iconUrl, kind = game.kind)
         save(items.value.filterNot { it.slug == game.slug && it.fileId == file.id } + item)
         return item
     }
@@ -138,8 +144,11 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    /** APKS/XAPK: выбрать части под телефон и поставить через PackageInstaller (окно подтверждения покажет система) */
-    suspend fun installBundle(item: LibraryItem) = SplitInstall.install(ctx, fileOf(item))
+    /**
+     * Установка через PackageInstaller (и APK, и APKS/XAPK): так Nocturna становится «установщиком» приложения
+     * и потом может обновлять его без лишних вопросов (Android 12+). silent — для автообновления.
+     */
+    suspend fun installBundle(item: LibraryItem, silent: Boolean = false) = SplitInstall.install(ctx, fileOf(item), silent, item.title)
 
     /** Пакет внутри скачанного APK и установлен ли он */
     fun apkPackage(item: LibraryItem): String? =
@@ -152,6 +161,9 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             ctx.packageManager.getLaunchIntentForPackage(pkg)
         }.getOrNull()
     }
+
+    /** Окно удаления приложения системой */
+    fun uninstallIntent(item: LibraryItem): Intent? = apkPackage(item)?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
 
     fun isInstalled(item: LibraryItem): Boolean {
         val pkg = apkPackage(item) ?: return false

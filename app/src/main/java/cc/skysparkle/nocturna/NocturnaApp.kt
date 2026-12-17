@@ -30,6 +30,11 @@ class NocturnaApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         // случайный id установки для рекомендаций (создаётся один раз)
         scope.launch { settings.ensureClientId() }
+        // автообновление: фоновая проверка по текущим настройкам
+        cc.skysparkle.nocturna.data.Updates.createChannel(this)
+        scope.launch {
+            settings.state.collect { s -> runCatching { cc.skysparkle.nocturna.data.Updates.schedule(this@NocturnaApp, s) } }
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)

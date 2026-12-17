@@ -45,12 +45,12 @@ class RootTest {
         rule.onAllNodes(hasContentDescription("Library")).fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no bottom bar on game page" } }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/12_game_with_nav.png")
         // переход во вкладку прямо со страницы игры
-        rule.onAllNodes(hasContentDescription("Devlogs"))[0].performClick()
-        rule.waitUntil(20_000) { rule.onAllNodes(hasText("v0.7.2 Public Release")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasContentDescription("Search"))[0].performClick()
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Explore games")).fetchSemanticsNodes().isNotEmpty() }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/13_tab_from_game.png")
     }
 
-    /** Девлоги → игра → нажатие на подсвеченную «Девлоги» возвращает к списку; Обзор → игра → другая вкладка → Обзор без старой игры */
+    /** Игры → игра → «Поиск» → «Игры» без старой игры; аватар → меню → настройки */
     @Test fun tabsFromInnerScreens() {
         assumeTrue(up)
         val app = ApplicationProvider.getApplicationContext<NocturnaApp>()
@@ -62,19 +62,16 @@ class RootTest {
         fun waitText(t: String) = rule.waitUntil(20_000) { rule.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
         fun gone(t: String) = rule.onAllNodes(hasText(t)).fetchSemanticsNodes().isEmpty()
         fun tab(name: String) { rule.onAllNodes(hasContentDescription(name))[0].performClick(); rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
-        // 1. Девлоги → пост → игра → «Девлоги»
-        tab("Devlogs")
-        waitText("v0.7.2 Public Release")
-        rule.onAllNodes(hasText("v0.7.2 Public Release"))[0].performClick()
+        // 1. Игры → игра → «Поиск»: страница игры закрывается
+        tab("Games")
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasText("Ashen Crown"))[0].performClick()
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
-        waitText("Open game")
-        rule.onAllNodes(hasText("Open game"))[0].performClick()
-        rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
-        waitText("by velvetdev")
-        tab("Devlogs")
-        waitText("v0.7.2 Public Release")
-        check(gone("by velvetdev")) { "highlighted tab did not leave the game page" }
-        // 2. Обзор → игра → Библиотека → Обзор: игра не должна вернуться
+        waitText("by Ember Hollow Studio")
+        tab("Search")
+        waitText("Explore games")
+        check(gone("by Ember Hollow Studio")) { "highlighted tab did not leave the game page" }
+        // 2. обратно в «Игры»: игра не должна вернуться
         tab("Games")
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
@@ -86,7 +83,7 @@ class RootTest {
         rule.onAllNodes(hasText("Settings"))[0].performClick()
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         waitText("General")
-        rule.onAllNodes(hasText("Content"))[0].performClick()
+        rule.onAllNodes(hasText("Age and content"))[0].performClick()
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
         waitText("Show 18+ games")
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/20_settings_nav.png")

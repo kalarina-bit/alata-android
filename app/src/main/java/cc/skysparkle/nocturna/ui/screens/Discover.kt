@@ -203,7 +203,6 @@ fun DiscoverContent(
         if (h.fresh.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(h.fresh, open) } }
         if (h.updated.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { PlayColumns(h.updated, open) } }
         if (h.android.isNotEmpty()) item(key = "android") { Section(stringResource(R.string.for_android), more = { a.openBrowse("updated", "android") }) { PlayIconRow(h.android, open) } }
-        if (h.devlogs.isNotEmpty()) item(key = "devlogs") { Devlogs(h.devlogs, a) }
     }
 }
 

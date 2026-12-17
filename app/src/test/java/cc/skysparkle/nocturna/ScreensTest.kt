@@ -114,7 +114,8 @@ class ScreensTest {
         BrowseContent(Api.Query(), {}, emptyList(), null, false, null,
             fixture("genres_all_mature_1", ListSerializer(Genre.serializer())), labels, false, {}, {}, {},
             fixture("tags_mature_1", ListSerializer(cc.skysparkle.nocturna.data.TagGroup.serializer())),
-            fixture("app_categories", ListSerializer(Genre.serializer())))
+            fixture("app_categories", ListSerializer(Genre.serializer())),
+            recent = listOf("visual novel", "cyberpunk", "Moonlit"))
     }
 
     @Test fun top() = shot("21_top") {
@@ -185,26 +186,39 @@ class ScreensTest {
 
     @Test fun devlogs() = shot("09_devlogs") { DevlogsContent(fixture("devlogs_mature_1", ListSerializer(Devlog.serializer())), {}) }
 
-    @Test fun library() = shot("10_library") {
+    private fun libRows(): List<cc.skysparkle.nocturna.ui.screens.LibraryRow> {
         val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
         fun row(g: Game, p: DownloadProgress, installed: Boolean, nv: String?) =
-            LibraryRow(LibraryItem(g.slug, g.title, g.coverUrl, g.version, 1, "Android", "${g.slug}.apk", "android", 1, 380_000_000), p, installed, nv)
-        LibraryContent(
-            listOf(
-                row(list[0], DownloadProgress(8, 380_000_000, 380_000_000), true, "1.5"),
-                row(list[1], DownloadProgress(2, 150_000_000, 380_000_000), false, null),
-                row(list[2], DownloadProgress(8, 380_000_000, 380_000_000), true, null),
-                row(list[3], DownloadProgress(8, 380_000_000, 380_000_000), false, null),
-            ),
-            checking = false, checked = true, check = {}, open = {}, install = {}, launch = {}, remove = {},
+            LibraryRow(LibraryItem(g.slug, g.title, g.coverUrl, g.version, 1, "Android", "${g.slug}.apk", "android", 1, 380_000_000, iconUrl = g.iconUrl, kind = g.kind), p, installed, nv)
+        return listOf(
+            row(list[0], DownloadProgress(8, 380_000_000, 380_000_000), true, "1.5"),
+            row(list[1], DownloadProgress(2, 150_000_000, 380_000_000), false, null),
+            row(list[2], DownloadProgress(8, 380_000_000, 380_000_000), true, "0.8"),
+            row(list[3], DownloadProgress(8, 380_000_000, 380_000_000), false, null),
         )
+    }
+
+    @Test fun library() = shot("10_library") { LibraryContent(libRows(), checking = false, checked = true, autoUpdateOff = true, a = cc.skysparkle.nocturna.ui.screens.LibraryActions()) }
+
+    @Test fun libraryManage() = shot("29_library_manage") { LibraryContent(libRows(), checking = false, checked = true, autoUpdateOff = false, a = cc.skysparkle.nocturna.ui.screens.LibraryActions(), startTab = 1) }
+
+    @Test fun notifications() = shot("30_notifications") {
+        val logs = fixture("devlogs_mature_1", ListSerializer(Devlog.serializer()))
+        cc.skysparkle.nocturna.ui.screens.NotificationsContent(
+            listOf(cc.skysparkle.nocturna.ui.screens.Notice.UpdatesReady(2, listOf("Moonlit Academy", "Neon Vices"))) + logs.map { cc.skysparkle.nocturna.ui.screens.Notice.News(it) },
+            showBanner = true, back = {},
+        )
+    }
+
+    @Test fun reviews() = shot("31_reviews") {
+        cc.skysparkle.nocturna.ui.screens.ReviewsContent(true, libRows().map { it.item }, emptyList(), back = {})
     }
 
     @Test fun skeleton() = shot("14_loading") { cc.skysparkle.nocturna.ui.components.SkeletonGame() }
 
     @Test fun settings() = shot("11_settings") { SettingsContent(UserSettings(mature = true), SettingsActions({}, {}, {}, {})) }
 
-    @Test fun settingsOpen() = shot("25_settings_open") { SettingsContent(UserSettings(mature = true, personalized = true), SettingsActions({}, {}, {}, {}), open = setOf("content", "recs")) }
+    @Test fun settingsOpen() = shot("25_settings_open") { SettingsContent(UserSettings(mature = true, personalized = true), SettingsActions({}, {}, {}, {}), open = setOf("network", "recs")) }
 
     @Test fun account() = shot("26_account") {
         cc.skysparkle.nocturna.ui.screens.AccountContent(UserSettings(), cc.skysparkle.nocturna.ui.screens.AccountActions({}, {}, {}, {}, {}, {}, {}))

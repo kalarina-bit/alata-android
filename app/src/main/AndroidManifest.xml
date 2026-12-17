@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- установка скачанных APK-сборок игр -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- автообновление: Android 12+ может обновлять приложения, которые поставила Nocturna, без подтверждения -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".NocturnaApp"
@@ -46,5 +50,13 @@
         </provider>
             <!-- результат установки APKS/XAPK через PackageInstaller -->
         <receiver android:name=".data.InstallResultReceiver" android:exported="false" />
+        <!-- загрузка закончилась: поставить автообновление -->
+        <receiver android:name=".data.DownloadDoneReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+        <!-- фоновая проверка обновлений -->
+        <service android:name=".data.UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
     </application>
 </manifest>

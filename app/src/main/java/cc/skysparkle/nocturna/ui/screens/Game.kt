@@ -195,11 +195,12 @@ fun GameScreen(slug: String, a: GameActions) {
             fun startInstaller() {
                 val it = curItem ?: return
                 // APKS/XAPK ставим по частям через PackageInstaller, обычный APK — системным установщиком
-                if (it.isBundle) scope.launch {
+                // и APK, и APKS/XAPK — через PackageInstaller: потом Nocturna сможет обновлять приложение сама
+                scope.launch {
                     runCatching { app.library.installBundle(it) }.onFailure { e ->
                         android.widget.Toast.makeText(ctx, ctx.getString(R.string.install_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
                     }
-                } else runCatching { ctx.startActivity(app.library.installIntent(it)) }
+                }
             }
             // разрешение «Установка из этого источника»: вернулись из настроек — сразу ставим, без второго нажатия
             val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {

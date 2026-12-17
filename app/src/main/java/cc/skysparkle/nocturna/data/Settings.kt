@@ -25,8 +25,16 @@ data class UserSettings(
     val avatarUrl: String = "",
     /** случайный id установки для рекомендаций гостю (не связан с аккаунтом и устройством) */
     val clientId: String = "",
-    /** рекомендации по истории: выключены, пока человек сам не включит (приложение ничего не сообщает о просмотрах без согласия) */
-    val personalized: Boolean = false,
+    /** личные рекомендации по истории (можно выключить в настройках) */
+    val personalized: Boolean = true,
+    /** автообновление скачанных приложений: any — любая сеть, wifi — только Wi-Fi, off — не обновлять */
+    val autoUpdate: String = "wifi",
+    /** скачивание по кнопке: any — любая сеть, wifi — только Wi-Fi */
+    val downloadNetwork: String = "any",
+    /** уведомлять о доступных обновлениях */
+    val updateNotify: Boolean = true,
+    /** недавние поисковые запросы, новые сверху */
+    val searches: List<String> = emptyList(),
 ) {
     val signedIn get() = token.isNotBlank()
 }
@@ -41,6 +49,12 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     private val kAvatar = stringPreferencesKey("avatar_url")
     private val kClient = stringPreferencesKey("client_id")
     private val kPersonal = booleanPreferencesKey("personalized")
+    private val kAuto = stringPreferencesKey("auto_update")
+    private val kDlNet = stringPreferencesKey("download_network")
+    private val kNotify = booleanPreferencesKey("update_notify")
+    private val kSearches = stringPreferencesKey("searches")
+    private val kPending = stringPreferencesKey("auto_install_ids")
+    private val kAskedNotif = booleanPreferencesKey("asked_notifications")
 
     val state: StateFlow<UserSettings> = ctx.prefs.data.map {
         UserSettings(
@@ -52,7 +66,11 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
             displayName = it[kName] ?: "",
             avatarUrl = it[kAvatar] ?: "",
             clientId = it[kClient] ?: "",
-            personalized = it[kPersonal] ?: false,
+            personalized = it[kPersonal] ?: true,
+            autoUpdate = it[kAuto]?.takeIf { v -> v in setOf("any", "wifi", "off") } ?: "wifi",
+            downloadNetwork = it[kDlNet]?.takeIf { v -> v in setOf("any", "wifi") } ?: "any",
+            updateNotify = it[kNotify] ?: true,
+            searches = it[kSearches]?.split('\n')?.filter(String::isNotBlank) ?: emptyList(),
         )
     }.stateIn(scope, SharingStarted.Eagerly, UserSettings())
 
@@ -66,6 +84,41 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         it[kToken] = token; it[kUser] = u.username; it[kName] = u.displayName; it[kAvatar] = u.avatarUrl ?: ""
     }
     suspend fun setPersonalized(v: Boolean) = ctx.prefs.edit { it[kPersonal] = v }
+    suspend fun setAutoUpdate(v: String) = ctx.prefs.edit { it[kAuto] = v }
+    suspend fun setDownloadNetwork(v: String) = ctx.prefs.edit { it[kDlNet] = v }
+    suspend fun setUpdateNotify(v: Boolean) = ctx.prefs.edit { it[kNotify] = v }
+
+    /** История поиска: последние 10 запросов, без повторов */
+    suspend fun addSearch(q: String) {
+        val t = q.trim().take(80)
+        if (t.isEmpty()) return
+        ctx.prefs.edit { p ->
+            val cur = p[kSearches]?.split('\n')?.filter(String::isNotBlank) ?: emptyList()
+            p[kSearches] = (listOf(t) + cur.filterNot { it.equals(t, true) }).take(10).joinToString("\n")
+        }
+    }
+    suspend fun removeSearch(q: String) = ctx.prefs.edit { p ->
+        p[kSearches] = (p[kSearches]?.split('\n') ?: emptyList()).filterNot { it == q }.joinToString("\n")
+    }
+    suspend fun clearSearches() = ctx.prefs.edit { it.remove(kSearches) }
+
+    /** Загрузки, которые после скачивания нужно поставить сами (автообновление и «Обновить всё») */
+    suspend fun addPending(id: Long) = ctx.prefs.edit { p -> p[kPending] = ((p[kPending]?.split(',') ?: emptyList()) + id.toString()).filter(String::isNotBlank).takeLast(50).joinToString(",") }
+    suspend fun takePending(id: Long): Boolean {
+        var had = false
+        ctx.prefs.edit { p ->
+            val list = p[kPending]?.split(',')?.filter(String::isNotBlank) ?: emptyList()
+            had = id.toString() in list
+            p[kPending] = list.filterNot { it == id.toString() }.joinToString(",")
+        }
+        return had
+    }
+    /** Спросить разрешение на уведомления только один раз */
+    suspend fun firstNotificationAsk(): Boolean {
+        var first = false
+        ctx.prefs.edit { p -> first = p[kAskedNotif] != true; p[kAskedNotif] = true }
+        return first
+    }
     /** id установки создаётся один раз; «Выключить рекомендации» гостя создаёт новый */
     suspend fun ensureClientId(reset: Boolean = false): String {
         var id = ""
