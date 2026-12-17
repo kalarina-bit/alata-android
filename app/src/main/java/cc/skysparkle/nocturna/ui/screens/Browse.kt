@@ -1,5 +1,9 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import cc.skysparkle.nocturna.ui.components.ExploreTile
+import cc.skysparkle.nocturna.ui.components.PlayListItem
+
 import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.background
@@ -86,7 +90,7 @@ fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
     val mature = app.settings.state.value.mature
     var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }))) }
     val tagGroups = rememberLoad(mature) { app.api.tags() }
-    val genres = rememberLoad(mature) { app.api.genres() }
+    val genres = rememberLoad(mature) { app.api.genres(all = true) }
     val labels = rememberLoad(Unit) { app.api.labels() }
     // постраничная загрузка
     val games = remember(query, mature) { mutableStateListOf<Game>() }
@@ -128,6 +132,7 @@ fun BrowseContent(
     tagGroups: List<cc.skysparkle.nocturna.data.TagGroup> = emptyList(),
 ) {
     var text by remember(query.q) { mutableStateOf(query.q) }
+    val explore = query == Api.Query()
     var sheet by remember { mutableStateOf(false) }
     val kb = LocalSoftwareKeyboardController.current
     val focus = remember { FocusRequester() }
@@ -148,7 +153,11 @@ fun BrowseContent(
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
                     placeholder = { Text(stringResource(R.string.search_hint)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    leadingIcon = {
+                        // как в Play: из результатов стрелкой назад — к обзору жанров
+                        if (explore) Icon(Icons.Rounded.Search, null)
+                        else IconButton(onClick = { text = ""; kb?.hide(); onQuery(Api.Query()) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                    },
                     trailingIcon = {
                         Row {
                             if (text.isNotEmpty()) IconButton(onClick = { text = ""; onQuery(query.copy(q = "")) }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
@@ -162,7 +171,7 @@ fun BrowseContent(
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 // быстрые фильтры: сортировка, Android, жанры
-                Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!explore) Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     sorts().forEach { (k, label) -> FilterPill(label, query.sort == k) { onQuery(query.copy(sort = k)) } }
                     Box(Modifier.size(1.dp, 30.dp).background(Nx.Line))
                     FilterPill(stringResource(R.string.android_only), query.platform == "android", icon = R.drawable.brand_android) {
@@ -172,18 +181,45 @@ fun BrowseContent(
                         val name = tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t
                         FilterPill("$name  ✕", true) { onQuery(query.copy(tags = query.tags - t)) }
                     }
-                    genres.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
+                    genres.filter { it.games > 0 || it.key == query.genre }.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
                 }
-                if (total != null) Text(stringResource(R.string.results_n, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
+                if (!explore && total != null) Text(stringResource(R.string.results_n, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
             }
         }
-        items(games, key = { it.id }) { g -> GameCard(g) { openGame(g.slug) } }
+        if (explore) {
+            // «Обзор игр»: жанры плитками, ниже — популярные теги и все теги
+            item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.explore_games), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
+            items(genres.filter { it.key != "other" }.sortedByDescending { it.games }, key = { "g-" + it.key }) { g ->
+                ExploreTile(genreName(g.key), genreIcon(g.key), Modifier.fillMaxWidth()) { onQuery(query.copy(genre = g.key)) }
+            }
+            val popular = tagGroups.flatMap { it.tags }.filter { it.games > 0 }.sortedByDescending { it.games }.take(8)
+            if (popular.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.you_might_like), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
+                items(popular, key = { "t-" + it.key }) { t ->
+                    ExploreTile(t.name.pick(lang), Icons.Rounded.Search, Modifier.fillMaxWidth(), height = 72.dp) { onQuery(query.copy(tags = setOf(t.key))) }
+                }
+            }
+            if (tagGroups.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 18.dp)) {
+                    Text(stringResource(R.string.all_tags), style = MaterialTheme.typography.titleLarge)
+                    tagGroups.forEach { grp ->
+                        Text(grp.name.pick(lang).uppercase(), style = MaterialTheme.typography.labelMedium, color = Nx.Muted, modifier = Modifier.padding(top = 14.dp))
+                        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            grp.tags.forEach { t -> FilterPill(t.name.pick(lang), false) { onQuery(query.copy(tags = setOf(t.key))) } }
+                        }
+                    }
+                }
+            }
+        } else {
+        // результаты — списком, как поиск в Play
+        items(games, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { g -> PlayListItem(g) { openGame(g.slug) } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             when {
                 error != null && games.isEmpty() -> Box(Modifier.padding(top = 40.dp)) { ErrorBox(error, onRetry = retry) }
                 loading -> Box(Modifier.fillMaxWidth().padding(24.dp)) { Loading() }
                 games.isEmpty() -> Empty(stringResource(R.string.nothing_found))
             }
+        }
         }
     }
 

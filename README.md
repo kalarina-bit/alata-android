@@ -24,13 +24,13 @@
 <p align="center">
   <img src="assets/screenshots/1-discover.png" width="160" alt="For you">
   <img src="assets/screenshots/2-install.png" width="160" alt="One tap install">
-  <img src="assets/screenshots/3-genres.png" width="160" alt="Genres and tags">
+  <img src="assets/screenshots/3-search.png" width="160" alt="Explore games">
   <img src="assets/screenshots/4-sign-in.png" width="160" alt="Sign in in the app">
 </p>
 
 ## Features
 
-- **Store** — *For you*, *Top charts*, *New* and *Genres*, similar games on every page.
+- **Store** — Games and Search tabs like Google Play: editors' choice, recommendations, top charts, new and updated games, explore by genre.
 - **Recommendations** — optional, off by default. Long-press a card for *Not interested*.
 - **Genres and tags** — one genre and up to ten tags per game.
 - **Search and filters** — sort, platform, genre and tags; hide games with labels you don't want. 18+ stays hidden until you turn it on.

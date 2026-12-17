@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nav_discover">Главная</string>
-    <string name="nav_browse">Каталог</string>
+    <string name="nav_discover">Игры</string>
+    <string name="nav_browse">Поиск</string>
     <string name="nav_devlogs">Девлоги</string>
     <string name="nav_library">Библиотека</string>
     <string name="search_hint">Поиск игр</string>
@@ -228,4 +228,9 @@
     <string name="recs_prompt_title">Личные рекомендации</string>
     <string name="recs_prompt_text">Подборка по вашим просмотрам и скачиваниям.</string>
     <string name="turn_on">Включить</string>
+    <string name="chip_new">Новинки</string>
+    <string name="chip_updated">Обновлённые</string>
+    <string name="explore_games">Обзор игр</string>
+    <string name="you_might_like">Вам может понравиться</string>
+    <string name="all_tags">Все теги</string>
 </resources>

@@ -40,7 +40,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
-import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material3.Icon
@@ -85,8 +86,8 @@ import cc.skysparkle.nocturna.ui.theme.Nx
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val TABS = listOf(
-    Tab("discover", R.string.nav_discover, Icons.Rounded.Explore),
-    Tab("browse", R.string.nav_browse, Icons.Rounded.GridView),
+    Tab("discover", R.string.nav_discover, Icons.Rounded.SportsEsports),
+    Tab("browse", R.string.nav_browse, Icons.Rounded.Search),
     Tab("devlogs", R.string.nav_devlogs, Icons.AutoMirrored.Rounded.Article),
     Tab("library", R.string.nav_library, Icons.Rounded.Inventory2),
 )
@@ -130,7 +131,7 @@ fun NocturnaRoot(deepLink: Uri?) {
         bottomBar = { if (!route.startsWith("auth")) FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
     ) { pad ->
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
-        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("auth")) }
+        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r == "top" || r.startsWith("auth")) }
         NavHost(
             nav, startDestination = "discover", modifier = Modifier.fillMaxSize().padding(pad),
             enterTransition = {
@@ -161,6 +162,7 @@ fun NocturnaRoot(deepLink: Uri?) {
                         openSearch = { nav.switchTab("browse?focus=1") },
                         openSettings = { nav.navigate("settings") },
                         openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
+                        openTop = { nav.navigate("top") },
                     ))
                 }
             }
@@ -173,6 +175,7 @@ fun NocturnaRoot(deepLink: Uri?) {
                     BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty()), game)
                 }
             }
+            composable("top") { cc.skysparkle.nocturna.ui.screens.TopScreen(back = { nav.popBackStack() }, openGame = game) }
             composable("devlogs") { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } }
             composable("library") { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } }
             composable("settings") {

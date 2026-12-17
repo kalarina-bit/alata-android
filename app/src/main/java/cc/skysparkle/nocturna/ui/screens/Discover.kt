@@ -101,6 +101,17 @@ import cc.skysparkle.nocturna.ui.components.pressScale
 import cc.skysparkle.nocturna.ui.rememberLoad
 import cc.skysparkle.nocturna.ui.theme.Nx
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Leaderboard
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import cc.skysparkle.nocturna.ui.components.PlayChip
+import cc.skysparkle.nocturna.ui.components.PlayColumns
+import cc.skysparkle.nocturna.ui.components.PlayFeatureRow
+import cc.skysparkle.nocturna.ui.components.PlayHeader
+import cc.skysparkle.nocturna.ui.components.PlayIconRow
+import cc.skysparkle.nocturna.ui.components.PlayListItem
+import androidx.compose.foundation.layout.statusBarsPadding
 
 class DiscoverActions(
     val openGame: (String) -> Unit,
@@ -112,27 +123,8 @@ class DiscoverActions(
     val openSettings: () -> Unit,
     val openAccount: () -> Unit = openSettings,
     val openTag: (String) -> Unit = {},
+    val openTop: () -> Unit = {},
 )
-
-/** Вкладки витрины, как в Google Play: Для вас · Топ-чарты · Новое · Жанры */
-enum class StoreTab { ForYou, Top, Genres }
-
-@Composable
-fun DiscoverScreen(a: DiscoverActions) {
-    val app = LocalApp.current!!
-    val st = app.settings.state.value
-    var tab by rememberSaveable { mutableStateOf(StoreTab.ForYou) }
-    Column(Modifier.fillMaxSize()) {
-        StoreHeader(a, st.avatarUrl.ifBlank { null }, st.displayName.ifBlank { st.username }, st.signedIn, tab) { tab = it }
-        AnimatedContent(tab, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }, label = "storeTab") { t ->
-            when (t) {
-                StoreTab.ForYou -> ForYouTab(a)
-                StoreTab.Top -> TopTab(a)
-                StoreTab.Genres -> GenresTab(a)
-            }
-        }
-    }
-}
 
 /** Включить/выключить рекомендации: на сервере для аккаунта, у гостя — новый id установки при выключении */
 suspend fun enableRecs(app: cc.skysparkle.nocturna.NocturnaApp, on: Boolean) {
@@ -142,59 +134,80 @@ suspend fun enableRecs(app: cc.skysparkle.nocturna.NocturnaApp, on: Boolean) {
     app.api.clearCache()
 }
 
+/** Вкладка «Игры» — витрина как в Google Play */
 @Composable
-private fun ForYouTab(a: DiscoverActions) {
+fun DiscoverScreen(a: DiscoverActions) {
     val app = LocalApp.current!!
     val st = app.settings.state.value
     val load = rememberLoad(st.mature, st.token, st.personalized) { app.api.home() }
+    val scope = rememberCoroutineScope()
     when (val s = load.state) {
-        Load.Loading -> cc.skysparkle.nocturna.ui.components.SkeletonDiscover()
+        Load.Loading -> Column { TopBar(a, st.avatarUrl.ifBlank { null }, st.displayName.ifBlank { st.username }, st.signedIn); cc.skysparkle.nocturna.ui.components.SkeletonDiscover() }
         is Load.Err -> ErrorBox(s.error) { load.reload() }
-        is Load.Ok -> {
-            val scope = rememberCoroutineScope()
-            DiscoverContent(s.value, a, onHide = { g -> scope.launch { app.api.event(g.slug, "hide") } },
-                askRecs = !st.personalized, enableRecs = { scope.launch { enableRecs(app, true) } })
-        }
+        is Load.Ok -> DiscoverContent(
+            s.value, a, onHide = { g -> scope.launch { app.api.event(g.slug, "hide") } },
+            askRecs = !st.personalized, enableRecs = { scope.launch { enableRecs(app, true) } },
+            avatar = st.avatarUrl.ifBlank { null }, name = st.displayName.ifBlank { st.username }, signedIn = st.signedIn,
+        )
     }
 }
 
-/** Содержимое «Для вас»; onHide — «Не интересно» в персональной подборке */
 @Composable
-fun DiscoverContent(h: Home, a: DiscoverActions, onHide: (Game) -> Unit = {}, askRecs: Boolean = false, enableRecs: () -> Unit = {}) {
+fun DiscoverContent(
+    h: Home, a: DiscoverActions, onHide: (Game) -> Unit = {}, askRecs: Boolean = false, enableRecs: () -> Unit = {},
+    avatar: String? = null, name: String = "", signedIn: Boolean = false,
+) {
     val hidden = remember(h) { mutableStateListOf<Int>() }
+    val open = a.openGame
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        if (askRecs) item(key = "ask-recs") { RecsPrompt(enableRecs) }
+        item(key = "top") { TopBar(a, avatar, name, signedIn) }
+        item(key = "chips") { ShortcutChips(h.genres, a) }
         if (h.featured.isEmpty() && h.fresh.isEmpty()) {
             item { Empty(stringResource(R.string.empty_games)) }
             return@LazyColumn
         }
-        if (h.featured.isNotEmpty()) item {
-            Shelf(stringResource(R.string.editors_choice), h.featured, a.openGame, wide = true) { a.openBrowse("rating", "") }
+        if (askRecs) item(key = "ask-recs") { RecsPrompt(enableRecs) }
+        if (h.featured.isNotEmpty()) item(key = "featured") {
+            Section(stringResource(R.string.editors_choice)) { PlayFeatureRow(h.featured, open, stringResource(R.string.open)) }
         }
         val recs = h.forYou.filter { it.id !in hidden }
-        if (recs.isNotEmpty()) item {
-            Shelf(
-                stringResource(if (h.personal) R.string.recommended_for_you else R.string.popular_now), recs, a.openGame,
-                onHide = if (h.personal) { g -> hidden += g.id; onHide(g) } else null,
-            )
+        if (recs.isNotEmpty()) item(key = "recs") {
+            if (h.personal) Section(stringResource(R.string.recommended_for_you)) { PlayIconRow(recs, open) { g -> hidden += g.id; onHide(g) } }
+            else Section(stringResource(R.string.popular_now), more = a.openTop) { PlayColumns(recs, open) }
         }
         h.because.forEach { b ->
-            item(key = "because-${b.seed.slug}") { Shelf(stringResource(R.string.because_you_liked, b.seed.title), b.games, a.openGame) { a.openGame(b.seed.slug) } }
+            item(key = "because-${b.seed.slug}") {
+                Section(stringResource(R.string.because_you_liked, b.seed.title), more = { open(b.seed.slug) }) { PlayColumns(b.games, open) }
+            }
         }
-        if (h.topCharts.size >= 3) item { ChartPreview(h.topCharts, a.openGame) }
-        if (h.genres.isNotEmpty()) item { GenreChips(h.genres, a.openGenre) }
-        if (h.fresh.isNotEmpty()) item { Shelf(stringResource(R.string.new_games), h.fresh, a.openGame) { a.openBrowse("new", "") } }
-        if (h.updated.isNotEmpty()) item { Shelf(stringResource(R.string.recently_updated), h.updated, a.openGame) { a.openBrowse("updated", "") } }
-        if (h.android.isNotEmpty()) item { Shelf(stringResource(R.string.for_android), h.android, a.openGame) { a.openBrowse("updated", "android") } }
-        if (h.devlogs.isNotEmpty()) item { Devlogs(h.devlogs, a) }
+        if (h.personal && h.topCharts.size >= 3) item(key = "charts") {
+            Section(stringResource(R.string.top_charts), more = a.openTop) { PlayColumns(h.topCharts, open, ranked = true) }
+        }
+        if (h.fresh.isNotEmpty()) item(key = "fresh") { Section(stringResource(R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(h.fresh, open) } }
+        if (h.updated.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { PlayColumns(h.updated, open) } }
+        if (h.android.isNotEmpty()) item(key = "android") { Section(stringResource(R.string.for_android), more = { a.openBrowse("updated", "android") }) { PlayIconRow(h.android, open) } }
+        if (h.devlogs.isNotEmpty()) item(key = "devlogs") { Devlogs(h.devlogs, a) }
     }
 }
 
-/** Шапка витрины: логотип, поиск, аккаунт и вкладки */
 @Composable
-fun StoreHeader(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean, tab: StoreTab, onTab: (StoreTab) -> Unit) {
-    TopBar(a, avatar, name, signedIn)
-    StoreTabs(tab, onTab = onTab, onNew = { a.openBrowse("new", "") })
+private fun Section(title: String, subtitle: String? = null, more: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    Column(Modifier.padding(top = 22.dp)) {
+        PlayHeader(title, subtitle, more)
+        Spacer(Modifier.height(6.dp))
+        content()
+    }
+}
+
+/** Ряд чипов под шапкой: топ-чарты, новинки, обновлённые, Android и жанры */
+@Composable
+private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { PlayChip(stringResource(R.string.top_charts), Icons.Rounded.Leaderboard, a.openTop) }
+        item { PlayChip(stringResource(R.string.chip_new), Icons.Rounded.NewReleases) { a.openBrowse("new", "") } }
+        item { PlayChip(stringResource(R.string.chip_updated), Icons.Rounded.Update) { a.openBrowse("updated", "") } }
+        items(genres.filter { it.key != "other" }, key = { it.key }) { g -> PlayChip(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
+    }
 }
 
 /** Приглашение включить личные рекомендации (по умолчанию выключены) */
@@ -219,8 +232,8 @@ private fun RecsPrompt(enable: () -> Unit) {
 
 @Composable
 private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(22.dp))
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(24.dp))
         Text("Nocturna", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp).weight(1f))
         IconButton(onClick = a.openSearch) { Icon(Icons.Rounded.Search, stringResource(R.string.search_hint), tint = Nx.Text) }
         Box(
@@ -234,204 +247,56 @@ private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: 
 }
 
 @Composable
-private fun StoreTabs(tab: StoreTab, onTab: (StoreTab) -> Unit, onNew: () -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { TabChip(stringResource(R.string.tab_for_you), tab == StoreTab.ForYou) { onTab(StoreTab.ForYou) } }
-        item { TabChip(stringResource(R.string.tab_top), tab == StoreTab.Top) { onTab(StoreTab.Top) } }
-        item { TabChip(stringResource(R.string.tab_new), false, onNew) }
-        item { TabChip(stringResource(R.string.tab_genres), tab == StoreTab.Genres) { onTab(StoreTab.Genres) } }
-    }
-}
-
-@Composable
-fun TabChip(t: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Bg else Nx.Muted,
-        modifier = Modifier.clip(CircleShape).background(if (on) Nx.Rose else Color.Transparent)
-            .border(1.dp, if (on) Nx.Rose else Nx.Line, CircleShape)
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-}
-
-/** Заголовок ряда: название со стрелкой (нажатие — «все»), как в Google Play */
-@Composable
-private fun RowTitle(title: String, note: String? = null, more: (() -> Unit)?) {
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).then(if (more != null) Modifier.clickable(onClick = more) else Modifier).padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (more != null) Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Nx.Muted, modifier = Modifier.padding(start = 8.dp).size(18.dp))
-        }
-        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
-    }
-}
-
-@Composable
-private fun Shelf(
-    title: String, list: List<Game>, open: (String) -> Unit, wide: Boolean = false, note: String? = null,
-    onHide: ((Game) -> Unit)? = null, more: (() -> Unit)? = null,
-) {
-    Column(Modifier.padding(top = 22.dp)) {
-        RowTitle(title, note, more)
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 10.dp)) {
-            items(list, key = { it.id }) { g ->
-                GameCard(g, width = if (wide) 290.dp else 156.dp, wide = wide, onHide = onHide?.let { { it(g) } }, modifier = Modifier.animateItem()) { open(g.slug) }
-            }
-        }
-    }
-}
-
-/** Топ-чарт: колонки по три строки, листаются вбок */
-@Composable
-private fun ChartPreview(list: List<Game>, open: (String) -> Unit) {
-    val w = (LocalConfiguration.current.screenWidthDp * .86f).dp
-    Column(Modifier.padding(top = 22.dp)) {
-        RowTitle(stringResource(R.string.top_charts), more = null)
-        LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.padding(top = 6.dp)) {
-            itemsIndexed(list.chunked(3)) { col, chunk ->
-                Column(Modifier.width(w)) { chunk.forEachIndexed { i, g -> RankRow(g, col * 3 + i + 1) { open(g.slug) } } }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun GenreChips(list: List<Genre>, open: (String) -> Unit) {
-    Column(Modifier.padding(top = 22.dp)) {
-        RowTitle(stringResource(R.string.genres), more = null)
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-            items(list, key = { it.key }) { g ->
+private fun Devlogs(logs: List<Devlog>, a: DiscoverActions) {
+    Section(stringResource(R.string.latest_update), more = a.openDevlogs) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            logs.take(3).forEach { l ->
                 Row(
-                    Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, Nx.Line2, RoundedCornerShape(12.dp)).clickable { open(g.key) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { a.openDevlog(l.id) }.padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(genreIcon(g.key), null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
-                    Text(genreName(g.key), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+                    Art(l.game.coverUrl, Modifier.size(64.dp), RoundedCornerShape(16.dp))
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(l.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(l.game.title, l.version?.let { "v$it" }, ago(l.createdAt)).joinToString(" • "), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1)
+                    }
                 }
             }
         }
     }
 }
 
+/* ---------------- Топ-чарты: отдельный экран ---------------- */
 @Composable
-private fun Devlogs(logs: List<Devlog>, a: DiscoverActions) {
-    Column(Modifier.padding(top = 22.dp)) {
-        RowTitle(stringResource(R.string.latest_update), more = a.openDevlogs)
-        Spacer(Modifier.height(6.dp))
-        logs.take(4).forEach { l ->
-            Row(
-                Modifier.fillMaxWidth().clickable { a.openDevlog(l.id) }.padding(horizontal = 20.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Art(l.game.coverUrl, Modifier.size(52.dp), RoundedCornerShape(12.dp))
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(l.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(l.game.title, l.version?.let { "v$it" }, ago(l.createdAt)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-/* ---------------- Топ-чарты ---------------- */
-@Composable
-private fun TopTab(a: DiscoverActions) {
+fun TopScreen(back: () -> Unit, openGame: (String) -> Unit) {
     val app = LocalApp.current!!
     val mature = app.settings.state.value.mature
     var chart by rememberSaveable { mutableStateOf("popular") }
     val load = rememberLoad(chart, mature) { app.api.top(chart) }
+    TopContent(chart, { chart = it }, (load.state as? Load.Ok)?.value, (load.state as? Load.Err)?.error, { load.reload() }, back, openGame)
+}
+
+@Composable
+fun TopContent(chart: String, onChart: (String) -> Unit, list: List<Game>?, error: Throwable?, retry: () -> Unit, back: () -> Unit, openGame: (String) -> Unit) {
     val charts = listOf(
         "popular" to stringResource(R.string.chart_popular), "rated" to stringResource(R.string.chart_rated),
         "downloads" to stringResource(R.string.chart_downloads), "new" to stringResource(R.string.chart_new),
     )
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(R.string.top_charts), style = MaterialTheme.typography.titleLarge)
+        }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(charts) { (k, l) -> FilterPill(l, chart == k) { chart = k } }
+            items(charts) { (k, l) -> FilterPill(l, chart == k) { onChart(k) } }
         }
-        when (val s = load.state) {
-            Load.Loading -> Loading()
-            is Load.Err -> ErrorBox(s.error) { load.reload() }
-            is Load.Ok -> if (s.value.isEmpty()) Empty(stringResource(R.string.nothing_found)) else
-                LazyColumn(contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 24.dp)) {
-                    itemsIndexed(s.value, key = { _, g -> g.id }) { i, g -> RankRow(g, i + 1) { a.openGame(g.slug) } }
-                }
-        }
-    }
-}
-
-/* ---------------- Жанры и теги ---------------- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun GenresTab(a: DiscoverActions) {
-    val app = LocalApp.current!!
-    val mature = app.settings.state.value.mature
-    val genres = rememberLoad(mature) { app.api.genres(all = true) }
-    val tags = rememberLoad(mature) { app.api.tags() }
-    when (val s = genres.state) {
-        Load.Loading -> Loading()
-        is Load.Err -> ErrorBox(s.error) { genres.reload() }
-        is Load.Ok -> GenresContent(s.value, (tags.state as? Load.Ok)?.value ?: emptyList(), a)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun GenresContent(genres: List<Genre>, tags: List<TagGroup>, a: DiscoverActions) {
-    val lang = LocalConfiguration.current.locales[0].language
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // жанры с играми — плитками, остальные — компактно, чтобы не занимать экран пустотой
-        items(genres.filter { it.games > 0 }.chunked(2)) { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { g -> GenreTile(g, Modifier.weight(1f)) { a.openGenre(g.key) } }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        when {
+            error != null -> ErrorBox(error, onRetry = retry)
+            list == null -> Loading()
+            list.isEmpty() -> Empty(stringResource(R.string.nothing_found))
+            else -> LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 24.dp)) {
+                itemsIndexed(list, key = { _, g -> g.id }) { i, g -> PlayListItem(g, rank = i + 1) { openGame(g.slug) } }
             }
-        }
-        val rest = genres.filter { it.games == 0 }
-        if (rest.isNotEmpty()) item(key = "rest") {
-            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rest.forEach { g ->
-                    Row(
-                        Modifier.clip(CircleShape).border(1.dp, Nx.Line, CircleShape).clickable { a.openGenre(g.key) }.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(genreIcon(g.key), null, tint = Nx.Dim, modifier = Modifier.size(15.dp))
-                        Text(genreName(g.key), style = MaterialTheme.typography.labelMedium, color = Nx.Muted, modifier = Modifier.padding(start = 6.dp))
-                    }
-                }
-            }
-        }
-        tags.forEach { grp ->
-            item(key = "tg-${grp.key}") {
-                Column(Modifier.padding(top = 14.dp)) {
-                    Text(grp.name.pick(lang).uppercase(), style = MaterialTheme.typography.labelMedium, color = Nx.Muted)
-                    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        grp.tags.forEach { t -> FilterPill(t.name.pick(lang) + if (t.games > 0) "  ${t.games}" else "", false) { a.openTag(t.key) } }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GenreTile(g: Genre, modifier: Modifier, onClick: () -> Unit) {
-    val src = remember { MutableInteractionSource() }
-    Box(
-        modifier.aspectRatio(16f / 10f).pressScale(src).clip(RoundedCornerShape(16.dp)).border(1.dp, Nx.Line, RoundedCornerShape(16.dp))
-            .clickable(interactionSource = src, indication = ripple(), onClick = onClick),
-    ) {
-        if (g.artUrl != null) Art(g.artUrl, Modifier.fillMaxSize(), RoundedCornerShape(16.dp))
-        else Box(Modifier.fillMaxSize().background(Nx.Bg2))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x33050505), Color(0xD9050505)))))
-        Box(Modifier.padding(12.dp).size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) {
-            Icon(genreIcon(g.key), null, tint = Nx.Text, modifier = Modifier.size(18.dp))
-        }
-        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-            Text(genreName(g.key), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${g.games}", style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
         }
     }
 }

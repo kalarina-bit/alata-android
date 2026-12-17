@@ -108,28 +108,16 @@ class ScreensTest {
     private val noop = DiscoverActions({}, {}, { _, _ -> }, {}, {}, {}, {})
     private val labels by lazy { fixture("labels", ListSerializer(Label.serializer())) }
 
-    @Test fun discover() = shot("01_discover") {
-        androidx.compose.foundation.layout.Column {
-            cc.skysparkle.nocturna.ui.screens.StoreHeader(noop, null, "", false, cc.skysparkle.nocturna.ui.screens.StoreTab.ForYou) {}
-            DiscoverContent(fixture("home_mature_1", Home.serializer()), noop)
-        }
-    }
+    @Test fun discover() = shot("01_discover") { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) }
 
-    @Test fun genres() = shot("20_genres") {
-        androidx.compose.foundation.layout.Column {
-            cc.skysparkle.nocturna.ui.screens.StoreHeader(noop, null, "", false, cc.skysparkle.nocturna.ui.screens.StoreTab.Genres) {}
-            cc.skysparkle.nocturna.ui.screens.GenresContent(
-                fixture("genres_all_mature_1", ListSerializer(Genre.serializer())),
-                fixture("tags_mature_1", ListSerializer(cc.skysparkle.nocturna.data.TagGroup.serializer())), noop,
-            )
-        }
+    @Test fun explore() = shot("20_search_explore") {
+        BrowseContent(Api.Query(), {}, emptyList(), null, false, null,
+            fixture("genres_all_mature_1", ListSerializer(Genre.serializer())), labels, false, {}, {}, {},
+            fixture("tags_mature_1", ListSerializer(cc.skysparkle.nocturna.data.TagGroup.serializer())))
     }
 
     @Test fun top() = shot("21_top") {
-        androidx.compose.foundation.layout.Column {
-            cc.skysparkle.nocturna.ui.screens.StoreHeader(noop, null, "", false, cc.skysparkle.nocturna.ui.screens.StoreTab.Top) {}
-            fixture("top_mature_1", ListSerializer(Game.serializer())).forEachIndexed { i, g -> cc.skysparkle.nocturna.ui.components.RankRow(g, i + 1) {} }
-        }
+        cc.skysparkle.nocturna.ui.screens.TopContent("popular", {}, fixture("top_mature_1", ListSerializer(Game.serializer())), null, {}, {}, {})
     }
 
     @Test fun signIn() = shot("22_sign_in") { cc.skysparkle.nocturna.ui.screens.AuthScreen(register = false) {} }
@@ -189,7 +177,7 @@ class ScreensTest {
     @Test fun browse() = shot("07_browse") {
         val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
         val genres = fixture("genres_mature_1", ListSerializer(Genre.serializer()))
-        BrowseContent(Api.Query(), {}, list, list.size, false, null, genres, labels, false, {}, {}, {})
+        BrowseContent(Api.Query(sort = "rating"), {}, list, list.size, false, null, genres, labels, false, {}, {}, {})
     }
 
     @Test fun developer() = shot("08_developer") { DeveloperContent(fixture("developers_EmberHollow", Developer.serializer()), {}, {}) }
