@@ -65,9 +65,16 @@ data class GameFile(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("public_download_url") val publicDownloadUrl: String = "",
     @SerialName("is_apk") val isApk: Boolean = false,
+    /** apk, apks или xapk — наборы split-APK ставятся через PackageInstaller */
+    @SerialName("android_format") val androidFormat: String? = null,
+    val apk: ApkMeta? = null,
     val virustotal: VirusTotal? = null,
     val available: Boolean = true,
 )
+
+/** Что сервер прочитал внутри APK/APKS/XAPK */
+@Serializable
+data class ApkMeta(@SerialName("package") val packageName: String? = null, @SerialName("version_name") val versionName: String? = null)
 
 /** Результат проверки файла на VirusTotal (делает сервер) */
 @Serializable

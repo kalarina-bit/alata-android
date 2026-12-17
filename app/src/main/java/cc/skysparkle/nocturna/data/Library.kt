@@ -40,7 +40,11 @@ data class LibraryItem(
     val downloadId: Long = -1,
     val size: Long? = null,
     val addedAt: Long = System.currentTimeMillis(),
-)
+    /** Пакет из данных сервера — для APKS/XAPK его не прочитать из файла напрямую */
+    val packageName: String? = null,
+) {
+    val isBundle get() = SplitInstall.isBundle(filename)
+}
 
 data class DownloadProgress(val status: Int, val done: Long, val total: Long) {
     val running get() = status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_PAUSED
@@ -80,11 +84,11 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, localName(game.slug, file.id, name))
         // игры 18+ сайт отдаёт только после подтверждения возраста (cookie как в браузере)
         if (s.mature) req.addRequestHeader("Cookie", "nx_age=1")
-        if (file.isApk) req.setMimeType(APK_MIME)
+        if (file.isApk) req.setMimeType(if (SplitInstall.isBundle(name)) "application/octet-stream" else APK_MIME)
         val old = items.value.filter { it.slug == game.slug && it.fileId == file.id }
         old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
         val id = dm.enqueue(req)
-        val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size)
+        val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size, packageName = file.apk?.packageName)
         save(items.value.filterNot { it.slug == game.slug && it.fileId == file.id } + item)
         return item
     }
@@ -134,9 +138,12 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    /** APKS/XAPK: выбрать части под телефон и поставить через PackageInstaller (окно подтверждения покажет система) */
+    suspend fun installBundle(item: LibraryItem) = SplitInstall.install(ctx, fileOf(item))
+
     /** Пакет внутри скачанного APK и установлен ли он */
     fun apkPackage(item: LibraryItem): String? =
-        runCatching { ctx.packageManager.getPackageArchiveInfo(fileOf(item).path, 0)?.packageName }.getOrNull()
+        item.packageName ?: if (item.isBundle) null else runCatching { ctx.packageManager.getPackageArchiveInfo(fileOf(item).path, 0)?.packageName }.getOrNull()
 
     fun launchIntent(item: LibraryItem): Intent? {
         val pkg = apkPackage(item) ?: return null

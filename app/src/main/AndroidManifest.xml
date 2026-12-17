@@ -44,5 +44,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+            <!-- результат установки APKS/XAPK через PackageInstaller -->
+        <receiver android:name=".data.InstallResultReceiver" android:exported="false" />
     </application>
 </manifest>

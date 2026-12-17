@@ -81,8 +81,13 @@ fun LibraryScreen(openGame: (String) -> Unit) {
         },
         open = openGame,
         install = { r ->
-            if (r.item.filename.endsWith(".apk", true)) {
+            if (r.item.filename.endsWith(".apk", true) || r.item.isBundle) {
                 if (!app.library.canInstall()) ctx.startActivity(app.library.installPermissionIntent())
+                else if (r.item.isBundle) scope.launch {
+                    runCatching { app.library.installBundle(r.item) }.onFailure { e ->
+                        android.widget.Toast.makeText(ctx, ctx.getString(R.string.install_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
                 else runCatching { ctx.startActivity(app.library.installIntent(r.item)) }
             }
         },
@@ -141,7 +146,7 @@ private fun Row(r: LibraryRow, open: (String) -> Unit, install: (LibraryRow) -> 
                 p?.running == true -> TextButton(onClick = { remove(r) }) { Text(stringResource(R.string.cancel), color = Nx.Muted) }
                 r.newVersion != null -> FilledTonalButton(onClick = { open(r.item.slug) }) { Text(stringResource(R.string.update)) }
                 r.installed -> FilledTonalButton(onClick = { launch(r) }) { Text(stringResource(R.string.open)) }
-                p?.ok == true && r.item.filename.endsWith(".apk", true) -> FilledTonalButton(onClick = { install(r) }) { Text(stringResource(R.string.install)) }
+                p?.ok == true && (r.item.filename.endsWith(".apk", true) || r.item.isBundle) -> FilledTonalButton(onClick = { install(r) }) { Text(stringResource(R.string.install)) }
                 p?.failed == true -> Text(stringResource(R.string.download_failed), style = MaterialTheme.typography.bodySmall, color = Nx.Err)
             }
             if (p?.running != true) IconButton(onClick = { remove(r) }) { Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.remove), tint = Nx.Dim) }

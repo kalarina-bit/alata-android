@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nocturna.skysparkle.cc/app"><img src="assets/badge_nocturna.png" height="52" alt="Get it on Nocturna"></a>
+  <a href="https://nocturna.skysparkle.cc/g/nocturna"><img src="assets/badge_nocturna.png" height="52" alt="Get it on Nocturna"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/nocturna-android"><img src="assets/badge_obtainium.png" height="52" alt="Get it on Obtainium"></a>
   <a href="https://github.com/kalarina-bit/nocturna-android/releases/latest"><img src="assets/badge_github.png" height="52" alt="Get it on GitHub"></a>
 </p>
@@ -32,7 +32,7 @@
 
 - **Discover** — featured picks, fresh and trending games, Android games, genres and the latest devlog.
 - **Search and filters** — sort, platform and genre; hide games with labels you don't want. 18+ stays hidden until you turn it on and confirm your age.
-- **One-tap install** — the APK downloads with progress and the system installer opens by itself. The Library finds updates in one request.
+- **One-tap install** — the file downloads with progress and the system installer opens by itself. Split packages (**APKS**, **XAPK**) are installed part by part: only the CPU architecture, screen density and languages your phone needs. The Library finds updates in one request.
 - **Safe files** — the server checks every file on VirusTotal. When a developer publishes their signing key, the app shows whether the APK matches it.
 - **Community** — sign in through the website, then rate, like, comment and follow developers.
 - **Creators** — devlogs, developer pages and direct support links: PayPal, Ko-fi, Patreon, Boosty and more.

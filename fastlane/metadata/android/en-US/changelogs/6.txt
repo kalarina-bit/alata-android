@@ -1,0 +1,3 @@
+• Installs split packages: APKS and XAPK — only the parts your phone needs
+• The highlighted tab now always matches where you came from
+• Monochrome icons everywhere

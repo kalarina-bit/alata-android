@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -98,10 +99,10 @@ fun NocturnaRoot(deepLink: Uri?) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route.orEmpty()
     // вкладка текущего раздела; на внутренних экранах (игра, профиль, девлог, настройки) — та, откуда пришли
-    var lastTab by rememberSaveable { mutableStateOf("discover") }
-    val here = TABS.firstOrNull { route.startsWith(it.route) }?.route
-    LaunchedEffect(here) { if (here != null) lastTab = here }
-    val tabRoute = here ?: lastTab
+    // Подсвечиваем вкладку, которая лежит под текущим экраном в стеке навигации
+    // (настройки, открытые с «Обзора», — это «Обзор»; игра из девлога — «Девлоги»)
+    val stack by nav.currentBackStack.collectAsState()
+    val tabRoute = stack.asReversed().firstNotNullOfOrNull { e -> TABS.firstOrNull { e.destination.route?.startsWith(it.route) == true }?.route } ?: "discover"
     // https://nocturna.skysparkle.cc/g/slug и /u/name открываются сразу на нужном экране
     LaunchedEffect(deepLink) {
         val seg = deepLink?.pathSegments.orEmpty()

@@ -162,4 +162,5 @@
     <string name="vt_waiting">Antivirus check in progress</string>
     <string name="support_dev">Support the developer</string>
     <string name="support_direct">Money goes directly to %1$s.</string>
+    <string name="install_failed">Could not install: %1$s</string>
 </resources>

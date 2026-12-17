@@ -92,7 +92,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
         release?.let { r ->
             Row(
                 Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(Nx.Rose.copy(alpha = .14f)).clickable { ctx.openUrl(r.url.let { u -> if (u.startsWith("/")) s.server + u else u }.ifBlank { s.server + "/app" }) }.padding(16.dp),
+                    .background(Nx.Rose.copy(alpha = .14f)).clickable { ctx.openUrl(r.url.let { u -> if (u.startsWith("/")) s.server + u else u }.ifBlank { s.server }) }.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -132,7 +132,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
                 }
                 Switch(
                     checked = s.mature, onCheckedChange = { if (it) ask = true else a.setMature(false) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose, checkedThumbColor = Nx.Text),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2),
                 )
             }
         }
