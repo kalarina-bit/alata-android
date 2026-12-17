@@ -30,7 +30,7 @@
 
 ## Features
 
-- **Store** — Games and Search tabs like Google Play: editors' choice, recommendations, top charts, new and updated games, explore by genre.
+- **Store** — Games and Search tabs: editors' choice, recommendations, top charts, new and updated games, explore by genre.
 - **Recommendations** — optional, off by default. Long-press a card for *Not interested*.
 - **Genres and tags** — one genre and up to ten tags per game.
 - **Search and filters** — sort, platform, genre and tags; hide games with labels you don't want. 18+ stays hidden until you turn it on.
