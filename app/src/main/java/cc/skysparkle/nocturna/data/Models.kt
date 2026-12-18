@@ -54,6 +54,10 @@ data class Game(
     @SerialName("coming_soon") val comingSoon: Boolean = false,
     @SerialName("release_date") val releaseDate: String? = null,
     val testing: String = "off",
+    /** Текущая релизная сборка для Android (только в ответе /updates) */
+    @SerialName("apk_file_id") val apkFileId: Int? = null,
+    @SerialName("apk_version_code") val apkVersionCode: Long? = null,
+    @SerialName("apk_version_name") val apkVersionName: String? = null,
 ) {
     /** Картинка пошире для баннеров: первый скриншот, иначе обложка */
     val art: String get() = screenshotUrl ?: coverUrl

@@ -416,4 +416,5 @@
     <plurals name="preregs"><item quantity="one">%1$d pre-registered</item><item quantity="other">%1$d pre-registered</item></plurals>
     <plurals name="testers"><item quantity="one">%1$d tester</item><item quantity="other">%1$d testers</item></plurals>
     <plurals name="found_helpful"><item quantity="one">%1$d person found this helpful</item><item quantity="other">%1$d people found this helpful</item></plurals>
+    <string name="app_update_title">Update for Nocturna</string>
 </resources>

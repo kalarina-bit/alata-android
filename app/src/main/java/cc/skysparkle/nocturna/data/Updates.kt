@@ -35,6 +35,7 @@ object Updates {
     private const val JOB_ID = 4201
     const val CHANNEL = "updates"
     private const val N_AVAILABLE = 1
+    private const val N_SELF = 3
 
     fun createChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -59,18 +60,61 @@ object Updates {
         )
     }
 
+    /**
+     * Нужно ли обновлять: сравниваем versionCode установленного приложения с релизной сборкой на сервере,
+     * а если кода нет (ПК-игры, ссылки) — номер версии и сам файл. Бету у тестеров релизом не «откатываем».
+     */
+    fun isOutdated(app: NocturnaApp, item: LibraryItem, remote: cc.skysparkle.nocturna.data.Game): Boolean {
+        val code = remote.apkVersionCode
+        val have = app.library.installedVersionCode(item)
+        if (code != null && have != null) return code > have
+        val v = remote.version
+        if (!v.isNullOrBlank() && v != item.version) return true
+        return remote.apkFileId != null && remote.apkFileId != item.fileId && have == null
+    }
+
     /** Найти обновления; auto — скачать и поставить. Возвращает, сколько приложений можно обновить */
     suspend fun check(app: NocturnaApp, auto: Boolean): Int {
         val s = app.settings.state.value
+        app.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("last", System.currentTimeMillis()).apply()
+        checkSelf(app, auto)
         val installed = app.library.items.value.filter { app.library.isInstalled(it) }
         if (installed.isEmpty()) return 0
         val remote = app.api.updates(installed.map { it.slug }.distinct()).associateBy { it.slug }
-        val outdated = installed.filter { i -> remote[i.slug]?.version?.let { it.isNotBlank() && it != i.version } == true }
+        val outdated = installed.filter { i -> remote[i.slug]?.let { isOutdated(app, i, it) } == true }.distinctBy { it.slug }
         if (outdated.isEmpty()) return 0
         if (auto) {
             for (i in outdated) runCatching { update(app, i, wifiOnly = s.autoUpdate == "wifi") }
         } else if (s.updateNotify) notifyAvailable(app, outdated.map { it.title })
         return outdated.size
+    }
+
+    /** Проверка при запуске приложения — не чаще раза в 2 часа (фоновая — раз в 6 часов) */
+    fun checkOnLaunch(app: NocturnaApp) {
+        val last = app.getSharedPreferences("updates", Context.MODE_PRIVATE).getLong("last", 0)
+        if (System.currentTimeMillis() - last < 2 * 3600_000L) return
+        app.scope.launch { runCatching { check(app, auto = app.settings.state.value.autoUpdate != "off") } }
+    }
+
+    /** Новая версия самого Nocturna: при автообновлении скачиваем и ставим (система спросит подтверждение), иначе уведомляем */
+    private suspend fun checkSelf(app: NocturnaApp, auto: Boolean) {
+        val rel = app.api.appRelease() ?: return
+        if (rel.versionCode <= cc.skysparkle.nocturna.BuildConfig.VERSION_CODE) return
+        val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
+        if (prefs.getInt("self_done", 0) == rel.versionCode) return
+        val slug = rel.url.substringAfterLast("/g/").substringBefore("/").ifBlank { return }
+        if (auto && app.library.canInstall()) {
+            runCatching {
+                val g = app.api.game(slug)
+                val f = g.apk ?: return
+                val next = app.library.download(g, f, app.settings.state.value.autoUpdate == "wifi")
+                app.settings.addPending(next.downloadId)
+                prefs.edit().putInt("self_done", rel.versionCode).apply()
+            }
+        } else if (app.settings.state.value.updateNotify) {
+            post(app, N_SELF, app.getString(R.string.app_update_title), app.getString(R.string.app_update_text, rel.version), openApp(app, 3))
+            prefs.edit().putInt("self_done", rel.versionCode).apply()
+        }
     }
 
     /** Скачать новую версию; когда загрузка закончится, DownloadDoneReceiver поставит её сам */

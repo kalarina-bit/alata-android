@@ -1,0 +1,3 @@
+• Updates are detected by the real build version, even if the developer kept the same version name
+• Update check also runs when the app starts
+• Nocturna updates itself: downloads the new version and asks to install it

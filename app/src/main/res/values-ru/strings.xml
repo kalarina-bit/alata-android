@@ -419,4 +419,5 @@
     <plurals name="preregs"><item quantity="one">%1$d предрегистрация</item><item quantity="few">%1$d предрегистрации</item><item quantity="many">%1$d предрегистраций</item><item quantity="other">%1$d предрегистрации</item></plurals>
     <plurals name="testers"><item quantity="one">%1$d тестер</item><item quantity="few">%1$d тестера</item><item quantity="many">%1$d тестеров</item><item quantity="other">%1$d тестера</item></plurals>
     <plurals name="found_helpful"><item quantity="one">%1$d человек считает отзыв полезным</item><item quantity="few">%1$d человека считают отзыв полезным</item><item quantity="many">%1$d человек считают отзыв полезным</item><item quantity="other">%1$d человека считают отзыв полезным</item></plurals>
+    <string name="app_update_title">Обновление Nocturna</string>
 </resources>

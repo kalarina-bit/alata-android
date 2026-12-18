@@ -168,6 +168,15 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
     /** Окно удаления приложения системой */
     fun uninstallIntent(item: LibraryItem): Intent? = apkPackage(item)?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
 
+    /** versionCode установленного приложения (null — не установлено или не Android) */
+    fun installedVersionCode(item: LibraryItem): Long? {
+        val pkg = apkPackage(item) ?: return null
+        return try {
+            val pi = ctx.packageManager.getPackageInfo(pkg, 0)
+            if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
+        } catch (_: PackageManager.NameNotFoundException) { null }
+    }
+
     fun isInstalled(item: LibraryItem): Boolean {
         val pkg = apkPackage(item) ?: return false
         return try { ctx.packageManager.getPackageInfo(pkg, 0); true } catch (_: PackageManager.NameNotFoundException) { false }

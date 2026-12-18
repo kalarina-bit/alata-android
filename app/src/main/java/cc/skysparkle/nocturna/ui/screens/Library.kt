@@ -76,17 +76,17 @@ fun LibraryScreen(openGame: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val items by app.library.items.collectAsState()
     val st by app.settings.state.collectAsState()
-    var updates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var updates by remember { mutableStateOf<Map<String, cc.skysparkle.nocturna.data.Game>>(emptyMap()) }
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
     val rows = items.sortedByDescending { it.addedAt }.map { it ->
         val p = app.library.progress(it).collectAsState(initial = null).value
-        LibraryRow(it, p, p?.ok == true && app.library.isInstalled(it), updates[it.slug]?.takeIf { v -> v.isNotBlank() && v != it.version })
+        LibraryRow(it, p, p?.ok == true && app.library.isInstalled(it), updates[it.slug]?.takeIf { g -> cc.skysparkle.nocturna.data.Updates.isOutdated(app, it, g) }?.let { g -> g.apkVersionName ?: g.version ?: "" })
     }
     fun check() = scope.launch {
         if (checking || items.isEmpty()) return@launch
         checking = true
-        runCatching { app.api.updates(items.map { it.slug }.distinct()) }.onSuccess { list -> updates = list.associate { it.slug to (it.version ?: "") } }
+        runCatching { app.api.updates(items.map { it.slug }.distinct()) }.onSuccess { list -> updates = list.associateBy { it.slug } }
         checking = false; checked = true
     }
     // как в Play: обновления проверяются сами при открытии

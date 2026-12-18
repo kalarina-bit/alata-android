@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
         val deepLink = intent?.data
         val startTab = intent?.getStringExtra(EXTRA_TAB)
         val app = application as NocturnaApp
+        // проверка обновлений при запуске (не чаще раза в 2 часа)
+        cc.skysparkle.nocturna.data.Updates.checkOnLaunch(app)
         // уведомления об обновлениях: спрашиваем один раз (Android 13+)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             lifecycleScope.launch { if (app.settings.firstNotificationAsk()) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
