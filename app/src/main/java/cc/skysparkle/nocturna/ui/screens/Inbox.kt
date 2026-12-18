@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,12 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +72,7 @@ import kotlinx.coroutines.launch
 @Composable
 private fun TopTitle(title: String, back: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+        IconButton(onClick = back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
         Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 6.dp))
     }
 }
@@ -135,7 +131,7 @@ fun NotificationsContent(
                 Column(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg3).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Box(Modifier.size(48.dp).clip(CircleShape).background(Nx.Rose), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Notifications, null, tint = Nx.Bg, modifier = Modifier.size(24.dp))
+                            Icon(Ph.Notifications, null, tint = Nx.Bg, modifier = Modifier.size(24.dp))
                         }
                         Column(Modifier.padding(start = 16.dp)) {
                             Text(stringResource(R.string.get_updates_faster), style = MaterialTheme.typography.titleLarge)
@@ -155,7 +151,7 @@ fun NotificationsContent(
                     when (n) {
                         is Notice.UpdatesReady -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
                             Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Nx.Bg3), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.SystemUpdate, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
+                                Icon(Ph.SystemUpdate, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
                             }
                             Column(Modifier.padding(start = 16.dp).weight(1f)) {
                                 Text(pluralStringResource(R.plurals.updates_available, n.count, n.count), style = MaterialTheme.typography.titleMedium)
@@ -247,7 +243,7 @@ fun ReviewsContent(
                         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             for (n in 1..5) {
                                 val on = n <= (picked[i.slug] ?: 0)
-                                Icon(if (on) Icons.Rounded.Star else Icons.Rounded.StarOutline, "$n", tint = if (on) Nx.Star else Nx.Muted,
+                                Icon(if (on) Ph.Star else Ph.StarOutline, "$n", tint = if (on) Nx.Star else Nx.Muted,
                                     modifier = Modifier.size(40.dp).clip(CircleShape).clickable { picked[i.slug] = n; rate(i.slug, n) }.padding(4.dp))
                             }
                         }
@@ -269,7 +265,7 @@ fun ReviewsContent(
                                 }
                             }
                             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                for (n in 1..5) Icon(if (n <= r.stars) Icons.Rounded.Star else Icons.Rounded.StarOutline, null, tint = if (n <= r.stars) Nx.Star else Nx.Dim, modifier = Modifier.size(16.dp))
+                                for (n in 1..5) Icon(if (n <= r.stars) Ph.Star else Ph.StarOutline, null, tint = if (n <= r.stars) Nx.Star else Nx.Dim, modifier = Modifier.size(16.dp))
                                 Text("  " + ago(r.ratedAt), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
                             }
                             r.comment?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp), maxLines = 4, overflow = TextOverflow.Ellipsis) }

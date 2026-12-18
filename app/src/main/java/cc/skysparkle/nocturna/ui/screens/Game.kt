@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
@@ -58,19 +60,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -371,11 +360,11 @@ fun GameContent(
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xA6050505), .28f to Color.Transparent, .5f to Color.Transparent, .78f to Nx.Bg.copy(alpha = .75f), 1f to Nx.Bg)))
                 }
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
-                    RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), a.back)
+                    RoundIcon(Ph.ArrowBack, stringResource(R.string.back), a.back)
                     Spacer(Modifier.weight(1f))
                     LikeButton(social.liked, sa.like)
                     Spacer(Modifier.width(8.dp))
-                    RoundIcon(Icons.Rounded.Share, stringResource(R.string.share_link)) { ctx.shareText("${g.title} — ${g.url}") }
+                    RoundIcon(Ph.Share, stringResource(R.string.share_link)) { ctx.shareText("${g.title} — ${g.url}") }
                 }
             }
         }
@@ -399,7 +388,7 @@ fun GameContent(
         if (M) item {
             Row(Modifier.padding(top = 18.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatCell(
-                    top = { Row(verticalAlignment = Alignment.CenterVertically) { Text(g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—", style = MaterialTheme.typography.titleMedium); Icon(Icons.Rounded.Star, null, tint = Nx.Star, modifier = Modifier.size(15.dp).padding(start = 2.dp)) } },
+                    top = { Row(verticalAlignment = Alignment.CenterVertically) { Text(g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—", style = MaterialTheme.typography.titleMedium); Icon(Ph.Star, null, tint = Nx.Star, modifier = Modifier.size(15.dp).padding(start = 2.dp)) } },
                     label = if (g.stats.ratings > 0) pluralStringResource(R.plurals.ratings, g.stats.ratings, g.stats.ratings) else stringResource(R.string.no_rating),
                 )
                 StatDivider()
@@ -464,7 +453,7 @@ fun GameContent(
                             Text(d.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(listOfNotNull(d.version?.let { "v$it" }, ago(d.createdAt)).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                         }
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = Nx.Dim, modifier = Modifier.size(16.dp))
+                        Icon(Ph.OpenInNew, null, tint = Nx.Dim, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -487,7 +476,7 @@ fun GameContent(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(16.dp))
-                            else Icon(Icons.Rounded.Link, null, tint = Nx.Muted, modifier = Modifier.size(16.dp))
+                            else Icon(Ph.Link, null, tint = Nx.Muted, modifier = Modifier.size(16.dp))
                             Text(l.label.ifBlank { l.url.removePrefix("https://") }, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
                         }
                     }
@@ -582,7 +571,7 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
             InstallState.NoApk -> {
                 if (g.play != null || g.playableInBrowser) {
                     Button(onClick = { ctx.openUrl(g.url) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
-                        Icon(Icons.Rounded.Language, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.in_browser))
+                        Icon(Ph.Language, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.in_browser))
                     }
                 } else {
                     Row(
@@ -602,7 +591,7 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
             }
             InstallState.Idle, InstallState.Failed -> {
                 Button(onClick = ia.download, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
-                    Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.install) + (g.apk?.size?.let { " · " + bytes(it) } ?: ""))
+                    Icon(Ph.Download, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.install) + (g.apk?.size?.let { " · " + bytes(it) } ?: ""))
                 }
                 if (s == InstallState.Failed) Text(stringResource(R.string.download_failed), color = Nx.Err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             }
@@ -745,7 +734,7 @@ private fun Files(files: List<GameFile>) {
                         )
                         vtText(f)?.let { (t, bad) -> Text(t, style = MaterialTheme.typography.labelMedium, color = if (bad) Nx.Err else Nx.Text, modifier = Modifier.padding(top = 3.dp)) }
                     }
-                    Icon(if (!f.available) Icons.Rounded.Lock else if (f.external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.Rounded.Download, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
+                    Icon(if (!f.available) Ph.Lock else if (f.external) Ph.OpenInNew else Ph.Download, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -782,9 +771,9 @@ private fun Support(g: GameDetail) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(18.dp))
-                    else Icon(Icons.Rounded.Favorite, null, tint = Nx.Text, modifier = Modifier.size(18.dp))
+                    else Icon(Ph.Favorite, null, tint = Nx.Text, modifier = Modifier.size(18.dp))
                     Text(SUPPORT_NAMES[s.kind] ?: host, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 12.dp))
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = Nx.Dim, modifier = Modifier.size(16.dp))
+                    Icon(Ph.OpenInNew, null, tint = Nx.Dim, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -808,7 +797,7 @@ fun ScreenshotViewer(urls: List<String>, start: Int, close: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${pager.currentPage + 1} / ${urls.size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 12.dp).weight(1f))
-                IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                IconButton(onClick = close) { Icon(Ph.Close, stringResource(R.string.close)) }
             }
         }
     }

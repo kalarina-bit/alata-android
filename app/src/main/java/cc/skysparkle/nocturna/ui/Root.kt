@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import cc.skysparkle.nocturna.ui.screens.AuthScreen
 import cc.skysparkle.nocturna.ui.components.LoginSheet
 import androidx.compose.ui.unit.dp
@@ -38,14 +40,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Article
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -95,10 +90,10 @@ import cc.skysparkle.nocturna.ui.theme.Nx
 private data class Tab(val route: String, val label: Int, val icon: ImageVector)
 
 private val TABS = listOf(
-    Tab("discover", R.string.nav_discover, Icons.Rounded.SportsEsports),
-    Tab("apps", R.string.nav_apps, Icons.Rounded.Apps),
-    Tab("browse", R.string.nav_browse, Icons.Rounded.Search),
-    Tab("library", R.string.nav_library, Icons.Rounded.Inventory2),
+    Tab("discover", R.string.nav_discover, Ph.SportsEsports),
+    Tab("apps", R.string.nav_apps, Ph.Apps),
+    Tab("browse", R.string.nav_browse, Ph.Search),
+    Tab("library", R.string.nav_library, Ph.Inventory2),
 )
 
 private fun enc(s: String) = Uri.encode(s)

@@ -16,8 +16,8 @@ android {
         applicationId = "cc.skysparkle.nocturna"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.5.2"
+        versionCode = 11
+        versionName = "1.6.0"
         // Адрес сервера по умолчанию; в настройках можно указать свой (свой экземпляр Nocturna)
         buildConfigField("String", "DEFAULT_SERVER", "\"https://nocturna.skysparkle.cc\"")
     }
@@ -88,7 +88,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.coil.network)

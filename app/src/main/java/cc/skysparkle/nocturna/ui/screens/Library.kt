@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -22,12 +24,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -168,7 +164,7 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
                         Text(stringResource(R.string.apps_can_stop), style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.apps_can_stop_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 8.dp))
                     }
-                    Icon(Icons.Rounded.SystemUpdate, null, tint = Nx.Text, modifier = Modifier.padding(start = 12.dp).size(48.dp))
+                    Icon(Ph.SystemUpdate, null, tint = Nx.Text, modifier = Modifier.padding(start = 12.dp).size(48.dp))
                 }
                 Text(
                     stringResource(R.string.turn_on_wifi_updates), style = MaterialTheme.typography.titleSmall, color = Nx.Text,
@@ -186,7 +182,7 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
                 )
                 if (upd.isNotEmpty()) PillButton(stringResource(R.string.update_all), filled = true, onClick = a.updateAll)
                 else Row(Modifier.clip(CircleShape).clickable(enabled = !checking, onClick = a.check).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (checked && !checking) Icons.Rounded.CheckCircle else Icons.Rounded.Refresh, stringResource(R.string.check_updates), tint = Nx.Muted, modifier = Modifier.size(22.dp))
+                    Icon(if (checked && !checking) Ph.CheckCircle else Ph.Refresh, stringResource(R.string.check_updates), tint = Nx.Muted, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -240,7 +236,7 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
                     Text(stringResource(R.string.apps_and_games_n, list.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { byName = !byName }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (byName) R.string.sort_name else R.string.sort_recent), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
-                        Icon(Icons.AutoMirrored.Rounded.Sort, null, tint = Nx.Muted, modifier = Modifier.padding(start = 6.dp).size(20.dp))
+                        Icon(Ph.Sort, null, tint = Nx.Muted, modifier = Modifier.padding(start = 6.dp).size(20.dp))
                     }
                 }
             }
@@ -305,7 +301,7 @@ fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun EmptyLibrary() {
     Column(Modifier.fillMaxWidth().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Rounded.Inventory2, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
+        Icon(Ph.Inventory2, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
         Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 12.dp))
     }
 }

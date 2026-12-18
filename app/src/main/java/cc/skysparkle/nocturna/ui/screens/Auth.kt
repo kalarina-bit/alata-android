@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -27,10 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -116,7 +114,7 @@ fun AuthScreen(register: Boolean, done: () -> Unit) {
     BackHandler(onBack = done)
     Column(Modifier.fillMaxSize().background(Nx.Bg).statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = done) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+            IconButton(onClick = done) { Icon(Ph.Close, stringResource(R.string.close)) }
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(40.dp))
@@ -365,7 +363,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
         visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
             IconButton(onClick = { show = !show }) {
-                Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(R.string.show_password), tint = Nx.Muted)
+                Icon(if (show) Ph.VisibilityOff else Ph.Visibility, stringResource(R.string.show_password), tint = Nx.Muted)
             }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),

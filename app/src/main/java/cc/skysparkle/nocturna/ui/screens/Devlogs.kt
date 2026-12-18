@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,9 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +70,7 @@ fun DevlogsContent(list: List<Devlog>, openDevlog: (Int) -> Unit) {
                     Text(d.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
                     if (d.points.isNotEmpty()) d.points.take(3).forEach { p ->
                         Row(Modifier.padding(top = 6.dp)) {
-                            Icon(Icons.Rounded.Check, null, tint = Nx.Rose2, modifier = Modifier.size(15.dp).padding(top = 2.dp))
+                            Icon(Ph.Check, null, tint = Nx.Rose2, modifier = Modifier.size(15.dp).padding(top = 2.dp))
                             Text(p, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(start = 8.dp))
                         }
                     } else if (d.excerpt.isNotBlank()) Text(d.excerpt, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 3, modifier = Modifier.padding(top = 6.dp))
@@ -100,7 +99,7 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit) {
             Box {
                 Art(d.game.artUrl ?: d.game.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), RoundedCornerShape(0.dp))
                 IconButton(onClick = back, modifier = Modifier.statusBarsPadding().padding(8.dp).clip(RoundedCornerShape(50)).background(Nx.Bg.copy(alpha = .6f))) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+                    Icon(Ph.ArrowBack, stringResource(R.string.back))
                 }
             }
         }

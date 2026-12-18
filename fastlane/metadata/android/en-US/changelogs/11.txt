@@ -1,0 +1,2 @@
+• New icon set: Phosphor Icons
+• The app is smaller: the large Material icon library was removed

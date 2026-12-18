@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -29,14 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -236,9 +230,9 @@ fun BannerCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) 
 fun PreregBlock(g: GameDetail, me: Boolean, count: Int, toggle: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         if (me) OutlinedButton(onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Rounded.Check, null, tint = Nx.Text, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregistered), color = Nx.Text)
+            Icon(Ph.Check, null, tint = Nx.Text, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregistered), color = Nx.Text)
         } else Button(onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
-            Icon(Icons.Rounded.NotificationsActive, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregister))
+            Icon(Ph.NotificationsActive, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregister))
         }
         Text(
             listOfNotNull(stringResource(R.string.coming_soon), (g.prereg.releaseDate ?: g.releaseDate)?.let { shortDate(it) }, pluralStringResource(R.plurals.preregs, count, count)).joinToString(" · "),
@@ -257,7 +251,7 @@ fun TestingCard(
     val t = g.testingInfo
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Science, null, tint = Nx.Text, modifier = Modifier.size(18.dp))
+            Icon(Ph.Science, null, tint = Nx.Text, modifier = Modifier.size(18.dp))
             Text(stringResource(if (t.mode == "open") R.string.open_testing else R.string.closed_testing), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 8.dp).weight(1f))
             Text(pluralStringResource(R.plurals.testers, t.testers, t.testers), style = MaterialTheme.typography.labelSmall, color = Nx.Muted)
         }
@@ -285,7 +279,7 @@ fun TestingCard(
 fun ArrowTitle(t: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(t, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Nx.Muted)
+        Icon(Ph.ArrowForward, null, tint = Nx.Muted)
     }
 }
 
@@ -300,7 +294,7 @@ fun AboutDialog(g: GameDetail, extra: List<Pair<String, String>> = emptyList(), 
                     Text(g.title, style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(if (g.kind == "app") R.string.about_app else R.string.about_game), style = MaterialTheme.typography.bodySmall)
                 }
-                IconButton(onClick = close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+                IconButton(onClick = close) { Icon(Ph.Close, stringResource(R.string.close)) }
             }
             if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
             val a = g.about
@@ -367,7 +361,7 @@ fun RatingsSection(
 
 @Composable
 private fun StarRow(n: Int, size: Dp) {
-    Row { for (i in 1..5) Icon(if (i <= n) Icons.Rounded.Star else Icons.Rounded.StarOutline, null, tint = if (i <= n) Nx.Star else Nx.Dim, modifier = Modifier.size(size)) }
+    Row { for (i in 1..5) Icon(if (i <= n) Ph.Star else Ph.StarOutline, null, tint = if (i <= n) Nx.Star else Nx.Dim, modifier = Modifier.size(size)) }
 }
 
 @Composable

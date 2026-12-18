@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -25,18 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.RateReview
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -151,17 +141,17 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
             Row(Modifier.align(Alignment.Center).padding(horizontal = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (s.signedIn) Avatar(s.avatarUrl, s.displayName.ifBlank { s.username }, 30.dp)
-                else Icon(Icons.Rounded.AccountCircle, null, tint = Nx.Muted, modifier = Modifier.size(30.dp))
+                else Icon(Ph.AccountCircle, null, tint = Nx.Muted, modifier = Modifier.size(30.dp))
                 Text(
                     if (s.signedIn) s.displayName.ifBlank { s.username } else stringResource(R.string.not_signed_in),
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp),
                 )
             }
-            IconButton(onClick = a.close, modifier = Modifier.align(Alignment.CenterEnd)) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
+            IconButton(onClick = a.close, modifier = Modifier.align(Alignment.CenterEnd)) { Icon(Ph.Close, stringResource(R.string.close)) }
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (s.signedIn) {
-                Pill(Icons.Rounded.AccountCircle, stringResource(R.string.my_profile), "@${s.username}") { ctx.openUrl("${s.server}/u/${s.username}") }
+                Pill(Ph.AccountCircle, stringResource(R.string.my_profile), "@${s.username}") { ctx.openUrl("${s.server}/u/${s.username}") }
             } else {
                 // кнопки во всю ширину: подписи не обрезаются
                 Text(
@@ -174,15 +164,15 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
                 )
             }
             Group {
-                MenuRow(Icons.Rounded.Notifications, stringResource(R.string.notifications_title), onClick = a.notifications)
-                MenuRow(Icons.Rounded.RateReview, stringResource(R.string.reviews), onClick = a.reviews)
+                MenuRow(Ph.Notifications, stringResource(R.string.notifications_title), onClick = a.notifications)
+                MenuRow(Ph.RateReview, stringResource(R.string.reviews), onClick = a.reviews)
             }
             Group {
             }
             Group {
-                MenuRow(Icons.Rounded.Settings, stringResource(R.string.settings), onClick = a.settings)
-                MenuRow(Icons.AutoMirrored.Rounded.HelpOutline, stringResource(R.string.help_feedback)) { ctx.openUrl("$SOURCE_URL/issues") }
-                if (s.signedIn) MenuRow(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.sign_out), onClick = a.signOut)
+                MenuRow(Ph.Settings, stringResource(R.string.settings), onClick = a.settings)
+                MenuRow(Ph.HelpOutline, stringResource(R.string.help_feedback)) { ctx.openUrl("$SOURCE_URL/issues") }
+                if (s.signedIn) MenuRow(Ph.Logout, stringResource(R.string.sign_out), onClick = a.signOut)
             }
         }
     }
@@ -240,7 +230,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
     var key by remember(s.apiKey) { mutableStateOf(s.apiKey) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
         Row(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = a.back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            IconButton(onClick = a.back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 6.dp))
         }
         if (release != null) Row(
@@ -339,7 +329,7 @@ private fun Section(key: String, title: String, sub: String, open: Set<String>, 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
             }
-            Icon(Icons.Rounded.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
+            Icon(Ph.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
         }
         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(Modifier.padding(bottom = 8.dp)) { content() } }
         Box(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(1.dp).background(Nx.Line))

@@ -113,6 +113,10 @@ Bug reports, feature ideas, translations and pull requests are welcome in the [i
 
 <a href="https://skysparkle.cc"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/skysparkle-dark.svg"><img src="assets/skysparkle.svg" width="20" alt=""></picture></a> Sponsored by **[Skysparkle](https://skysparkle.cc)** — independent encrypted DNS from Lithuania and the project behind Nocturna. Help keep the servers running: [support Skysparkle](https://buy.stripe.com/00wcN48ak8ZHgdIghof7i00).
 
+## Credits
+
+Icons: [Phosphor Icons](https://phosphoricons.com) (MIT).
+
 ## License
 
 [GPL-3.0-or-later](LICENSE). Manrope font — SIL OFL 1.1 ([fonts-OFL.txt](fonts-OFL.txt)). Platform logos — [Simple Icons](https://simpleicons.org) (CC0).

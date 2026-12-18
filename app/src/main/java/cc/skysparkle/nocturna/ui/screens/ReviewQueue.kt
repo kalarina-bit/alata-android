@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,14 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -77,7 +71,7 @@ import kotlinx.coroutines.launch
 @Composable
 private fun Top(title: String, back: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+        IconButton(onClick = back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
         Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 6.dp))
     }
 }
@@ -132,7 +126,7 @@ private fun SubmissionRow(s: Submission, onClick: () -> Unit) {
 private fun Progress(s: Submission, modifier: Modifier = Modifier) {
     val ok = s.testsOk >= s.testsNeeded
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, tint = if (ok) Nx.Text else Nx.Dim, modifier = Modifier.size(14.dp))
+        Icon(if (ok) Ph.CheckCircle else Ph.RadioButtonUnchecked, null, tint = if (ok) Nx.Text else Nx.Dim, modifier = Modifier.size(14.dp))
         Text(" " + stringResource(R.string.tested_n, s.testsOk, s.testsNeeded), style = MaterialTheme.typography.labelSmall, color = if (ok) Nx.Text else Nx.Muted)
     }
 }
@@ -224,7 +218,7 @@ fun SubmissionContent(
                     }
                     Text(listOf(f.platform, if (f.external) stringResource(R.string.external_file) else bytes(f.size)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                 }
-                Icon(if (f.external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.Rounded.Download, null, tint = Nx.Muted)
+                Icon(if (f.external) Ph.OpenInNew else Ph.Download, null, tint = Nx.Muted)
             }
         }
         item {
@@ -237,8 +231,8 @@ fun SubmissionContent(
                 } else if (s.own) Text(stringResource(R.string.review_own), style = MaterialTheme.typography.bodySmall)
                 else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Choice(stringResource(R.string.works), Icons.Rounded.ThumbUp, works, Modifier.weight(1f)) { works = true }
-                        Choice(stringResource(R.string.has_problems), Icons.Rounded.BugReport, !works, Modifier.weight(1f)) { works = false }
+                        Choice(stringResource(R.string.works), Ph.ThumbUp, works, Modifier.weight(1f)) { works = true }
+                        Choice(stringResource(R.string.has_problems), Ph.BugReport, !works, Modifier.weight(1f)) { works = false }
                     }
                     OutlinedTextField(device, { device = it.take(80) }, label = { Text(stringResource(R.string.device_os)) }, singleLine = true, shape = RoundedCornerShape(14.dp), colors = fieldColors, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(if (works) R.string.what_checked else R.string.what_wrong)) }, minLines = 2, shape = RoundedCornerShape(14.dp), colors = fieldColors, modifier = Modifier.fillMaxWidth())

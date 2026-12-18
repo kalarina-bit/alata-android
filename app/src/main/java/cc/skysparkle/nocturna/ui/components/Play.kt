@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.components
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,9 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -85,7 +84,7 @@ fun PlayHeader(title: String, subtitle: String? = null, onMore: (() -> Unit)? = 
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
         }
         if (onMore != null) Box(Modifier.padding(start = 12.dp).size(40.dp).clip(CircleShape).background(Nx.Bg3), contentAlignment = Alignment.Center) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.see_all), tint = Nx.Text, modifier = Modifier.size(20.dp))
+            Icon(Ph.ArrowForward, stringResource(R.string.see_all), tint = Nx.Text, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -215,6 +214,6 @@ fun ExploreTile(text: String, icon: ImageVector, modifier: Modifier = Modifier, 
 @Composable
 private fun HideMenu(open: Boolean, dismiss: () -> Unit, onHide: () -> Unit) {
     DropdownMenu(open, onDismissRequest = dismiss, containerColor = Nx.Bg3) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { dismiss(); onHide() })
+        DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Ph.VisibilityOff, null) }, onClick = { dismiss(); onHide() })
     }
 }

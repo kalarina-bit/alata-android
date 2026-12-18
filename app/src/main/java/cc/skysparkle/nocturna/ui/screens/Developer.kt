@@ -1,9 +1,9 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.animation.animateColorAsState
@@ -36,9 +36,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -121,7 +118,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                     Art(d.bannerUrl, Modifier.fillMaxWidth().aspectRatio(16f / 7f), RoundedCornerShape(0.dp))
                     Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Nx.Bg))))
                     IconButton(onClick = back, modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Nx.Bg.copy(alpha = .6f))) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+                        Icon(Ph.ArrowBack, stringResource(R.string.back))
                     }
                 }
                 Row(Modifier.offset(y = (-36).dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
@@ -137,7 +134,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                         onClick = onFollow, colors = ButtonDefaults.buttonColors(containerColor = bg),
                         modifier = Modifier.offset(y = (-24).dp).padding(horizontal = 4.dp).fillMaxWidth().height(46.dp),
                     ) {
-                        Icon(if (following) Icons.Rounded.Check else Icons.Rounded.PersonAdd, null, modifier = Modifier.size(18.dp))
+                        Icon(if (following) Ph.Check else Ph.PersonAdd, null, modifier = Modifier.size(18.dp))
                         Text("  " + stringResource(if (following) R.string.following else R.string.follow))
                     }
                 }
@@ -150,7 +147,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(15.dp))
-                            else Icon(Icons.Rounded.Link, null, tint = Nx.Muted, modifier = Modifier.size(15.dp))
+                            else Icon(Ph.Link, null, tint = Nx.Muted, modifier = Modifier.size(15.dp))
                             Text(l.label.ifBlank { l.url }, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 7.dp), maxLines = 1)
                         }
                     }

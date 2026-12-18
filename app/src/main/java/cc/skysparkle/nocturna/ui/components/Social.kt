@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.components
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -19,13 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -101,7 +96,7 @@ fun LikeButton(liked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
     LaunchedEffect(liked) { if (liked) { scale.snapTo(.7f); scale.animateTo(1f, spring(dampingRatio = .35f, stiffness = Spring.StiffnessMedium)) } }
     IconButton(onClick = { scope.launch { onClick() } }, modifier = modifier.clip(CircleShape).background(Color(0x99050505))) {
         Icon(
-            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, stringResource(R.string.like),
+            if (liked) Ph.Favorite else Ph.FavoriteBorder, stringResource(R.string.like),
             tint = if (liked) Nx.Rose2 else Nx.Text, modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         )
     }
@@ -120,7 +115,7 @@ fun RateCard(s: SocialState, a: SocialActions, modifier: Modifier = Modifier) {
                 val k = remember { Animatable(1f) }
                 LaunchedEffect(on) { if (on) { k.snapTo(.6f); k.animateTo(1f, spring(dampingRatio = .4f, stiffness = 500f)) } }
                 Icon(
-                    if (on) Icons.Rounded.Star else Icons.Rounded.StarOutline, "$i",
+                    if (on) Ph.Star else Ph.StarOutline, "$i",
                     tint = if (on) Nx.Star else Nx.Dim,
                     modifier = Modifier.size(38.dp).graphicsLayer { scaleX = k.value; scaleY = k.value }.clip(CircleShape)
                         .clickable(enabled = !s.own) { if (!s.signedIn) a.login() else a.rate(if (s.myRating == i) 0 else i) }.padding(3.dp),
@@ -150,7 +145,7 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
                 replyTo?.let { r ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.reply_to, r.user.displayName.ifBlank { r.user.username }), style = MaterialTheme.typography.bodySmall, color = Nx.RoseSoft, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { replyTo = null }, modifier = Modifier.size(28.dp)) { Icon(Icons.Rounded.Close, stringResource(R.string.cancel), modifier = Modifier.size(16.dp)) }
+                        IconButton(onClick = { replyTo = null }, modifier = Modifier.size(28.dp)) { Icon(Ph.Close, stringResource(R.string.cancel), modifier = Modifier.size(16.dp)) }
                     }
                 }
                 OutlinedTextField(
@@ -159,7 +154,7 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
                     minLines = 1, maxLines = 6, shape = RoundedCornerShape(18.dp),
                     trailingIcon = {
                         IconButton(onClick = { a.comment(text.trim(), replyTo?.id); text = ""; replyTo = null }, enabled = text.trim().length >= 2) {
-                            Icon(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.send), tint = if (text.trim().length >= 2) Nx.Rose2 else Nx.Dim)
+                            Icon(Ph.Send, stringResource(R.string.send), tint = if (text.trim().length >= 2) Nx.Rose2 else Nx.Dim)
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Rose2),

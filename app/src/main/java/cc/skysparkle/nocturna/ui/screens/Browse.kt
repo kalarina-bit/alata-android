@@ -1,12 +1,11 @@
 package cc.skysparkle.nocturna.ui.screens
 
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.NorthWest
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import cc.skysparkle.nocturna.ui.components.ExploreTile
 import cc.skysparkle.nocturna.ui.components.PlayListItem
 
@@ -37,10 +36,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -169,13 +164,13 @@ fun BrowseContent(
                     placeholder = { Text(stringResource(R.string.search_hint)) },
                     leadingIcon = {
                         // как в Play: из результатов стрелкой назад — к обзору жанров
-                        if (explore) Icon(Icons.Rounded.Search, null)
-                        else IconButton(onClick = { text = ""; kb?.hide(); onQuery(Api.Query()) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                        if (explore) Icon(Ph.Search, null)
+                        else IconButton(onClick = { text = ""; kb?.hide(); onQuery(Api.Query()) }) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
                     },
                     trailingIcon = {
                         Row {
-                            if (text.isNotEmpty()) IconButton(onClick = { text = ""; onQuery(query.copy(q = "")) }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
-                            IconButton(onClick = { sheet = true }) { Icon(Icons.Rounded.Tune, stringResource(R.string.filters)) }
+                            if (text.isNotEmpty()) IconButton(onClick = { text = ""; onQuery(query.copy(q = "")) }) { Icon(Ph.Close, stringResource(R.string.clear)) }
+                            IconButton(onClick = { sheet = true }) { Icon(Ph.Tune, stringResource(R.string.filters)) }
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -210,10 +205,10 @@ fun BrowseContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Bg3), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.History, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
+                            Icon(Ph.History, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
                         }
                         Text(r, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 16.dp))
-                        IconButton(onClick = { text = r; runCatching { focus.requestFocus() } }) { Icon(Icons.Rounded.NorthWest, stringResource(R.string.search_hint), tint = Nx.Muted) }
+                        IconButton(onClick = { text = r; runCatching { focus.requestFocus() } }) { Icon(Ph.NorthWest, stringResource(R.string.search_hint), tint = Nx.Muted) }
                     }
                 }
             }
@@ -232,7 +227,7 @@ fun BrowseContent(
             if (popular.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.you_might_like), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
                 items(popular, key = { "t-" + it.key }) { t ->
-                    ExploreTile(t.name.pick(lang), Icons.Rounded.Search, Modifier.fillMaxWidth(), height = 72.dp) { onQuery(query.copy(tags = setOf(t.key))) }
+                    ExploreTile(t.name.pick(lang), Ph.Search, Modifier.fillMaxWidth(), height = 72.dp) { onQuery(query.copy(tags = setOf(t.key))) }
                 }
             }
             if (tagGroups.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {

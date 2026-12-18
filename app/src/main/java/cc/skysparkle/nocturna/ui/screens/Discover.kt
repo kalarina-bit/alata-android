@@ -1,5 +1,7 @@
 package cc.skysparkle.nocturna.ui.screens
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -30,50 +32,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.ChatBubble
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Work
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material.icons.rounded.Casino
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.GpsFixed
-import androidx.compose.material.icons.rounded.SportsMma
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.SentimentSatisfied
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
-import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -118,11 +76,6 @@ import cc.skysparkle.nocturna.ui.components.pressScale
 import cc.skysparkle.nocturna.ui.rememberLoad
 import cc.skysparkle.nocturna.ui.theme.Nx
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import cc.skysparkle.nocturna.ui.components.PlayChip
 import cc.skysparkle.nocturna.ui.components.PlayColumns
 import cc.skysparkle.nocturna.ui.components.PlayFeatureRow
@@ -234,8 +187,8 @@ private fun Section(title: String, subtitle: String? = null, more: (() -> Unit)?
 @Composable
 private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { PlayChip(stringResource(R.string.top_charts), Icons.Rounded.Leaderboard, a.openTop) }
-        item { PlayChip(stringResource(R.string.review_queue), Icons.Rounded.VerifiedUser, a.openReview) }
+        item { PlayChip(stringResource(R.string.top_charts), Ph.Leaderboard, a.openTop) }
+        item { PlayChip(stringResource(R.string.review_queue), Ph.VerifiedUser, a.openReview) }
         items(genres.filter { it.key != "other" }, key = { it.key }) { g -> PlayChip(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
     }
 }
@@ -248,7 +201,7 @@ private fun RecsPrompt(enable: () -> Unit) {
             .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.AutoAwesome, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
+        Icon(Ph.AutoAwesome, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(stringResource(R.string.recs_prompt_title), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.recs_prompt_text), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
@@ -270,7 +223,7 @@ private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: 
             contentAlignment = Alignment.Center,
         ) {
             if (signedIn) cc.skysparkle.nocturna.ui.components.Avatar(avatar, name, 34.dp)
-            else Icon(Icons.Rounded.Person, stringResource(R.string.account), tint = Nx.Muted, modifier = Modifier.size(20.dp))
+            else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Muted, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -313,7 +266,7 @@ fun TopContent(chart: String, onChart: (String) -> Unit, list: List<Game>?, erro
     )
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            IconButton(onClick = back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.top_charts), style = MaterialTheme.typography.titleLarge)
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,43 +285,43 @@ fun TopContent(chart: String, onChart: (String) -> Unit, list: List<Game>?, erro
 
 /** Значки жанров — те же, что на сайте (Material-аналоги значков Lucide) */
 fun genreIcon(key: String): ImageVector = when (key) {
-    "visual_novel" -> Icons.AutoMirrored.Rounded.MenuBook
-    "dating_sim" -> Icons.Rounded.Favorite
-    "rpg" -> Icons.Rounded.Shield
-    "adventure" -> Icons.Rounded.Explore
-    "action" -> Icons.Rounded.Bolt
-    "sandbox" -> Icons.Rounded.Inventory2
-    "simulation" -> Icons.Rounded.Tune
-    "management" -> Icons.Rounded.Work
-    "strategy" -> Icons.Rounded.EmojiEvents
-    "puzzle" -> Icons.Rounded.Extension
-    "card" -> Icons.Rounded.Style
-    "board" -> Icons.Rounded.Casino
-    "platformer" -> Icons.AutoMirrored.Rounded.DirectionsRun
-    "arcade" -> Icons.Rounded.SportsEsports
-    "shooter" -> Icons.Rounded.GpsFixed
-    "fighting" -> Icons.Rounded.SportsMma
-    "rhythm" -> Icons.Rounded.MusicNote
-    "interactive_fiction" -> Icons.AutoMirrored.Rounded.Notes
-    "casual" -> Icons.Rounded.SentimentSatisfied
-    "idle" -> Icons.Rounded.Timer
-    "racing" -> Icons.Rounded.DirectionsCar
-    "tools" -> Icons.Rounded.Build
-    "productivity" -> Icons.Rounded.Checklist
-    "communication" -> Icons.Rounded.ChatBubble
-    "social" -> Icons.Rounded.Groups
-    "entertainment" -> Icons.Rounded.Movie
-    "video" -> Icons.Rounded.VideoLibrary
-    "music_audio" -> Icons.Rounded.Headphones
-    "photography" -> Icons.Rounded.PhotoCamera
-    "art_design" -> Icons.Rounded.Palette
-    "personalization" -> Icons.Rounded.Brush
-    "education" -> Icons.Rounded.School
-    "news" -> Icons.Rounded.Newspaper
-    "lifestyle" -> Icons.Rounded.LocalCafe
-    "health" -> Icons.Rounded.FitnessCenter
-    "finance" -> Icons.Rounded.AccountBalanceWallet
-    "travel" -> Icons.Rounded.Map
-    "books" -> Icons.Rounded.AutoStories
-    else -> Icons.Rounded.Category
+    "visual_novel" -> Ph.MenuBook
+    "dating_sim" -> Ph.Favorite
+    "rpg" -> Ph.Shield
+    "adventure" -> Ph.Explore
+    "action" -> Ph.Bolt
+    "sandbox" -> Ph.Inventory2
+    "simulation" -> Ph.Tune
+    "management" -> Ph.Work
+    "strategy" -> Ph.EmojiEvents
+    "puzzle" -> Ph.Extension
+    "card" -> Ph.Style
+    "board" -> Ph.Casino
+    "platformer" -> Ph.DirectionsRun
+    "arcade" -> Ph.SportsEsports
+    "shooter" -> Ph.GpsFixed
+    "fighting" -> Ph.SportsMma
+    "rhythm" -> Ph.MusicNote
+    "interactive_fiction" -> Ph.Notes
+    "casual" -> Ph.SentimentSatisfied
+    "idle" -> Ph.Timer
+    "racing" -> Ph.DirectionsCar
+    "tools" -> Ph.Build
+    "productivity" -> Ph.Checklist
+    "communication" -> Ph.ChatBubble
+    "social" -> Ph.Groups
+    "entertainment" -> Ph.Movie
+    "video" -> Ph.VideoLibrary
+    "music_audio" -> Ph.Headphones
+    "photography" -> Ph.PhotoCamera
+    "art_design" -> Ph.Palette
+    "personalization" -> Ph.Brush
+    "education" -> Ph.School
+    "news" -> Ph.Newspaper
+    "lifestyle" -> Ph.LocalCafe
+    "health" -> Ph.FitnessCenter
+    "finance" -> Ph.AccountBalanceWallet
+    "travel" -> Ph.Map
+    "books" -> Ph.AutoStories
+    else -> Ph.Category
 }

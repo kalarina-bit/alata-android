@@ -1,10 +1,11 @@
 package cc.skysparkle.nocturna.ui.components
 
+import cc.skysparkle.nocturna.ui.theme.Ph
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,14 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarHalf
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -170,7 +163,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, onMore: (() -> U
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.see_all), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
+                Icon(Ph.KeyboardArrowRight, null, tint = Nx.Muted, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -183,9 +176,9 @@ fun Stars(rating: Double?, size: Dp = 13.dp) {
         val r = (rating * 2).roundToInt() / 2.0
         for (i in 1..5) {
             val icon = when {
-                r >= i -> Icons.Rounded.Star
-                r >= i - 0.5 -> Icons.Rounded.StarHalf
-                else -> Icons.Rounded.StarOutline
+                r >= i -> Ph.Star
+                r >= i - 0.5 -> Ph.StarHalf
+                else -> Ph.StarOutline
             }
             Icon(icon, null, tint = if (r >= i - 0.5) Nx.Star else Nx.Dim, modifier = Modifier.size(size))
         }
@@ -235,7 +228,7 @@ fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Bo
         Box {
             Art(if (wide) g.art else g.coverUrl, Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 16f / 10f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)))
             if (onHide != null) DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Nx.Bg3) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { menu = false; onHide() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Ph.VisibilityOff, null) }, onClick = { menu = false; onHide() })
             }
         }
         Row(Modifier.padding(top = 9.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
@@ -302,7 +295,7 @@ fun Loading(modifier: Modifier = Modifier) {
 @Composable
 fun ErrorBox(e: Throwable, modifier: Modifier = Modifier, onRetry: () -> Unit) {
     Column(modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(Icons.Rounded.CloudOff, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
+        Icon(Ph.CloudOff, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
         Text(errorText(e), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
         Spacer(Modifier.height(16.dp))
         FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
