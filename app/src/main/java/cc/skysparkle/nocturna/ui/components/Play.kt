@@ -116,7 +116,7 @@ fun PlayListItem(g: Game, modifier: Modifier = Modifier, rank: Int? = null, onHi
 /** Колонки по три строки, листаются вбок (как «Strategy games» в Play) */
 @Composable
 fun PlayColumns(list: List<Game>, open: (String) -> Unit, ranked: Boolean = false, onHide: ((Game) -> Unit)? = null) {
-    val w = (LocalConfiguration.current.screenWidthDp * .86f).dp
+    val w = (LocalConfiguration.current.screenWidthDp * .86f).coerceAtMost(420f).dp
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(list.chunked(3), key = { i, c -> "col$i-" + c.joinToString { it.id.toString() } }) { col, chunk ->
             Column(Modifier.width(w)) {
@@ -138,12 +138,12 @@ fun PlayIconRow(list: List<Game>, open: (String) -> Unit, onHide: ((Game) -> Uni
             val src = remember { MutableInteractionSource() }
             Box(Modifier.animateItem()) {
                 Column(
-                    Modifier.width(96.dp).pressScale(src).clip(RoundedCornerShape(16.dp))
+                    Modifier.width(96.dp).pressScale(src).clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 6.dp))
                         .combinedClickable(interactionSource = src, indication = ripple(), onClick = { open(g.slug) }, onLongClick = onHide?.let { { menu = true } }),
                 ) {
                     Art(g.iconUrl ?: g.coverUrl, Modifier.size(96.dp).border(1.dp, Nx.Line, RoundedCornerShape(22.dp)), RoundedCornerShape(22.dp))
                     Text(g.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-                    RatingPill(g.stats.rating, Modifier.padding(top = 4.dp))
+                    RatingPill(g.stats.rating, Modifier.padding(top = 4.dp, bottom = 4.dp))
                 }
                 if (onHide != null) HideMenu(menu, { menu = false }) { onHide(g) }
             }
@@ -154,7 +154,7 @@ fun PlayIconRow(list: List<Game>, open: (String) -> Unit, onHide: ((Game) -> Uni
 /** Большая карточка-событие: картинка с подписью и строка игры с кнопкой (как «Events happening now») */
 @Composable
 fun PlayFeatureRow(list: List<Game>, open: (String) -> Unit, action: String) {
-    val w = (LocalConfiguration.current.screenWidthDp * .88f).dp
+    val w = (LocalConfiguration.current.screenWidthDp * .88f).coerceAtMost(560f).dp
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(list, key = { it.id }) { g ->
             val src = remember { MutableInteractionSource() }

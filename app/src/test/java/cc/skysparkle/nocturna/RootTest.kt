@@ -88,4 +88,26 @@ class RootTest {
         waitText("Show 18+ games")
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/20_settings_nav.png")
     }
+
+    /** Планшет: вкладки сбоку, страница игры в две колонки */
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun tabletLayout() {
+        assumeTrue(up)
+        val app = ApplicationProvider.getApplicationContext<NocturnaApp>()
+        runBlocking { app.settings.setServer(server); app.settings.setMature(true) }
+        rule.waitUntil(5_000) { app.settings.state.value.server == server }
+        rule.setContent {
+            CompositionLocalProvider(LocalApp provides app) { NocturnaTheme { NocturnaRoot("$server/g/star-courier".toUri()) } }
+        }
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("by devalice")).fetchSemanticsNodes().isNotEmpty() }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        rule.onAllNodes(hasContentDescription("Library")).fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no side nav" } }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/40_tablet_game.png")
+        rule.onAllNodes(hasText("Games"))[0].performClick()
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Star Courier")).fetchSemanticsNodes().size >= 1 && rule.onAllNodes(hasText("by devalice")).fetchSemanticsNodes().isEmpty() }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.waitForIdle()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/41_tablet_home.png")
+    }
 }

@@ -1,0 +1,2 @@
+• Tablet layout: tabs on the side, game page in two columns, settings and lists centered
+• Fixed game names being cut off at the left edge under icons

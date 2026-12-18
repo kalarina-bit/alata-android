@@ -47,6 +47,11 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -133,16 +138,22 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
     val dev: (String) -> Unit = { nav.navigate("dev/${enc(it)}") }
     val devlog: (Int) -> Unit = { nav.navigate("devlog/$it") }
 
+    val wideNav = LocalConfiguration.current.screenWidthDp >= 600
+    val showNav = !route.startsWith("auth") && route != "account"
+    val onTab: (String) -> Unit = { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) }
     Scaffold(
         containerColor = Nx.Bg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         // нажатие на подсвеченную вкладку (в т.ч. со страницы игры) возвращает к её началу
-        bottomBar = { if (!route.startsWith("auth") && route != "account") FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
+        bottomBar = { if (showNav && !wideNav) FloatingNav(tabRoute, onTab) },
     ) { pad ->
+      Row(Modifier.fillMaxSize().padding(pad)) {
+        // планшет: вкладки слева, как в Google Play
+        if (showNav && wideNav) SideNav(tabRoute, onTab)
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
         val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("review") || r.startsWith("auth")) }
         NavHost(
-            nav, startDestination = "discover", modifier = Modifier.fillMaxSize().padding(pad),
+            nav, startDestination = "discover", modifier = Modifier.weight(1f).fillMaxHeight(),
             enterTransition = {
                 if (inner(targetState.destination.route)) slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(320, easing = FastOutSlowInEasing)) + fadeIn(tween(200))
                 else fadeIn(tween(220)) + scaleIn(tween(260), initialScale = .985f)
@@ -204,6 +215,7 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
                 }
             }
             composable("account") {
+                Readable {
                 cc.skysparkle.nocturna.ui.screens.AccountScreen(
                     close = { nav.popBackStack() },
                     openSettings = { nav.navigate("settings") },
@@ -213,29 +225,44 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
                     openNotifications = { nav.navigate("notifications") },
                     openReviews = { nav.navigate("reviews") },
                 )
+                }
             }
             composable("notifications") {
+                Readable {
                 cc.skysparkle.nocturna.ui.screens.NotificationsScreen(back = { nav.popBackStack() }, openGame = game, openDevlog = devlog, openLibrary = { nav.switchTab("library") })
+                }
             }
             composable("reviews") {
+                Readable {
                 cc.skysparkle.nocturna.ui.screens.ReviewsScreen(back = { nav.popBackStack() }, openGame = game, login = { nav.navigate("auth?register=0") })
+                }
             }
             composable("top?kind={kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "game" })) { e ->
+                Readable {
                 cc.skysparkle.nocturna.ui.screens.TopScreen(back = { nav.popBackStack() }, openGame = game, kind = e.arguments?.getString("kind") ?: "game")
+                }
             }
             composable("review") {
+                Readable {
                 cc.skysparkle.nocturna.ui.screens.SubmissionsScreen(back = { nav.popBackStack() }, open = { nav.navigate("review/$it") })
+                }
             }
             composable("review/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e ->
+                Readable {
                 cc.skysparkle.nocturna.ui.screens.SubmissionScreen(e.arguments?.getInt("id") ?: 0, back = { nav.popBackStack() }, login = { nav.navigate("auth?register=0") })
+                }
             }
-            composable("devlogs") { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } }
-            composable("library") { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } }
+            composable("devlogs") { Readable { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } } }
+            composable("library") { Readable(900) { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } } }
             composable("settings") {
+                Readable {
                 SettingsScreen(back = { nav.popBackStack() }, login = { nav.navigate("auth?register=0") }, register = { nav.navigate("auth?register=1") })
+                }
             }
             composable("auth?register={register}", arguments = listOf(navArgument("register") { type = NavType.StringType; defaultValue = "0" })) { e ->
+                Readable {
                 AuthScreen(register = e.arguments?.getString("register") == "1", done = { nav.popBackStack() })
+                }
             }
             composable("game/{slug}", arguments = listOf(navArgument("slug") { type = NavType.StringType })) { e ->
                 GameScreen(e.arguments?.getString("slug").orEmpty(), GameActions(
@@ -249,9 +276,48 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
                 DeveloperScreen(e.arguments?.getString("name").orEmpty(), back = { nav.popBackStack() }, openGame = game, login = login)
             }
             composable("devlog/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e ->
+                Readable {
                 DevlogScreen(e.arguments?.getInt("id") ?: 0, back = { nav.popBackStack() }, openGame = game)
+                }
             }
         }
+      }
+    }
+}
+
+/** На широком экране — содержимое колонкой по центру, чтобы строки не растягивались на весь планшет */
+@Composable
+private fun Readable(max: Int = 760, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Nx.Bg), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = max.dp).fillMaxSize()) { content() }
+    }
+}
+
+/** Боковая панель вкладок для планшетов */
+@Composable
+private fun SideNav(selected: String, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxHeight()) {
+        Column(
+            Modifier.fillMaxHeight().width(96.dp).background(Nx.Bg2).statusBarsPadding().navigationBarsPadding().padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Spacer(Modifier.height(48.dp))
+            TABS.forEach { t ->
+                val on = selected == t.route
+                val bg by animateColorAsState(if (on) Nx.Rose.copy(alpha = .2f) else Color.Transparent, label = "railbg")
+                val tint by animateColorAsState(if (on) Nx.Text else Nx.Muted, label = "railtint")
+                Column(
+                    Modifier.width(80.dp).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }.padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(bg), contentAlignment = Alignment.Center) {
+                        Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
+                    }
+                    Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        Box(Modifier.fillMaxHeight().width(1.dp).background(Nx.Line))
     }
 }
 

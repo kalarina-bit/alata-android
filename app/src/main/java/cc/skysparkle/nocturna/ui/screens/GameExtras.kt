@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -199,17 +200,26 @@ fun SponsoredLabel(modifier: Modifier = Modifier) {
 @Composable
 fun WeekCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val g = p.game
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(22.dp)).clickable(onClick = onClick)) {
-        Art(g.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), RoundedCornerShape(22.dp))
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val info = @Composable { m: Modifier ->
+        Row(m.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Art(g.iconUrl ?: g.coverUrl, Modifier.size(52.dp), RoundedCornerShape(14.dp))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(stringResource(if (g.kind == "app") R.string.app_of_week else R.string.game_of_week), style = MaterialTheme.typography.labelSmall, color = Nx.Muted)
                 Text(g.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             SponsoredLabel()
         }
+    }
+    val box = modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(22.dp)).clickable(onClick = onClick)
+    // на планшете — картинка слева, подпись справа, чтобы карточка не занимала весь экран
+    if (wide) Row(box.height(220.dp), verticalAlignment = Alignment.CenterVertically) {
+        Art(g.coverUrl, Modifier.fillMaxHeight().aspectRatio(16f / 9f), RoundedCornerShape(22.dp))
+        info(Modifier.weight(1f))
+    } else Column(box) {
+        Art(g.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), RoundedCornerShape(22.dp))
+        info(Modifier)
     }
 }
 

@@ -16,8 +16,8 @@ android {
         applicationId = "cc.skysparkle.nocturna"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.5.0"
+        versionCode = 9
+        versionName = "1.5.1"
         // Адрес сервера по умолчанию; в настройках можно указать свой (свой экземпляр Nocturna)
         buildConfigField("String", "DEFAULT_SERVER", "\"https://nocturna.skysparkle.cc\"")
     }

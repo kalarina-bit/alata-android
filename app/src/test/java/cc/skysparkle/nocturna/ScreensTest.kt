@@ -285,4 +285,13 @@ class ScreensTest {
     @Test fun verifyCode() = shot("38_verify_code") {
         androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) { cc.skysparkle.nocturna.ui.screens.VerifyForm(null, "alice@example.com", {}, {}) }
     }
+
+    @Test @org.robolectric.annotation.Config(qualifiers = "w1000dp-h600dp-land-mdpi")
+    fun discoverTablet() = shot("39_home_tablet") {
+        val h = fixture("home_v8", Home.serializer())
+        androidx.compose.foundation.layout.Column {
+            cc.skysparkle.nocturna.ui.components.PlayColumns((h.fresh + h.updated).distinctBy { it.id }, {})
+            cc.skysparkle.nocturna.ui.components.PlayIconRow((h.fresh + h.android).distinctBy { it.id }, {})
+        }
+    }
 }

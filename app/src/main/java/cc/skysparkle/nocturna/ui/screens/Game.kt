@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -351,10 +352,12 @@ fun GameContent(
     var viewer by remember { mutableStateOf<Int?>(null) }
     val shots = remember(g) { g.phoneScreenshots + g.screenshots }
     val list = rememberLazyListState()
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) {
+    // планшет: слева медиа, описание и отзывы, справа установка, файлы и информация
+    val wide = LocalConfiguration.current.screenWidthDp >= 840
+    fun androidx.compose.foundation.lazy.LazyListScope.gameItems(M: Boolean, S: Boolean) {
         /* ---- шапка ---- */
-        item {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).clipToBounds()) {
+        if (M) item {
+            Box(Modifier.fillMaxWidth().aspectRatio(if (wide) 2.2f else 16f / 10f).clipToBounds()) {
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         if (list.firstVisibleItemIndex == 0) {
@@ -376,7 +379,7 @@ fun GameContent(
                 }
             }
         }
-        item {
+        if (M) item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     g.iconUrl?.let { Art(it, Modifier.padding(end = 14.dp).size(60.dp).border(1.dp, Nx.Line2, RoundedCornerShape(15.dp)), shape = RoundedCornerShape(15.dp)) }
@@ -393,7 +396,7 @@ fun GameContent(
             }
         }
         /* ---- цифры, как у Aurora/Play ---- */
-        item {
+        if (M) item {
             Row(Modifier.padding(top = 18.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatCell(
                     top = { Row(verticalAlignment = Alignment.CenterVertically) { Text(g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—", style = MaterialTheme.typography.titleMedium); Icon(Icons.Rounded.Star, null, tint = Nx.Star, modifier = Modifier.size(15.dp).padding(start = 2.dp)) } },
@@ -413,24 +416,24 @@ fun GameContent(
             }
         }
         /* ---- события игры ---- */
-        if (g.events.isNotEmpty()) item {
+        if (M && g.events.isNotEmpty()) item {
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { g.events.forEach { EventBanner(it) } }
         }
         /* ---- главное действие: «Скоро выйдет» — предрегистрация, иначе установка ---- */
-        if (g.comingSoon && install == InstallState.NoApk) item { PreregBlock(g, ex.preregistered, ex.preregCount, ea.prereg, Modifier.padding(horizontal = 20.dp).padding(top = 20.dp)) }
-        else item { ActionBlock(g, install, ia) }
-        if (ex.usingBeta && ex.tester == "active" && g.betaApk != null) item {
+        if (S) { if (g.comingSoon && install == InstallState.NoApk) item { PreregBlock(g, ex.preregistered, ex.preregCount, ea.prereg, Modifier.padding(horizontal = 20.dp).padding(top = 20.dp)) }
+        else item { ActionBlock(g, install, ia) } }
+        if (S && ex.usingBeta && ex.tester == "active" && g.betaApk != null) item {
             Text(stringResource(R.string.beta_installing), style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         }
-        if (g.testingInfo.mode != "off") item {
+        if (S && g.testingInfo.mode != "off") item {
             TestingCard(g.copy(testingInfo = g.testingInfo.copy(me = ex.tester)), social.signedIn, ex.usingBeta, ea.join, ea.leave, ea.switchBeta, sa.login,
                 Modifier.padding(horizontal = 20.dp).padding(top = 14.dp))
         }
         /* ---- метки (как панель приватности у Neo Store) ---- */
-        if (g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
-        item { RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) }
+        if (S && g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
+        if (S) item { RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) }
         /* ---- скриншоты ---- */
-        if (shots.isNotEmpty()) item {
+        if (M && shots.isNotEmpty()) item {
             Column(Modifier.padding(top = 26.dp)) {
                 SubTitle(stringResource(R.string.screenshots))
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
@@ -443,8 +446,8 @@ fun GameContent(
             }
         }
         /* ---- описание ---- */
-        item { About(g) { aboutOpen = true } }
-        if (g.changelog.isNotBlank()) item {
+        if (M) item { About(g) { aboutOpen = true } }
+        if (M && g.changelog.isNotBlank()) item {
             Column(Modifier.padding(top = 26.dp)) {
                 SubTitle(stringResource(R.string.changelog) + (g.version?.let { " · v$it" } ?: ""))
                 Text(
@@ -453,7 +456,7 @@ fun GameContent(
                 )
             }
         }
-        if (g.latestDevlogs.isNotEmpty()) item {
+        if (M && g.latestDevlogs.isNotEmpty()) item {
             Column(Modifier.padding(top = 22.dp)) {
                 SubTitle(stringResource(R.string.devlogs))
                 g.latestDevlogs.forEach { d ->
@@ -468,13 +471,13 @@ fun GameContent(
             }
         }
         /* ---- оценки и отзывы ---- */
-        item {
+        if (M) item {
             RatingsSection(g, ex.reviews, social.myRating, social.myReview, social.signedIn && !social.own && social.canRate, social.signedIn, ea.review, ea.vote, sa.login,
                 Modifier.padding(top = 24.dp))
         }
-        if (g.files.isNotEmpty()) item { Files(g.files) }
-        if (g.support.isNotEmpty()) item { Support(g) }
-        if (g.links.isNotEmpty()) item {
+        if (S && g.files.isNotEmpty()) item { Files(g.files) }
+        if (S && g.support.isNotEmpty()) item { Support(g) }
+        if (S && g.links.isNotEmpty()) item {
             Column(Modifier.padding(top = 24.dp)) {
                 SubTitle(stringResource(R.string.links))
                 FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -492,8 +495,8 @@ fun GameContent(
                 }
             }
         }
-        item { Info(g) }
-        if (g.tagNames.isNotEmpty()) item {
+        if (S) item { Info(g) }
+        if (S && g.tagNames.isNotEmpty()) item {
             Column(Modifier.padding(top = 18.dp)) {
                 SubTitle(stringResource(R.string.tags))
                 FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -504,7 +507,7 @@ fun GameContent(
                 }
             }
         }
-        if (g.moreByDeveloper.isNotEmpty()) item {
+        if (M && g.moreByDeveloper.isNotEmpty()) item {
             Column(Modifier.padding(top = 18.dp)) {
                 SubTitle(stringResource(R.string.more_by, g.developer.displayName))
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 10.dp)) {
@@ -512,7 +515,7 @@ fun GameContent(
                 }
             }
         }
-        if (similar.isNotEmpty()) item {
+        if (M && similar.isNotEmpty()) item {
             Column(Modifier.padding(top = 18.dp)) {
                 SubTitle(stringResource(R.string.similar_games))
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 10.dp)) {
@@ -520,7 +523,16 @@ fun GameContent(
                 }
             }
         }
-        item { CommentsSection(social, sa, Modifier.padding(top = 24.dp)) }
+        if (M) item { CommentsSection(social, sa, Modifier.padding(top = 24.dp)) }
+    }
+    if (!wide) LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) { gameItems(M = true, S = true) }
+    else Row(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) { gameItems(M = true, S = false) }
+        Box(Modifier.fillMaxHeight().width(1.dp).background(Nx.Line))
+        LazyColumn(Modifier.width(400.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
+            item { Spacer(Modifier.statusBarsPadding()) }
+            gameItems(M = false, S = true)
+        }
     }
     viewer?.let { start -> ScreenshotViewer(shots, start) { viewer = null } }
     if (aboutOpen) AboutDialog(g) { aboutOpen = false }

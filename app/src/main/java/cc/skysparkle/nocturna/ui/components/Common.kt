@@ -228,7 +228,7 @@ fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Bo
     var menu by remember { mutableStateOf(false) }
     Column(
         (if (width != null) modifier.width(width) else modifier.fillMaxWidth())
-            .pressScale(src).clip(RoundedCornerShape(16.dp))
+            .pressScale(src).clip(RoundedCornerShape(16.dp, 16.dp, 6.dp, 6.dp))
             .combinedClickable(interactionSource = src, indication = ripple(), onClick = onClick, onLongClick = onHide?.let { { menu = true } })
             .padding(bottom = 4.dp),
     ) {
@@ -238,7 +238,7 @@ fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Bo
                 DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { menu = false; onHide() })
             }
         }
-        Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.padding(top = 9.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
             if (g.iconUrl != null) Art(g.iconUrl, Modifier.padding(end = 10.dp).size(if (wide) 40.dp else 34.dp), RoundedCornerShape(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(g.title, style = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
