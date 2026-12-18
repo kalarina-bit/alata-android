@@ -31,14 +31,18 @@
 ## Features
 
 - **Store** — Games and Search tabs: editors' choice, recommendations, top charts, new and updated games, explore by genre.
-- **Recommendations** — optional, off by default. Long-press a card for *Not interested*.
+- **Recommendations** — on by default, can be turned off. Long-press a card for *Not interested*.
 - **Genres and tags** — one genre and up to ten tags per game.
 - **Search and filters** — sort, platform, genre and tags; hide games with labels you don't want. 18+ stays hidden until you turn it on.
 - **Auto-update** — over Wi-Fi or any network, or off; *Manage apps* shows available updates with *Update all*. Android 12+ updates apps installed by Nocturna without extra prompts.
 - **Account menu** — manage apps, notifications, reviews, interests and settings.
 - **One-tap install** — the file downloads with progress and the system installer opens by itself. Split packages (**APKS**, **XAPK**) are installed part by part: only the CPU architecture, screen density and languages your phone needs. The Library finds updates in one request.
 - **Safe files** — the server checks every file on VirusTotal. When a developer publishes their signing key, the app shows whether the APK matches it.
-- **Community** — sign in or create an account right in the app, then rate, like, comment and follow developers.
+- **Community** — sign in or create an account right in the app (the e-mail is confirmed with a code), then rate, review, like, comment and follow developers.
+- **Reviews like a store** — rating histogram, written reviews, *helpful* votes and developer replies; *About this game* shows version, size and required Android.
+- **Publication review** — new games go live only after players confirm a build works and a moderator approves it. The *Review* chip lists builds waiting for a check.
+- **Testing and pre-registration** — join open or closed testing to install beta builds; pre-register for upcoming games and get an e-mail on release day.
+- **Events** — posters with highlights for live events and updates. Paid placements are always marked *Sponsored*.
 - **Creators** — devlogs, developer pages and direct support links: PayPal, Ko-fi, Patreon, Boosty and more.
 - **Private** — no ads, no third-party analytics, no Google Play Services. You can use your own Nocturna server.
 - **English and Russian**, picked from the device.

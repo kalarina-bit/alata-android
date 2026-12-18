@@ -121,6 +121,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import cc.skysparkle.nocturna.ui.components.PlayChip
 import cc.skysparkle.nocturna.ui.components.PlayColumns
@@ -141,6 +142,8 @@ class DiscoverActions(
     val openAccount: () -> Unit = openSettings,
     val openTag: (String) -> Unit = {},
     val openTop: () -> Unit = {},
+    /** Проверка новых публикаций */
+    val openReview: () -> Unit = {},
 )
 
 /** Включить/выключить рекомендации: на сервере для аккаунта, у гостя — новый id установки при выключении */
@@ -183,7 +186,11 @@ fun DiscoverContent(
             item { Empty(stringResource(if (kind == "app") R.string.empty_apps else R.string.empty_games)) }
             return@LazyColumn
         }
+        h.gameOfWeek?.let { p -> item(key = "week") { WeekCard(p, Modifier.padding(horizontal = 20.dp).padding(top = 18.dp)) { open(p.game.slug) } } }
         if (askRecs) item(key = "ask-recs") { RecsPrompt(enableRecs) }
+        if (h.events.isNotEmpty()) item(key = "events") {
+            Section(stringResource(R.string.events_now)) { EventsRow(h.events) { e -> open(e.game.slug) } }
+        }
         if (h.featured.isNotEmpty()) item(key = "featured") {
             Section(stringResource(R.string.editors_choice)) { PlayFeatureRow(h.featured, open, stringResource(R.string.open)) }
         }
@@ -192,6 +199,8 @@ fun DiscoverContent(
             if (h.personal) Section(stringResource(R.string.recommended_for_you)) { PlayIconRow(recs, open) { g -> hidden += g.id; onHide(g) } }
             else Section(stringResource(R.string.popular_now), more = a.openTop) { PlayColumns(recs, open) }
         }
+        h.banner?.let { p -> item(key = "banner") { BannerCard(p, Modifier.padding(horizontal = 20.dp).padding(top = 22.dp)) { open(p.game.slug) } } }
+        if (h.comingSoon.isNotEmpty()) item(key = "soon") { Section(stringResource(R.string.coming_soon_prereg)) { PlayIconRow(h.comingSoon, open) } }
         h.because.forEach { b ->
             item(key = "because-${b.seed.slug}") {
                 Section(stringResource(R.string.because_you_liked, b.seed.title), more = { open(b.seed.slug) }) { PlayColumns(b.games, open) }
@@ -222,6 +231,7 @@ private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
         item { PlayChip(stringResource(R.string.top_charts), Icons.Rounded.Leaderboard, a.openTop) }
         item { PlayChip(stringResource(R.string.chip_new), Icons.Rounded.NewReleases) { a.openBrowse("new", "") } }
         item { PlayChip(stringResource(R.string.chip_updated), Icons.Rounded.Update) { a.openBrowse("updated", "") } }
+        item { PlayChip(stringResource(R.string.review_queue), Icons.Rounded.VerifiedUser, a.openReview) }
         items(genres.filter { it.key != "other" }, key = { it.key }) { g -> PlayChip(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
     }
 }

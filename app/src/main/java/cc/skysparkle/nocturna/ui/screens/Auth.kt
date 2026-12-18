@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -170,6 +171,70 @@ private fun LoginForm(app: NocturnaApp?, done: () -> Unit) {
 
 @Composable
 private fun RegisterForm(app: NocturnaApp?, done: () -> Unit) {
+    // после отправки формы — экран кода из письма; аккаунт появится только после подтверждения
+    var verifyEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    verifyEmail?.let { e -> VerifyForm(app, e, back = { verifyEmail = null }, done = done); return }
+    RegisterFields(app, done) { verifyEmail = it }
+}
+
+/** Ввод 6-значного кода из письма */
+@Composable
+fun VerifyForm(app: NocturnaApp?, email: String, back: () -> Unit, done: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    var code by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var wait by remember { mutableStateOf(60) }
+    LaunchedEffect(wait) { if (wait > 0) { kotlinx.coroutines.delay(1000); wait-- } }
+    val msg = errorText()
+    val sentAgain = stringResource(R.string.code_sent_again)
+    fun submit() {
+        if (busy || code.length != 6 || app == null) return
+        focus.clearFocus(); busy = true; error = null
+        scope.launch {
+            try {
+                val r = app.api.verify(email, code, device())
+                app.settings.signIn(r.token, r.user)
+                app.api.clearCache()
+                done()
+            } catch (e: Exception) { error = msg(e); busy = false }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.verify_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.verify_sent, email), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
+        OutlinedTextField(
+            code, { v -> code = v.filter { it.isDigit() }.take(6); error = null; if (code.length == 6) submit() },
+            label = { Text(stringResource(R.string.verify_code)) }, singleLine = true,
+            textStyle = MaterialTheme.typography.headlineMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            shape = RoundedCornerShape(16.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        )
+        if (error != null) Text(error!!, color = Nx.Err, style = MaterialTheme.typography.bodySmall)
+        if (info != null) Text(info!!, color = Nx.Muted, style = MaterialTheme.typography.bodySmall)
+        SubmitButton(stringResource(R.string.verify_confirm), busy, enabled = code.length == 6, onClick = ::submit)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (wait > 0) stringResource(R.string.resend_in, wait) else stringResource(R.string.resend_code),
+                style = MaterialTheme.typography.labelLarge, color = if (wait > 0) Nx.Dim else Nx.Text,
+                modifier = Modifier.clip(CircleShape).clickable(enabled = wait == 0 && app != null) {
+                    scope.launch {
+                        try { app!!.api.resend(email); info = sentAgain; wait = 60 } catch (e: Exception) { error = msg(e) }
+                    }
+                }.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+            Text(stringResource(R.string.change_email), style = MaterialTheme.typography.labelLarge, color = Nx.Muted,
+                modifier = Modifier.clip(CircleShape).clickable(onClick = back).padding(horizontal = 4.dp, vertical = 8.dp))
+        }
+        Text(stringResource(R.string.verify_spam), style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
+    }
+}
+
+@Composable
+private fun RegisterFields(app: NocturnaApp?, done: () -> Unit, verify: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -195,9 +260,11 @@ private fun RegisterForm(app: NocturnaApp?, done: () -> Unit) {
                 val nonce = solveChallenge(ch.challenge, ch.bits)
                 busy = R.string.creating
                 val r = app.api.register(username.trim(), email.trim(), password, developer, ch.challenge, nonce, device())
-                app.settings.signIn(r.token, r.user)
-                app.api.clearCache()
-                done()
+                if (r.token != null && r.user != null) {
+                    app.settings.signIn(r.token, r.user)
+                    app.api.clearCache()
+                    done()
+                } else { busy = null; verify(r.email ?: email.trim()) }
             } catch (e: Exception) {
                 val f = (e as? ApiException)?.field
                 if (f != null) fieldError = f to msg(e) else error = msg(e)
@@ -246,6 +313,11 @@ private fun errorText(): (Exception) -> String {
         "short_password" to stringResource(R.string.password_hint),
         "signup_closed" to stringResource(R.string.err_signup_closed),
         "banned" to stringResource(R.string.err_banned),
+        "bad_code" to stringResource(R.string.err_bad_code),
+        "not_found" to stringResource(R.string.err_code_expired),
+        "taken" to stringResource(R.string.err_code_expired),
+        "mail_failed" to stringResource(R.string.err_mail_failed),
+        "wait" to stringResource(R.string.err_too_many),
     )
     val generic = stringResource(R.string.sign_in_failed)
     val net = stringResource(R.string.err_network)

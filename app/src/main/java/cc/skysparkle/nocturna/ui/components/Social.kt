@@ -66,6 +66,8 @@ data class SocialState(
     val liked: Boolean = false,
     val likes: Int = 0,
     val myRating: Int = 0,
+    /** текст моего отзыва */
+    val myReview: String = "",
     val canRate: Boolean = true,
     val own: Boolean = false,
     val comments: List<Comment> = emptyList(),

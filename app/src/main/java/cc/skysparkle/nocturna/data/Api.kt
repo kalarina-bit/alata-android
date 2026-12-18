@@ -115,7 +115,12 @@ class Api(
         write("POST", url("/auth/login"), obj("login" to login, "password" to password, "device" to device), AuthResult.serializer())
     suspend fun register(username: String, email: String, password: String, developer: Boolean, challenge: String, nonce: Long, device: String) =
         write("POST", url("/auth/register"), obj("username" to username, "email" to email, "password" to password, "developer" to developer,
-            "accept_terms" to true, "challenge" to challenge, "nonce" to nonce.toString(), "device" to device), AuthResult.serializer())
+            "accept_terms" to true, "challenge" to challenge, "nonce" to nonce.toString(), "device" to device, "lang" to lang()), RegisterResult.serializer())
+    /** Код из письма: аккаунт создаётся только после подтверждения почты */
+    suspend fun verify(email: String, code: String, device: String) =
+        write("POST", url("/auth/verify"), obj("email" to email, "code" to code, "device" to device), AuthResult.serializer())
+    suspend fun resend(email: String) = write("POST", url("/auth/resend"), obj("email" to email, "lang" to lang()), ResendResult.serializer())
+    private fun lang() = if (java.util.Locale.getDefault().language == "ru") "ru" else "en"
     suspend fun setRecommendations(enabled: Boolean) = withContext(Dispatchers.IO) { send(url("/me/recommendations"), "PUT", obj("enabled" to enabled)); clearCache() }
     suspend fun clearHistory() = withContext(Dispatchers.IO) { send(url("/me/history"), "DELETE"); clearCache() }
     suspend fun labels() = get(url("/labels"), ListSerializer(Label.serializer()), 3_600_000).data
@@ -144,6 +149,21 @@ class Api(
     suspend fun me() = get(url("/me"), Me.serializer(), 0).data
     suspend fun viewer(slug: String) = get(url("/games/$slug/viewer"), Viewer.serializer(), 0).data
     suspend fun rate(slug: String, stars: Int) = write("PUT", url("/games/$slug/rating"), obj("stars" to stars), RatingResult.serializer())
+    suspend fun review(slug: String, stars: Int, text: String, device: String) =
+        write("PUT", url("/games/$slug/rating"), obj("stars" to stars, "review" to text, "device" to device), RatingResult.serializer())
+    suspend fun reviews(slug: String, sort: String = "helpful", page: Int = 1) =
+        get(url("/games/$slug/reviews", "sort" to sort, "page" to page), ListSerializer(Review.serializer()), 0).data
+    suspend fun helpful(slug: String, username: String, helpful: Boolean?) = withContext(Dispatchers.IO) {
+        send(url("/games/$slug/reviews/$username/helpful"), "PUT", if (helpful == null) "{\"helpful\":null}" else obj("helpful" to helpful)); clearCache()
+    }
+    suspend fun beta(slug: String, join: Boolean) = write("PUT", url("/games/$slug/beta"), obj("join" to join), BetaResult.serializer())
+    suspend fun prereg(slug: String, on: Boolean) = write("PUT", url("/games/$slug/prereg"), obj("on" to on), PreregResult.serializer())
+    suspend fun events(kind: String = "") = get(url("/events", "kind" to kind), ListSerializer(GameEvent.serializer()), 60_000).data
+    /* проверка публикаций */
+    suspend fun submissions() = get(url("/reviews"), ListSerializer(Submission.serializer()), 0).data
+    suspend fun submission(id: Int) = get(url("/reviews/$id"), Submission.serializer(), 0).data
+    suspend fun test(id: Int, works: Boolean, device: String, note: String) =
+        write("POST", url("/reviews/$id/test"), obj("works" to works, "device" to device, "note" to note), TestResult.serializer())
     suspend fun like(slug: String, liked: Boolean) = write("PUT", url("/games/$slug/like"), obj("liked" to liked), LikeResult.serializer())
     suspend fun comments(slug: String, page: Int) = get(url("/games/$slug/comments", "page" to page, "per_page" to 20), ListSerializer(Comment.serializer()), 0)
     suspend fun postComment(slug: String, body: String, parent: Int? = null) = write("POST", url("/games/$slug/comments"), obj("body" to body, "parent_id" to parent), Comment.serializer())

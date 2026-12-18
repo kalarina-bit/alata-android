@@ -38,7 +38,18 @@ class ApiTest {
         val ch = guest.challenge()
         val nonce = cc.skysparkle.nocturna.ui.screens.solveChallenge(ch.challenge, ch.bits)
         val reg = guest.register(user, "$user@example.com", "password123", developer = false, challenge = ch.challenge, nonce = nonce, device = "Robolectric")
-        assertTrue(reg.user.username == user && reg.token.startsWith("nk_"))
+        if (reg.token != null) assertTrue(reg.user!!.username == user && reg.token!!.startsWith("nk_"))
+        else {
+            // почта подтверждается кодом: без него аккаунта нет. Локальный сервер пишет письма в лог.
+            assertTrue(reg.status == "verify")
+            val noUser = runCatching { guest.login(user, "password123", "x") }.exceptionOrNull() as? cc.skysparkle.nocturna.data.ApiException
+            assertTrue("no account before confirmation", noUser?.code == "wrong_credentials")
+            val bad = runCatching { guest.verify("$user@example.com", "000000", "x") }.exceptionOrNull() as? cc.skysparkle.nocturna.data.ApiException
+            assertTrue(bad?.code == "bad_code")
+            val code = java.io.File("/tmp/srv.log").readLines().last { it.contains("to=$user@example.com") }.let { Regex("(?:code|кода?|подтверждения): (\\d{6})").find(it)!!.groupValues[1] }
+            val ok = guest.verify("$user@example.com", code, "Robolectric")
+            assertTrue(ok.user.username == user && ok.token.startsWith("nk_"))
+        }
         // тот же вызов второй раз не принимается
         val reused = runCatching { guest.register(user + "x", "${user}x@example.com", "password123", false, ch.challenge, nonce, "x") }.exceptionOrNull() as? cc.skysparkle.nocturna.data.ApiException
         assertTrue("challenge reuse rejected: ${reused?.code}", reused?.code == "challenge_used")

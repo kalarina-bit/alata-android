@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -251,5 +253,36 @@ class ScreensTest {
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/16_game_like_rate.png")
         rule.scrollListTo(13)
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/17_game_comments.png")
+    }
+
+    /* ---- 1.5.0 ---- */
+    @Test fun discoverV8() = shot("32_home_events") { DiscoverContent(fixture("home_v8", Home.serializer()), noop) }
+
+    private fun starCourier() = fixture("games_star-courier", GameDetail.serializer())
+    private fun extras(g: GameDetail) = cc.skysparkle.nocturna.ui.screens.GameExtrasState(g.topReviews, g.prereg.me, g.prereg.count, g.testingInfo.me)
+
+    @Test fun gameComingSoon() = shot("33_game_prereg_beta") {
+        val g = starCourier()
+        GameContent(g, labels, InstallState.NoApk, ia, ga, cc.skysparkle.nocturna.ui.components.SocialState(signedIn = true, likes = 0, myRating = 4), ex = extras(g))
+    }
+
+    @Test fun gameReviews() = shot("34_game_reviews") {
+        val g = starCourier()
+        cc.skysparkle.nocturna.ui.screens.RatingsSection(g, g.topReviews, 4, "Great little courier game.", canWrite = true, signedIn = true,
+            post = { _, _ -> }, vote = { _, _ -> }, login = {}, modifier = Modifier.padding(top = 16.dp))
+    }
+
+    @Test fun aboutDialog() = shot("35_about_dialog") { cc.skysparkle.nocturna.ui.screens.AboutDialog(starCourier()) {} }
+
+    @Test fun reviewQueue() = shot("36_review_queue") {
+        cc.skysparkle.nocturna.ui.screens.SubmissionsContent(fixture("reviews_queue", ListSerializer(cc.skysparkle.nocturna.data.Submission.serializer())), null, {}, {}, {})
+    }
+
+    @Test fun reviewDetail() = shot("37_review_detail") {
+        cc.skysparkle.nocturna.ui.screens.SubmissionContent(fixture("review_detail", cc.skysparkle.nocturna.data.Submission.serializer()), true, false, null, {}, {}, {}, { _, _, _ -> }, {})
+    }
+
+    @Test fun verifyCode() = shot("38_verify_code") {
+        androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) { cc.skysparkle.nocturna.ui.screens.VerifyForm(null, "alice@example.com", {}, {}) }
     }
 }

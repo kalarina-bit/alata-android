@@ -114,6 +114,7 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
         nav.currentBackStackEntryFlow.first()
         if (seg.size >= 2 && seg[0] == "g") nav.navigate("game/${enc(seg[1])}")
         if (seg.size >= 2 && seg[0] == "u") nav.navigate("dev/${enc(seg[1])}")
+        if (seg.size >= 2 && seg[0] == "review") seg[1].toIntOrNull()?.let { nav.navigate("review/$it") }
     }
     // из уведомления об обновлениях — сразу в библиотеку
     LaunchedEffect(startTab) {
@@ -139,7 +140,7 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
         bottomBar = { if (!route.startsWith("auth") && route != "account") FloatingNav(tabRoute) { t -> if (tabRoute == t) nav.popToTabTop(t) else nav.switchTab(t) } },
     ) { pad ->
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
-        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("auth")) }
+        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("review") || r.startsWith("auth")) }
         NavHost(
             nav, startDestination = "discover", modifier = Modifier.fillMaxSize().padding(pad),
             enterTransition = {
@@ -172,6 +173,7 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
                         openAccount = { nav.navigate("account") },
                         openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
                         openTop = { nav.navigate("top") },
+                        openReview = { nav.navigate("review") },
                     ))
                 }
             }
@@ -188,6 +190,7 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
                         openAccount = { nav.navigate("account") },
                         openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
                         openTop = { nav.navigate("top?kind=app") },
+                        openReview = { nav.navigate("review") },
                     ), kind = "app")
                 }
             }
@@ -219,6 +222,12 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
             }
             composable("top?kind={kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "game" })) { e ->
                 cc.skysparkle.nocturna.ui.screens.TopScreen(back = { nav.popBackStack() }, openGame = game, kind = e.arguments?.getString("kind") ?: "game")
+            }
+            composable("review") {
+                cc.skysparkle.nocturna.ui.screens.SubmissionsScreen(back = { nav.popBackStack() }, open = { nav.navigate("review/$it") })
+            }
+            composable("review/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e ->
+                cc.skysparkle.nocturna.ui.screens.SubmissionScreen(e.arguments?.getInt("id") ?: 0, back = { nav.popBackStack() }, login = { nav.navigate("auth?register=0") })
             }
             composable("devlogs") { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } }
             composable("library") { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } }

@@ -77,10 +77,12 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         "$slug-$fileId-" + filename.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80)
 
     /** wifiOnly — ждать Wi-Fi (по умолчанию — как в настройке «Скачивание приложений») */
-    suspend fun download(game: GameDetail, file: GameFile, wifiOnly: Boolean? = null): LibraryItem {
+    suspend fun download(game: GameDetail, file: GameFile, wifiOnly: Boolean? = null, auth: Boolean = false): LibraryItem {
         val s = settings.state.value
         val name = file.filename ?: "${game.slug}-${file.id}.bin"
-        val req = DownloadManager.Request(Uri.parse(file.publicDownloadUrl))
+        // бета и «в разработке» отдаются только тестерам — скачиваем с ключом входа
+        val beta = (auth || file.channel != "stable") && s.token.isNotBlank() && file.downloadUrl.isNotBlank()
+        val req = DownloadManager.Request(Uri.parse(if (beta) file.downloadUrl else file.publicDownloadUrl))
             .setTitle(game.title)
             .setDescription(file.label)
             .addRequestHeader("User-Agent", "NocturnaAndroid/${BuildConfig.VERSION_NAME}")
@@ -89,6 +91,7 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             .setAllowedOverMetered(!(wifiOnly ?: (s.downloadNetwork == "wifi")))
         // игры 18+ сайт отдаёт только после подтверждения возраста (cookie как в браузере)
         if (s.mature) req.addRequestHeader("Cookie", "nx_age=1")
+        if (beta) req.addRequestHeader("Authorization", "Bearer ${s.token}")
         if (file.isApk) req.setMimeType(if (SplitInstall.isBundle(name)) "application/octet-stream" else APK_MIME)
         val old = items.value.filter { it.slug == game.slug && it.fileId == file.id }
         old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }

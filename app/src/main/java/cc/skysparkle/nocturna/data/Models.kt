@@ -49,6 +49,11 @@ data class Game(
     val stats: Stats = Stats(),
     @SerialName("published_at") val publishedAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("cover_animation_url") val coverAnimationUrl: String? = null,
+    /** «Скоро выйдет»: вместо скачивания — предрегистрация */
+    @SerialName("coming_soon") val comingSoon: Boolean = false,
+    @SerialName("release_date") val releaseDate: String? = null,
+    val testing: String = "off",
 ) {
     /** Картинка пошире для баннеров: первый скриншот, иначе обложка */
     val art: String get() = screenshotUrl ?: coverUrl
@@ -73,6 +78,10 @@ data class GameFile(
     val apk: ApkMeta? = null,
     val virustotal: VirusTotal? = null,
     val available: Boolean = true,
+    /** stable — релиз, beta — бета-тест, alpha — «в разработке» (только тестерам) */
+    val channel: String = "stable",
+    /** Скачивание с ключом: нужно для бета-сборок */
+    @SerialName("download_url") val downloadUrl: String = "",
 )
 
 /** Что сервер прочитал внутри APK/APKS/XAPK */
@@ -134,9 +143,127 @@ data class GameDetail(
     val files: List<GameFile> = emptyList(),
     val play: Play? = null,
     @SerialName("latest_devlogs") val latestDevlogs: List<DevlogRef> = emptyList(),
+    @SerialName("cover_animation_url") val coverAnimationUrl: String? = null,
+    @SerialName("coming_soon") val comingSoon: Boolean = false,
+    @SerialName("release_date") val releaseDate: String? = null,
+    @SerialName("ratings_histogram") val histogram: List<StarCount> = emptyList(),
+    @SerialName("top_reviews") val topReviews: List<Review> = emptyList(),
+    @SerialName("more_by_developer") val moreByDeveloper: List<Game> = emptyList(),
+    val events: List<GameEvent> = emptyList(),
+    val about: About = About(),
+    @SerialName("testing") val testingInfo: TestingInfo = TestingInfo(),
+    val prereg: PreregInfo = PreregInfo(),
 ) {
-    val apk: GameFile? get() = files.firstOrNull { it.isApk && it.available } ?: files.firstOrNull { it.platform == "android" && !it.external && it.available }
+    /** Установка — только релизная сборка; бета — отдельной кнопкой у тестеров */
+    val apk: GameFile? get() = stable.firstOrNull { it.isApk && it.available } ?: stable.firstOrNull { it.platform == "android" && !it.external && it.available }
+    val stable: List<GameFile> get() = files.filter { it.channel == "stable" }
+    val betaApk: GameFile? get() = files.firstOrNull { it.channel != "stable" && it.isApk && it.available }
 }
+
+@Serializable
+data class StarCount(val stars: Int, val count: Int = 0)
+
+@Serializable
+data class ReviewUser(val username: String = "", @SerialName("display_name") val displayName: String = "", @SerialName("avatar_url") val avatarUrl: String? = null)
+
+@Serializable
+data class ReviewReply(val text: String = "", val date: String? = null)
+
+/** Отзыв как в Google Play: звёзды, текст, «полезно», ответ разработчика */
+@Serializable
+data class Review(
+    val user: ReviewUser = ReviewUser(),
+    val stars: Int = 0,
+    val text: String = "",
+    val device: String? = null,
+    val date: String? = null,
+    val helpful: Int = 0,
+    @SerialName("my_vote") val myVote: Boolean? = null,
+    val reply: ReviewReply? = null,
+)
+
+/** «Об этой игре»: версия, обновление, размер, требования */
+@Serializable
+data class About(
+    val version: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("released_at") val releasedAt: String? = null,
+    val downloads: Int = 0,
+    val size: Long? = null,
+    @SerialName("min_sdk") val minSdk: Int? = null,
+    val languages: List<String> = emptyList(),
+    val developer: String = "",
+)
+
+@Serializable
+data class TestingInfo(val mode: String = "off", val note: String = "", val testers: Int = 0, val limit: Int = 0, val me: String? = null)
+
+@Serializable
+data class PreregInfo(val on: Boolean = false, @SerialName("release_date") val releaseDate: String? = null, val count: Int = 0, val me: Boolean = false)
+
+@Serializable
+data class EventGame(val slug: String, val title: String = "", val kind: String = "game", @SerialName("icon_url") val iconUrl: String? = null, @SerialName("cover_url") val coverUrl: String = "", val rating: Double? = null)
+
+/** Событие с постером и подсветкой */
+@Serializable
+data class GameEvent(
+    val id: Int,
+    val kind: String = "event",
+    val title: String = "",
+    val text: String = "",
+    val glow: String = "none",
+    @SerialName("glow_color") val glowColor: String = "#ffffff",
+    @SerialName("starts_at") val startsAt: String? = null,
+    @SerialName("ends_at") val endsAt: String? = null,
+    val live: Boolean = true,
+    @SerialName("poster_url") val posterUrl: String? = null,
+    val url: String? = null,
+    val game: EventGame = EventGame(""),
+)
+
+/** Платное размещение — всегда с пометкой «Спонсорское» */
+@Serializable
+data class Promoted(val id: Int, val product: String = "", @SerialName("banner_url") val bannerUrl: String? = null, val game: Game)
+
+@Serializable
+data class BetaResult(val status: String? = null)
+
+@Serializable
+data class PreregResult(val preregistered: Boolean = false)
+
+/** Заявка на публикацию (проверка сообществом) */
+@Serializable
+data class Submission(
+    val id: Int,
+    val status: String = "open",
+    val round: Int = 1,
+    val note: String = "",
+    @SerialName("tests_ok") val testsOk: Int = 0,
+    @SerialName("tests_needed") val testsNeeded: Int = 1,
+    val url: String = "",
+    val game: Game,
+    val mine: Boolean = false,
+    val own: Boolean = false,
+    val files: List<GameFile> = emptyList(),
+    @SerialName("my_test") val myTest: MyTest? = null,
+    val checks: List<Check> = emptyList(),
+)
+
+@Serializable
+data class MyTest(val verdict: String = "ok", val device: String = "", val body: String = "")
+
+@Serializable
+data class Check(val kind: String = "test", val verdict: String = "ok", val device: String = "", val text: String = "", val round: Int = 1, val date: String? = null, val user: String = "")
+
+@Serializable
+data class TestResult(val verdict: String = "ok")
+
+/** Регистрация: либо сразу ключ, либо «подтвердите почту» */
+@Serializable
+data class RegisterResult(val status: String? = null, val email: String? = null, val token: String? = null, val user: AuthUser? = null)
+
+@Serializable
+data class ResendResult(val status: String = "")
 
 @Serializable
 data class Genre(val key: String, val games: Int = 0, @SerialName("art_url") val artUrl: String? = null, val name: Localized = Localized(), val icon: String = "")
@@ -214,6 +341,10 @@ data class Home(
     @SerialName("for_you") val forYou: List<Game> = emptyList(),
     val because: List<BecauseRow> = emptyList(),
     @SerialName("top_charts") val topCharts: List<Game> = emptyList(),
+    val events: List<GameEvent> = emptyList(),
+    @SerialName("game_of_week") val gameOfWeek: Promoted? = null,
+    val banner: Promoted? = null,
+    @SerialName("coming_soon") val comingSoon: List<Game> = emptyList(),
 )
 
 @Serializable
@@ -251,10 +382,10 @@ data class Me(
 )
 
 @Serializable
-data class Viewer(val rating: Int = 0, val liked: Boolean = false, val following: Boolean = false, val own: Boolean = false, @SerialName("can_rate") val canRate: Boolean = false)
+data class Viewer(val rating: Int = 0, val review: String = "", val liked: Boolean = false, val following: Boolean = false, val own: Boolean = false, @SerialName("can_rate") val canRate: Boolean = false)
 
 @Serializable
-data class RatingResult(val rating: Int = 0, val average: Double? = null, val ratings: Int = 0)
+data class RatingResult(val rating: Int = 0, val review: String = "", val average: Double? = null, val ratings: Int = 0)
 
 @Serializable
 data class LikeResult(val liked: Boolean = false, val likes: Int = 0)

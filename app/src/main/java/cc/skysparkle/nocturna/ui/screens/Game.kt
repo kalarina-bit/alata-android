@@ -155,6 +155,24 @@ sealed interface InstallState {
 
 class InstallActions(val download: () -> Unit, val cancel: () -> Unit, val install: () -> Unit, val launch: () -> Unit)
 
+/** Отзывы, тестирование, предрегистрация — состояние отдельно, чтобы подставлять в тестах */
+data class GameExtrasState(
+    val reviews: List<cc.skysparkle.nocturna.data.Review> = emptyList(),
+    val preregistered: Boolean = false,
+    val preregCount: Int = 0,
+    val tester: String? = null,
+    val usingBeta: Boolean = false,
+)
+
+class GameExtrasActions(
+    val prereg: () -> Unit = {},
+    val join: () -> Unit = {},
+    val leave: () -> Unit = {},
+    val switchBeta: (Boolean) -> Unit = {},
+    val review: (Int, String) -> Unit = { _, _ -> },
+    val vote: (cc.skysparkle.nocturna.data.Review, Boolean?) -> Unit = { _, _ -> },
+)
+
 @Composable
 fun GameScreen(slug: String, a: GameActions) {
     val app = LocalApp.current!!
@@ -169,8 +187,11 @@ fun GameScreen(slug: String, a: GameActions) {
         is Load.Err -> ErrorBox(s.error) { load.reload() }
         is Load.Ok -> {
             val g = s.value
-            val apk = g.apk
             val items by app.library.items.collectAsState()
+            // тестер может поставить бета-версию вместо релиза
+            var usingBeta by remember(slug) { mutableStateOf(g.betaApk?.let { b -> items.any { it.slug == g.slug && it.fileId == b.id } } ?: false) }
+            var extras by remember(slug) { mutableStateOf(GameExtrasState(g.topReviews, g.prereg.me, g.prereg.count, g.testingInfo.me, usingBeta)) }
+            val apk = if (usingBeta && extras.tester == "active") g.betaApk ?: g.apk else g.apk
             val item: LibraryItem? = apk?.let { f -> items.firstOrNull { it.slug == g.slug && it.fileId == f.id } }
             // один поток прогресса на загрузку (раньше он пересоздавался при каждой перерисовке)
             val progressFlow = remember(item?.downloadId) { item?.let { app.library.progress(it) } }
@@ -234,7 +255,7 @@ fun GameScreen(slug: String, a: GameActions) {
                     social = social.copy(comments = if (cPage == 1) r.data else social.comments + r.data, commentsTotal = r.meta?.total ?: r.data.size, commentsLoading = false)
                 }.onFailure { social = social.copy(commentsLoading = false) }
                 if (st.signedIn && cPage == 1) runCatching { app.api.viewer(slug) }.onSuccess { v ->
-                    social = social.copy(liked = v.liked, myRating = v.rating, canRate = v.canRate, own = v.own)
+                    social = social.copy(liked = v.liked, myRating = v.rating, myReview = v.review, canRate = v.canRate, own = v.own)
                 }
             }
             val sa = SocialActions(
@@ -271,7 +292,39 @@ fun GameScreen(slug: String, a: GameActions) {
                 moreComments = { social = social.copy(commentsLoading = true); cPage++ },
                 login = a.login,
             )
-            GameContent(g, (labels.state as? Load.Ok)?.value ?: emptyList(), state, install, a, social, sa, (similar.state as? Load.Ok)?.value ?: emptyList())
+            val reviewSaved = stringResource(R.string.review_saved)
+            val ea = GameExtrasActions(
+                prereg = {
+                    if (!st.signedIn) a.login() else {
+                        val want = !extras.preregistered
+                        extras = extras.copy(preregistered = want, preregCount = extras.preregCount + if (want) 1 else -1)
+                        scope.launch { runCatching { app.api.prereg(slug, want) }.onFailure { extras = extras.copy(preregistered = !want); social = social.copy(message = msg(it)) } }
+                    }
+                },
+                join = {
+                    if (!st.signedIn) a.login() else scope.launch {
+                        runCatching { app.api.beta(slug, true) }.onSuccess { extras = extras.copy(tester = it.status) }.onFailure { social = social.copy(message = msg(it)) }
+                    }
+                },
+                leave = { scope.launch { runCatching { app.api.beta(slug, false) }.onSuccess { extras = extras.copy(tester = null, usingBeta = false); usingBeta = false } } },
+                switchBeta = { b -> usingBeta = b; extras = extras.copy(usingBeta = b) },
+                review = { stars, text ->
+                    scope.launch {
+                        runCatching { app.api.review(slug, stars, text, android.os.Build.MODEL.take(60)) }.onSuccess {
+                            social = social.copy(myRating = it.rating, myReview = it.review, message = reviewSaved)
+                            runCatching { app.api.reviews(slug) }.onSuccess { r -> extras = extras.copy(reviews = r.take(6)) }
+                        }.onFailure { social = social.copy(message = msg(it)) }
+                    }
+                },
+                vote = { r, v ->
+                    extras = extras.copy(reviews = extras.reviews.map {
+                        if (it.user.username != r.user.username) it
+                        else it.copy(myVote = v, helpful = it.helpful + (if (v == true) 1 else 0) - (if (r.myVote == true) 1 else 0))
+                    })
+                    scope.launch { runCatching { app.api.helpful(slug, r.user.username, v) } }
+                },
+            )
+            GameContent(g, (labels.state as? Load.Ok)?.value ?: emptyList(), state, install, a, social, sa, (similar.state as? Load.Ok)?.value ?: emptyList(), extras, ea)
             if (askPermission) AlertDialog(
                 onDismissRequest = { askPermission = false },
                 title = { Text(stringResource(R.string.install_permission)) },
@@ -289,7 +342,10 @@ fun GameContent(
     g: GameDetail, labels: List<Label>, install: InstallState, ia: InstallActions, a: GameActions,
     social: SocialState = SocialState(likes = g.stats.likes), sa: SocialActions = SocialActions(),
     similar: List<cc.skysparkle.nocturna.data.Game> = emptyList(),
+    ex: GameExtrasState = GameExtrasState(g.topReviews, g.prereg.me, g.prereg.count, g.testingInfo.me),
+    ea: GameExtrasActions = GameExtrasActions(),
 ) {
+    var aboutOpen by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val lang = LocalConfiguration.current.locales[0].language
     var viewer by remember { mutableStateOf<Int?>(null) }
@@ -356,8 +412,20 @@ fun GameContent(
                 g.apk?.size?.let { StatDivider(); StatCell({ Text(bytes(it), style = MaterialTheme.typography.titleMedium) }, stringResource(R.string.size)) }
             }
         }
-        /* ---- главное действие ---- */
-        item { ActionBlock(g, install, ia) }
+        /* ---- события игры ---- */
+        if (g.events.isNotEmpty()) item {
+            Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { g.events.forEach { EventBanner(it) } }
+        }
+        /* ---- главное действие: «Скоро выйдет» — предрегистрация, иначе установка ---- */
+        if (g.comingSoon && install == InstallState.NoApk) item { PreregBlock(g, ex.preregistered, ex.preregCount, ea.prereg, Modifier.padding(horizontal = 20.dp).padding(top = 20.dp)) }
+        else item { ActionBlock(g, install, ia) }
+        if (ex.usingBeta && ex.tester == "active" && g.betaApk != null) item {
+            Text(stringResource(R.string.beta_installing), style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
+        if (g.testingInfo.mode != "off") item {
+            TestingCard(g.copy(testingInfo = g.testingInfo.copy(me = ex.tester)), social.signedIn, ex.usingBeta, ea.join, ea.leave, ea.switchBeta, sa.login,
+                Modifier.padding(horizontal = 20.dp).padding(top = 14.dp))
+        }
         /* ---- метки (как панель приватности у Neo Store) ---- */
         if (g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
         item { RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) }
@@ -375,7 +443,7 @@ fun GameContent(
             }
         }
         /* ---- описание ---- */
-        if (g.descriptionHtml.isNotBlank() || g.descriptionText.isNotBlank()) item { About(g) }
+        item { About(g) { aboutOpen = true } }
         if (g.changelog.isNotBlank()) item {
             Column(Modifier.padding(top = 26.dp)) {
                 SubTitle(stringResource(R.string.changelog) + (g.version?.let { " · v$it" } ?: ""))
@@ -398,6 +466,11 @@ fun GameContent(
                     }
                 }
             }
+        }
+        /* ---- оценки и отзывы ---- */
+        item {
+            RatingsSection(g, ex.reviews, social.myRating, social.myReview, social.signedIn && !social.own && social.canRate, social.signedIn, ea.review, ea.vote, sa.login,
+                Modifier.padding(top = 24.dp))
         }
         if (g.files.isNotEmpty()) item { Files(g.files) }
         if (g.support.isNotEmpty()) item { Support(g) }
@@ -431,6 +504,14 @@ fun GameContent(
                 }
             }
         }
+        if (g.moreByDeveloper.isNotEmpty()) item {
+            Column(Modifier.padding(top = 18.dp)) {
+                SubTitle(stringResource(R.string.more_by, g.developer.displayName))
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    items(g.moreByDeveloper, key = { it.id }) { sg -> cc.skysparkle.nocturna.ui.components.GameCard(sg, width = 156.dp) { a.openSimilar(sg.slug) } }
+                }
+            }
+        }
         if (similar.isNotEmpty()) item {
             Column(Modifier.padding(top = 18.dp)) {
                 SubTitle(stringResource(R.string.similar_games))
@@ -442,6 +523,7 @@ fun GameContent(
         item { CommentsSection(social, sa, Modifier.padding(top = 24.dp)) }
     }
     viewer?.let { start -> ScreenshotViewer(shots, start) { viewer = null } }
+    if (aboutOpen) AboutDialog(g) { aboutOpen = false }
 }
 
 /* ---------------- части экрана ---------------- */
@@ -532,7 +614,7 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
     }
 }
 
-/** Метки, как F-Droid Anti-Features: сначала то, на что стоит обратить внимание, потом плюсы */
+/** Метки: сначала то, на что стоит обратить внимание, потом плюсы */
 @Composable
 private fun LabelsPanel(keys: List<String>, all: List<Label>, lang: String) {
     val byKey = all.associateBy { it.key }
@@ -540,7 +622,7 @@ private fun LabelsPanel(keys: List<String>, all: List<Label>, lang: String) {
     if (list.isEmpty()) return
     val minus = list.filter { it.kind != "good" }.sortedBy { if (it.kind == "bad") 0 else 1 }
     val plus = list.filter { it.kind == "good" }
-    // как Anti-Features в F-Droid: значок, название и пояснение; плюсы — одной строкой внизу
+    // значок, название и пояснение; плюсы — одной строкой внизу
     Column(
         Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
             .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp),
@@ -598,7 +680,7 @@ private fun afIcon(key: String): Int = when (key) {
 }
 
 @Composable
-private fun About(g: GameDetail) {
+private fun About(g: GameDetail, openDetails: () -> Unit) {
     var more by remember { mutableStateOf(false) }
     val text = remember(g.descriptionHtml) {
         if (g.descriptionHtml.isNotBlank()) AnnotatedString.fromHtml(
@@ -607,7 +689,8 @@ private fun About(g: GameDetail) {
         ) else AnnotatedString(g.descriptionText)
     }
     Column(Modifier.padding(top = 26.dp)) {
-        SubTitle(stringResource(R.string.about_game))
+        ArrowTitle(stringResource(if (g.kind == "app") R.string.about_app else R.string.about_game), openDetails)
+        if (text.isEmpty()) return@Column
         Text(
             text, style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .88f),
             maxLines = if (more) Int.MAX_VALUE else 7, overflow = TextOverflow.Ellipsis,
@@ -637,7 +720,11 @@ private fun Files(files: List<GameFile>) {
                         if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(f.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(f.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (f.channel != "stable") Text(stringResource(if (f.channel == "beta") R.string.channel_beta else R.string.channel_alpha), style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(start = 6.dp).clip(CircleShape).border(1.dp, Nx.Line2, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp))
+                        }
                         Text(
                             if (f.external) stringResource(R.string.external_file) else listOf(bytes(f.size), f.filename.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
