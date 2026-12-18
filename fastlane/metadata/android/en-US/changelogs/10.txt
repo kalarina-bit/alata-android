@@ -1,0 +1,3 @@
+• Content no longer hides under the system bars on tablets and when scrolling
+• Removed duplicates: extra search button, New/Updated chips, Information section, Manage apps in the account menu
+• The same game is no longer repeated in neighbouring sections

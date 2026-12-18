@@ -52,6 +52,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -150,10 +152,12 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
       Row(Modifier.fillMaxSize().padding(pad)) {
         // планшет: вкладки слева, как в Google Play
         if (showNav && wideNav) SideNav(tabRoute, onTab)
+        // без нижней панели содержимое не должно уходить под системные кнопки
+        Box(Modifier.weight(1f).fillMaxHeight().then(if (wideNav || !showNav) Modifier.navigationBarsPadding() else Modifier)) {
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
         val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("review") || r.startsWith("auth")) }
         NavHost(
-            nav, startDestination = "discover", modifier = Modifier.weight(1f).fillMaxHeight(),
+            nav, startDestination = "discover", modifier = Modifier.fillMaxSize(),
             enterTransition = {
                 if (inner(targetState.destination.route)) slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(320, easing = FastOutSlowInEasing)) + fadeIn(tween(200))
                 else fadeIn(tween(220)) + scaleIn(tween(260), initialScale = .985f)
@@ -280,6 +284,10 @@ fun NocturnaRoot(deepLink: Uri?, startTab: String? = null) {
                 DevlogScreen(e.arguments?.getInt("id") ?: 0, back = { nav.popBackStack() }, openGame = game)
                 }
             }
+        }
+        // подложка под строкой состояния: прокрученный текст не налезает на часы и значки
+        if (!route.startsWith("game/") && !route.startsWith("dev/"))
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Nx.Bg))
         }
       }
     }

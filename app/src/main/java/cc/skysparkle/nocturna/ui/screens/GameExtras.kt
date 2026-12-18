@@ -291,7 +291,7 @@ fun ArrowTitle(t: String, onClick: () -> Unit) {
 
 /** Диалог «Об этой игре»: версия, обновление, скачивания, размер, требования, выпуск */
 @Composable
-fun AboutDialog(g: GameDetail, close: () -> Unit) {
+fun AboutDialog(g: GameDetail, extra: List<Pair<String, String>> = emptyList(), close: () -> Unit) {
     Dialog(onDismissRequest = close) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(24.dp)).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -313,7 +313,7 @@ fun AboutDialog(g: GameDetail, close: () -> Unit) {
                 a.languages.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.languages) to it.joinToString(", ") { l -> l.uppercase() } },
                 (a.releasedAt ?: g.publishedAt)?.let { stringResource(R.string.released_on) to shortDate(it) },
                 stringResource(R.string.offered_by) to (a.developer.ifBlank { g.developer.displayName }),
-            )
+            ) + extra
             rows.forEach { (k, v) ->
                 Column(Modifier.padding(top = 14.dp)) {
                     Text(k, style = MaterialTheme.typography.titleSmall)
@@ -333,6 +333,7 @@ private fun androidName(sdk: Int) = stringResource(R.string.android_and_up, ANDR
 fun RatingsSection(
     g: GameDetail, reviews: List<Review>, myStars: Int, myText: String, canWrite: Boolean, signedIn: Boolean,
     post: (Int, String) -> Unit, vote: (Review, Boolean?) -> Unit, login: () -> Unit, modifier: Modifier = Modifier,
+    rate: @Composable () -> Unit = {},
 ) {
     val total = g.histogram.sumOf { it.count }
     val max = (g.histogram.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
@@ -356,6 +357,7 @@ fun RatingsSection(
                 }
             }
         }
+        rate()
         if (canWrite && myStars > 0) WriteReview(myStars, myText, post, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         else if (!signedIn) Text(stringResource(R.string.sign_in_to_review), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
             modifier = Modifier.padding(horizontal = 12.dp).clip(CircleShape).clickable(onClick = login).padding(8.dp))

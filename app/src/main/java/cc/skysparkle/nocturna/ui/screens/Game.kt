@@ -431,7 +431,6 @@ fun GameContent(
         }
         /* ---- метки (как панель приватности у Neo Store) ---- */
         if (S && g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
-        if (S) item { RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) }
         /* ---- скриншоты ---- */
         if (M && shots.isNotEmpty()) item {
             Column(Modifier.padding(top = 26.dp)) {
@@ -473,7 +472,7 @@ fun GameContent(
         /* ---- оценки и отзывы ---- */
         if (M) item {
             RatingsSection(g, ex.reviews, social.myRating, social.myReview, social.signedIn && !social.own && social.canRate, social.signedIn, ea.review, ea.vote, sa.login,
-                Modifier.padding(top = 24.dp))
+                Modifier.padding(top = 24.dp), rate = { if (!social.own) RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp)) })
         }
         if (S && g.files.isNotEmpty()) item { Files(g.files) }
         if (S && g.support.isNotEmpty()) item { Support(g) }
@@ -495,7 +494,6 @@ fun GameContent(
                 }
             }
         }
-        if (S) item { Info(g) }
         if (S && g.tagNames.isNotEmpty()) item {
             Column(Modifier.padding(top = 18.dp)) {
                 SubTitle(stringResource(R.string.tags))
@@ -535,7 +533,11 @@ fun GameContent(
         }
     }
     viewer?.let { start -> ScreenshotViewer(shots, start) { viewer = null } }
-    if (aboutOpen) AboutDialog(g) { aboutOpen = false }
+    if (aboutOpen) AboutDialog(g, listOfNotNull(
+        g.genre?.takeIf { it != "other" && it != "other_app" }?.let { stringResource(R.string.genre) to genreName(it) },
+        g.engineName?.let { stringResource(R.string.engine) to it },
+        statusName(g.status).ifBlank { null }?.let { stringResource(R.string.status) to it },
+    )) { aboutOpen = false }
 }
 
 /* ---------------- части экрана ---------------- */
@@ -794,30 +796,6 @@ private val SUPPORT_NAMES = mapOf(
     "liberapay" to "Liberapay", "opencollective" to "Open Collective", "githubsponsors" to "GitHub Sponsors", "subscribestar" to "SubscribeStar",
     "pixiv" to "pixivFANBOX", "fantia" to "Fantia", "gumroad" to "Gumroad", "stripe" to "Stripe",
 )
-
-@Composable
-private fun Info(g: GameDetail) {
-    val rows = listOfNotNull(
-        g.genre?.let { stringResource(R.string.genre) to genreName(it) },
-        g.engineName?.let { stringResource(R.string.engine) to it },
-        statusName(g.status).ifBlank { null }?.let { stringResource(R.string.status) to it },
-        g.version?.let { stringResource(R.string.version) to it },
-        g.publishedAt?.let { stringResource(R.string.released) to ago(it) },
-        g.updatedAt?.let { stringResource(R.string.updated_at) to ago(it) },
-        g.languages.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.languages) to it.joinToString(", ") { l -> l.uppercase() } },
-    )
-    Column(Modifier.padding(top = 22.dp)) {
-        SubTitle(stringResource(R.string.info))
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).clip(RoundedCornerShape(16.dp)).background(Nx.Bg2).padding(horizontal = 16.dp, vertical = 6.dp)) {
-            rows.forEach { (k, v) ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
-                    Text(k, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.weight(1f))
-                    Text(v, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
 
 /** Скриншоты на весь экран с перелистыванием */
 @Composable

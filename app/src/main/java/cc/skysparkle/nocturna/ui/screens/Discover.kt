@@ -209,9 +209,15 @@ fun DiscoverContent(
         if (h.personal && h.topCharts.size >= 3) item(key = "charts") {
             Section(stringResource(R.string.top_charts), more = a.openTop) { PlayColumns(h.topCharts, open, ranked = true) }
         }
-        if (h.fresh.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(h.fresh, open) } }
-        if (h.updated.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { PlayColumns(h.updated, open) } }
-        if (h.android.isNotEmpty()) item(key = "android") { Section(stringResource(R.string.for_android), more = { a.openBrowse("updated", "android") }) { PlayIconRow(h.android, open) } }
+        // одна и та же игра не повторяется в соседних разделах: показываем её там, где она встретилась первой
+        val seen = (h.featured + recs + h.because.flatMap { it.games } + (if (h.personal) h.topCharts else emptyList())).map { it.id }.toMutableSet()
+        fun fresh(list: List<cc.skysparkle.nocturna.data.Game>) = list.filter { seen.add(it.id) }
+        val newList = fresh(h.fresh)
+        val updList = fresh(h.updated)
+        val androidList = fresh(h.android)
+        if (newList.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(newList, open) } }
+        if (updList.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { PlayColumns(updList, open) } }
+        if (androidList.isNotEmpty()) item(key = "android") { Section(stringResource(R.string.for_android), more = { a.openBrowse("updated", "android") }) { PlayIconRow(androidList, open) } }
     }
 }
 
@@ -229,8 +235,6 @@ private fun Section(title: String, subtitle: String? = null, more: (() -> Unit)?
 private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item { PlayChip(stringResource(R.string.top_charts), Icons.Rounded.Leaderboard, a.openTop) }
-        item { PlayChip(stringResource(R.string.chip_new), Icons.Rounded.NewReleases) { a.openBrowse("new", "") } }
-        item { PlayChip(stringResource(R.string.chip_updated), Icons.Rounded.Update) { a.openBrowse("updated", "") } }
         item { PlayChip(stringResource(R.string.review_queue), Icons.Rounded.VerifiedUser, a.openReview) }
         items(genres.filter { it.key != "other" }, key = { it.key }) { g -> PlayChip(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
     }
@@ -261,7 +265,6 @@ private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: 
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(24.dp))
         Text("Nocturna", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp).weight(1f))
-        IconButton(onClick = a.openSearch) { Icon(Icons.Rounded.Search, stringResource(R.string.search_hint), tint = Nx.Text) }
         Box(
             Modifier.padding(start = 4.dp).size(38.dp).clip(CircleShape).border(1.dp, if (signedIn) Nx.Rose2 else Nx.Line2, CircleShape).clickable(onClick = a.openAccount),
             contentAlignment = Alignment.Center,

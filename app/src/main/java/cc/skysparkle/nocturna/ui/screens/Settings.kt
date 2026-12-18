@@ -174,12 +174,10 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
                 )
             }
             Group {
-                MenuRow(Icons.Rounded.Apps, stringResource(R.string.manage_apps), onClick = a.library)
                 MenuRow(Icons.Rounded.Notifications, stringResource(R.string.notifications_title), onClick = a.notifications)
                 MenuRow(Icons.Rounded.RateReview, stringResource(R.string.reviews), onClick = a.reviews)
             }
             Group {
-                MenuRow(Icons.Rounded.AutoAwesome, stringResource(R.string.interests), stringResource(if (s.personalized) R.string.state_on else R.string.state_off)) { a.setPersonalized(!s.personalized) }
             }
             Group {
                 MenuRow(Icons.Rounded.Settings, stringResource(R.string.settings), onClick = a.settings)

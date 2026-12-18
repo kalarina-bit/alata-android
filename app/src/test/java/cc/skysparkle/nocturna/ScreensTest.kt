@@ -251,7 +251,7 @@ class ScreensTest {
         } } }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/16_game_like_rate.png")
-        rule.scrollListTo(13)
+        rule.scrollListTo(11)
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/17_game_comments.png")
     }
 
