@@ -62,7 +62,8 @@ apksigner verify --print-certs Nocturna-v<version>.apk
 ```
 
 ```
-42:F6:30:63:4B:D0:F8:7F:49:17:85:A8:84:87:70:E4:45:96:7B:36:F1:02:8E:FD:16:F8:F9:52:01:27:3A:29
+56:0A:D8:71:B7:9C:50:93:66:4F:FC:83:65:80:52:2C
+38:F0:D1:D4:B0:63:80:1F:35:A5:50:10:1F:7C:19:81
 ```
 
 On Android, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) with app ID `cc.skysparkle.nocturna`. The same fingerprint is published on the app's page at Nocturna.
