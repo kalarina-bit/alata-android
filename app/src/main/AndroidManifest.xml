@@ -37,9 +37,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="alata.skysparkle.cc" android:pathPrefix="/g/" />
                 <data android:scheme="https" android:host="alata.skysparkle.cc" android:pathPrefix="/u/" />
-                <!-- прежний адрес сайта: старые ссылки тоже открываются в приложении -->
-                <data android:scheme="https" android:host="nocturna.skysparkle.cc" android:pathPrefix="/g/" />
-                <data android:scheme="https" android:host="nocturna.skysparkle.cc" android:pathPrefix="/u/" />
             </intent-filter>
         </activity>
 

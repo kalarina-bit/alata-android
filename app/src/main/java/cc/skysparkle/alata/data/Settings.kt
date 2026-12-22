@@ -70,7 +70,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
 
     val state: StateFlow<UserSettings> = ctx.prefs.data.map {
         UserSettings(
-            server = it[kServer]?.takeIf(String::isNotBlank)?.let(::normalizeServer) ?: Api.DEFAULT_SERVER,
+            server = it[kServer]?.takeIf(String::isNotBlank) ?: Api.DEFAULT_SERVER,
             apiKey = it[kKey] ?: "",
             mature = it[kMature] ?: false,
             token = it[kToken] ?: "",
@@ -154,8 +154,6 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         fun normalizeServer(v: String): String {
             val t = v.trim().trimEnd('/')
             if (t.isEmpty()) return Api.DEFAULT_SERVER
-            // сайт переехал: старый адрес сохранённых настроек меняем на новый
-            if (t.removePrefix("https://").removePrefix("http://") == "nocturna.skysparkle.cc") return Api.DEFAULT_SERVER
             return if (t.startsWith("http://") || t.startsWith("https://")) t else "https://$t"
         }
     }

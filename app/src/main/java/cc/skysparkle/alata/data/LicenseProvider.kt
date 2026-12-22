@@ -49,7 +49,7 @@ class LicenseProvider : ContentProvider() {
             if (android.os.Build.VERSION.SDK_INT >= 30) ctx.packageManager.getInstallSourceInfo(pkg).installingPackageName
             else @Suppress("DEPRECATION") ctx.packageManager.getInstallerPackageName(pkg)
         }.getOrNull()
-        if (installer != ctx.packageName && installer != "cc.skysparkle.nocturna") return "not_from_store"
+        if (installer != ctx.packageName) return "not_from_store"
         val now = System.currentTimeMillis() / 1000
         cached(pkg)?.let { if (it.exp > now + 86400 && verify(it, pkg)) return "ok" }
         // свежий билет с сервера (провайдер отвечает в фоновом потоке — сеть здесь можно)
