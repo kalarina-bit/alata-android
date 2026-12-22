@@ -6,19 +6,19 @@
 
 <p align="center">
   <b>Indie games from their creators — discover, install and follow on Android</b><br>
-  <sub>The official app for <a href="https://nocturna.skysparkle.cc">nocturna.skysparkle.cc</a>: APKs straight from developers, devlogs, ratings and comments. No ads, no trackers.</sub>
+  <sub>The official app for <a href="https://alata.skysparkle.cc">alata.skysparkle.cc</a>: APKs straight from developers, devlogs, ratings and comments. No ads, no trackers.</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/kalarina-bit/nocturna-android/releases/latest"><img src="assets/badges/release.svg" alt="Latest release"></a>
+  <a href="https://github.com/kalarina-bit/alata-android/releases/latest"><img src="assets/badges/release.svg" alt="Latest release"></a>
   <img src="assets/badges/android.svg" alt="Android 8.0+">
   <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://nocturna.skysparkle.cc/g/nocturna"><img src="assets/badge_alata.png" height="52" alt="Get it on Alata"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/nocturna-android"><img src="assets/badge_obtainium.png" height="52" alt="Get it on Obtainium"></a>
-  <a href="https://github.com/kalarina-bit/nocturna-android/releases/latest"><img src="assets/badge_github.png" height="52" alt="Get it on GitHub"></a>
+  <a href="https://alata.skysparkle.cc/g/alata"><img src="assets/badge_alata.png" height="52" alt="Get it on Alata"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/alata-android"><img src="assets/badge_obtainium.png" height="52" alt="Get it on Obtainium"></a>
+  <a href="https://github.com/kalarina-bit/alata-android/releases/latest"><img src="assets/badge_github.png" height="52" alt="Get it on GitHub"></a>
 </p>
 
 <p align="center">
@@ -51,7 +51,7 @@
 
 The app talks to the Alata web API (`/api/v1`). Sign-in and sign-up are native screens; the app gets a key for reading and social actions, which you can revoke in your account settings. Games are downloaded with Android's DownloadManager and installed by the system installer — Alata never installs anything silently.
 
-Links to `https://nocturna.skysparkle.cc/g/…` and `/u/…` open in the app.
+Links to `https://alata.skysparkle.cc/g/…` and `/u/…` open in the app.
 
 ## Verify the APK
 
@@ -108,7 +108,7 @@ Robolectric renders every screen without an emulator; screenshots land in `app/b
 
 ## Contributing
 
-Bug reports, feature ideas, translations and pull requests are welcome in the [issue tracker](https://github.com/kalarina-bit/nocturna-android/issues). Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Bug reports, feature ideas, translations and pull requests are welcome in the [issue tracker](https://github.com/kalarina-bit/alata-android/issues). Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## Sponsor
 

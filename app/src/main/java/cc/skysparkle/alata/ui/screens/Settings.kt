@@ -72,7 +72,7 @@ import cc.skysparkle.alata.ui.openUrl
 import cc.skysparkle.alata.ui.theme.Nx
 import kotlinx.coroutines.launch
 
-const val SOURCE_URL = "https://github.com/kalarina-bit/nocturna-android"
+const val SOURCE_URL = "https://github.com/kalarina-bit/alata-android"
 
 class SettingsActions(
     val back: () -> Unit, val setMature: (Boolean) -> Unit, val setServer: (String) -> Unit, val setKey: (String) -> Unit,
@@ -82,6 +82,7 @@ class SettingsActions(
     val clearSearches: () -> Unit = {},
     val setAutoCleanup: (Boolean) -> Unit = {}, val setCheckHours: (Int) -> Unit = {},
     val cleanup: () -> Unit = {}, val cacheBytes: () -> Long = { 0L },
+    val setInstallMode: (String) -> Unit = {}, val setCurrentUserOnly: (Boolean) -> Unit = {}, val trimCaches: () -> Unit = {},
 )
 
 /** Общие действия для меню аккаунта и настроек */
@@ -103,6 +104,28 @@ private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, registe
             setAutoCleanup = { v -> scope.launch { app.settings.setAutoCleanup(v) } },
             setCheckHours = { v -> scope.launch { app.settings.setCheckHours(v); cc.skysparkle.alata.data.Updates.schedule(app, app.settings.state.value) } },
             cacheBytes = { app.library.cacheBytes() },
+            setCurrentUserOnly = { v -> scope.launch { app.settings.setCurrentUserOnly(v) } },
+            setInstallMode = { v ->
+                scope.launch {
+                    val toast = { id: Int -> android.widget.Toast.makeText(app, app.getString(id), android.widget.Toast.LENGTH_LONG).show() }
+                    when (v) {
+                        cc.skysparkle.alata.data.Privileged.MODE_SHIZUKU -> when {
+                            !cc.skysparkle.alata.data.Privileged.shizukuRunning() -> toast(R.string.shizuku_not_running)
+                            !cc.skysparkle.alata.data.Privileged.shizukuGranted() -> { cc.skysparkle.alata.data.Privileged.requestShizuku(); app.settings.setInstallMode(v) }
+                            else -> app.settings.setInstallMode(v)
+                        }
+                        cc.skysparkle.alata.data.Privileged.MODE_ROOT ->
+                            if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { cc.skysparkle.alata.data.Privileged.rootAvailable() }) app.settings.setInstallMode(v) else toast(R.string.root_missing)
+                        else -> app.settings.setInstallMode(v)
+                    }
+                }
+            },
+            trimCaches = {
+                scope.launch {
+                    val ok = cc.skysparkle.alata.data.Privileged.trimAllCaches(app.settings.state.value.installMode)
+                    android.widget.Toast.makeText(app, app.getString(if (ok) R.string.caches_trimmed else R.string.root_missing), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
             cleanup = {
                 scope.launch {
                     val freed = app.library.cleanup()
@@ -291,6 +314,24 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
                 )
             }
             ToggleItem(stringResource(R.string.auto_cleanup), stringResource(R.string.auto_cleanup_desc), s.autoCleanup) { a.setAutoCleanup(it) }
+            if (s.installMode != "system") {
+                Item(stringResource(R.string.trim_caches), stringResource(R.string.trim_caches_desc)) { a.trimCaches() }
+                JunkItems(s.installMode)
+            }
+        }
+        Section("install", stringResource(R.string.install_section), stringResource(R.string.install_section_sub), open) {
+            // чем ставить: системный установщик, Shizuku или root (как в Orion)
+            listOf("system" to R.string.installer_system, "shizuku" to R.string.installer_shizuku, "root" to R.string.installer_root).forEach { (k, label) ->
+                Row(Modifier.fillMaxWidth().clickable { a.setInstallMode(k) }.padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(s.installMode == k, { a.setInstallMode(k) }, colors = RadioButtonDefaults.colors(selectedColor = Nx.Rose2))
+                    Column(Modifier.padding(start = 10.dp)) {
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(when (k) { "shizuku" -> R.string.installer_shizuku_desc; "root" -> R.string.installer_root_desc; else -> R.string.installer_system_desc }),
+                            style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
+                    }
+                }
+            }
+            if (s.installMode != "system") ToggleItem(stringResource(R.string.current_user_only), stringResource(R.string.current_user_only_desc), s.currentUserOnly) { a.setCurrentUserOnly(it) }
         }
         Section("content", stringResource(R.string.age_content), stringResource(R.string.age_content_sub), open) {
             ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }
@@ -378,3 +419,32 @@ private fun ToggleItem(title: String, sub: String, checked: Boolean, onChange: (
     }
 }
 
+
+
+/** Мусор в общей памяти — виден только через Shizuku/root: старые установщики и миниатюры */
+@Composable
+private fun JunkItems(mode: String) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val kinds = cc.skysparkle.alata.data.Privileged.Junk.entries
+    var sizes by remember(mode) { mutableStateOf<Map<cc.skysparkle.alata.data.Privileged.Junk, Pair<Int, Long>>>(emptyMap()) }
+    var confirm by remember { mutableStateOf<cc.skysparkle.alata.data.Privileged.Junk?>(null) }
+    LaunchedEffect(mode) { sizes = kinds.associateWith { cc.skysparkle.alata.data.Privileged.scan(mode, it) } }
+    kinds.forEach { k ->
+        val (n, b) = sizes[k] ?: (0 to 0L)
+        val title = stringResource(if (k == cc.skysparkle.alata.data.Privileged.Junk.INSTALLERS) R.string.junk_installers else R.string.junk_thumbs)
+        Item(title, if (sizes.isEmpty()) "…" else "${pluralStringResource(R.plurals.files_n, n, n)} · ${android.text.format.Formatter.formatShortFileSize(ctx, b)}") { if (n > 0) confirm = k }
+    }
+    confirm?.let { k ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(stringResource(R.string.junk_delete_title)) },
+            text = { Text(stringResource(if (k == cc.skysparkle.alata.data.Privileged.Junk.INSTALLERS) R.string.junk_installers_desc else R.string.junk_thumbs_desc)) },
+            confirmButton = { TextButton(onClick = {
+                confirm = null
+                scope.launch { cc.skysparkle.alata.data.Privileged.clean(mode, k); sizes = sizes + (k to cc.skysparkle.alata.data.Privileged.scan(mode, k)) }
+            }) { Text(stringResource(R.string.delete), color = Nx.Rose2) } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel), color = Nx.Muted) } },
+        )
+    }
+}

@@ -38,7 +38,7 @@ public final class AlataLicense {
     public static final String STORE = "cc.skysparkle.alata";
     /** прежний идентификатор магазина: игры, поставленные им, тоже считаются купленными в магазине */
     private static final String STORE_OLD = "cc.skysparkle.nocturna";
-    public static final String STORE_URL = "https://nocturna.skysparkle.cc/g/nocturna";
+    public static final String STORE_URL = "https://alata.skysparkle.cc/g/alata";
     private static final Uri TICKET = Uri.parse("content://cc.skysparkle.alata.license/ticket");
     /** SHA-256 сертификата, которым подписаны официальные сборки Alata */
     private static final Set<String> STORE_CERTS = new HashSet<>(Arrays.asList(

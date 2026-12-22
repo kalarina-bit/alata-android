@@ -450,4 +450,28 @@
     <string name="load_failed">Couldn’t load. Check the connection</string>
     <string name="website">Website</string>
     <plurals name="repo_apps_pl"><item quantity="one">%d app</item><item quantity="other">%d apps</item></plurals>
+    <string name="install_section">Installation</string>
+    <string name="install_section_sub">Installer, Shizuku and root</string>
+    <string name="installer_system">System installer</string>
+    <string name="installer_system_desc">Android asks to confirm each install</string>
+    <string name="installer_shizuku">Shizuku</string>
+    <string name="installer_shizuku_desc">Silent installs without root. Shizuku must be running</string>
+    <string name="installer_root">Root</string>
+    <string name="installer_root_desc">Silent installs through su</string>
+    <string name="shizuku_not_running">Shizuku isn’t running. Start it in the Shizuku app</string>
+    <string name="root_missing">Root access isn’t available</string>
+    <string name="current_user_only">Current user only</string>
+    <string name="current_user_only_desc">Silent installs go to your profile, not Work or secondary ones</string>
+    <string name="trim_caches">Clear all apps’ cache</string>
+    <string name="trim_caches_desc">Frees space taken by other apps’ caches</string>
+    <string name="caches_trimmed">Caches cleared</string>
+    <string name="junk_installers">Old installers in Downloads</string>
+    <string name="junk_thumbs">Gallery thumbnails</string>
+    <string name="junk_delete_title">Delete files?</string>
+    <string name="junk_installers_desc">APK, APKS and XAPK files in the Downloads folder will be deleted. Installed apps stay.</string>
+    <string name="junk_thumbs_desc">Thumbnail caches will be deleted; the gallery recreates them when needed.</string>
+    <plurals name="files_n"><item quantity="one">%d file</item><item quantity="other">%d files</item></plurals>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="check_updates_now">Check for updates</string>
 </resources>

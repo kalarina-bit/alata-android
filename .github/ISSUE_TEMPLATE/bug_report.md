@@ -21,7 +21,7 @@ title: "[Bug] "
 - App version:
 - Installed from: Alata / GitHub / Obtainium / F-Droid
 - Device and Android version:
-- Server: nocturna.skysparkle.cc / your own
+- Server: alata.skysparkle.cc / your own
 - Game (link), if the problem is on a game page:
 
 **Screenshots or logs** (optional)

@@ -457,4 +457,28 @@
     <string name="load_failed">Не удалось загрузить. Проверьте сеть</string>
     <string name="website">Сайт</string>
     <plurals name="repo_apps_pl"><item quantity="one">%d программа</item><item quantity="few">%d программы</item><item quantity="many">%d программ</item><item quantity="other">%d программы</item></plurals>
+    <string name="install_section">Установка</string>
+    <string name="install_section_sub">Установщик, Shizuku и root</string>
+    <string name="installer_system">Системный установщик</string>
+    <string name="installer_system_desc">Android спрашивает подтверждение на каждую установку</string>
+    <string name="installer_shizuku">Shizuku</string>
+    <string name="installer_shizuku_desc">Тихая установка без root. Shizuku должен быть запущен</string>
+    <string name="installer_root">Root</string>
+    <string name="installer_root_desc">Тихая установка через su</string>
+    <string name="shizuku_not_running">Shizuku не запущен. Запустите его в приложении Shizuku</string>
+    <string name="root_missing">Нет доступа root</string>
+    <string name="current_user_only">Только текущий профиль</string>
+    <string name="current_user_only_desc">Тихая установка — в ваш профиль, не в рабочий или второй</string>
+    <string name="trim_caches">Очистить кэш всех приложений</string>
+    <string name="trim_caches_desc">Освобождает место, занятое кэшем других приложений</string>
+    <string name="caches_trimmed">Кэш очищен</string>
+    <string name="junk_installers">Старые установщики в «Загрузках»</string>
+    <string name="junk_thumbs">Миниатюры галереи</string>
+    <string name="junk_delete_title">Удалить файлы?</string>
+    <string name="junk_installers_desc">Файлы APK, APKS и XAPK из папки «Загрузки» будут удалены. Установленные приложения останутся.</string>
+    <string name="junk_thumbs_desc">Кэш миниатюр будет удалён, галерея создаст его заново при необходимости.</string>
+    <plurals name="files_n"><item quantity="one">%d файл</item><item quantity="few">%d файла</item><item quantity="many">%d файлов</item><item quantity="other">%d файла</item></plurals>
+    <string name="tile_on">Вкл.</string>
+    <string name="tile_off">Выкл.</string>
+    <string name="check_updates_now">Проверить обновления</string>
 </resources>

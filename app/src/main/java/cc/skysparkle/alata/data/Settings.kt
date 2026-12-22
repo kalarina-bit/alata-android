@@ -35,6 +35,10 @@ data class UserSettings(
     val updateNotify: Boolean = true,
     /** удалять скачанные APK после установки (уборка при запуске) */
     val autoCleanup: Boolean = true,
+    /** чем ставить APK: system — системный установщик, shizuku или root — тихо */
+    val installMode: String = "system",
+    /** тихая установка только для текущего профиля (не рабочего/второго) */
+    val currentUserOnly: Boolean = true,
     /** как часто проверять обновления в фоне, часов */
     val checkHours: Int = 6,
     /** недавние поисковые запросы, новые сверху */
@@ -58,13 +62,15 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     private val kNotify = booleanPreferencesKey("update_notify")
     private val kSearches = stringPreferencesKey("searches")
     private val kCleanup = booleanPreferencesKey("auto_cleanup")
+    private val kInstall = stringPreferencesKey("install_mode")
+    private val kCurUser = booleanPreferencesKey("current_user_only")
     private val kCheckH = androidx.datastore.preferences.core.intPreferencesKey("check_hours")
     private val kPending = stringPreferencesKey("auto_install_ids")
     private val kAskedNotif = booleanPreferencesKey("asked_notifications")
 
     val state: StateFlow<UserSettings> = ctx.prefs.data.map {
         UserSettings(
-            server = it[kServer]?.takeIf(String::isNotBlank) ?: Api.DEFAULT_SERVER,
+            server = it[kServer]?.takeIf(String::isNotBlank)?.let(::normalizeServer) ?: Api.DEFAULT_SERVER,
             apiKey = it[kKey] ?: "",
             mature = it[kMature] ?: false,
             token = it[kToken] ?: "",
@@ -77,6 +83,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
             downloadNetwork = it[kDlNet]?.takeIf { v -> v in setOf("any", "wifi") } ?: "any",
             updateNotify = it[kNotify] ?: true,
             autoCleanup = it[kCleanup] ?: true,
+            installMode = it[kInstall]?.takeIf { v -> v in setOf("system", "shizuku", "root") } ?: "system",
+            currentUserOnly = it[kCurUser] ?: true,
             checkHours = it[kCheckH]?.takeIf { h -> h in setOf(3, 6, 12, 24) } ?: 6,
             searches = it[kSearches]?.split('\n')?.filter(String::isNotBlank) ?: emptyList(),
         )
@@ -96,6 +104,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     suspend fun setDownloadNetwork(v: String) = ctx.prefs.edit { it[kDlNet] = v }
     suspend fun setUpdateNotify(v: Boolean) = ctx.prefs.edit { it[kNotify] = v }
     suspend fun setAutoCleanup(v: Boolean) = ctx.prefs.edit { it[kCleanup] = v }
+    suspend fun setInstallMode(v: String) = ctx.prefs.edit { it[kInstall] = v }
+    suspend fun setCurrentUserOnly(v: Boolean) = ctx.prefs.edit { it[kCurUser] = v }
     suspend fun setCheckHours(v: Int) = ctx.prefs.edit { it[kCheckH] = v }
 
     /** История поиска: последние 10 запросов, без повторов */
@@ -144,6 +154,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         fun normalizeServer(v: String): String {
             val t = v.trim().trimEnd('/')
             if (t.isEmpty()) return Api.DEFAULT_SERVER
+            // сайт переехал: старый адрес сохранённых настроек меняем на новый
+            if (t.removePrefix("https://").removePrefix("http://") == "nocturna.skysparkle.cc") return Api.DEFAULT_SERVER
             return if (t.startsWith("http://") || t.startsWith("https://")) t else "https://$t"
         }
     }

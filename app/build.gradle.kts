@@ -16,10 +16,10 @@ android {
         applicationId = "cc.skysparkle.alata"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.9.0"
+        versionCode = 16
+        versionName = "1.10.0"
         // Адрес сервера по умолчанию; в настройках можно указать свой (свой экземпляр Nocturna)
-        buildConfigField("String", "DEFAULT_SERVER", "\"https://nocturna.skysparkle.cc\"")
+        buildConfigField("String", "DEFAULT_SERVER", "\"https://alata.skysparkle.cc\"")
     }
 
     // Подпись релиза: keystore.properties (storeFile, storePassword, keyAlias, keyPassword) рядом с проектом.
@@ -80,6 +80,9 @@ kotlin {
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.core.ktx)
+    // тихая установка без root: Shizuku (свободная библиотека, Apache-2.0)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

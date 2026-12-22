@@ -19,7 +19,7 @@ android {
     publishing { singleVariant("release") { withSourcesJar() } }
 }
 
-// JitPack: implementation("com.github.kalarina-bit.nocturna-android:sdk:<тег>")
+// JitPack: implementation("com.github.kalarina-bit.alata-android:sdk:<тег>")
 afterEvaluate {
     publishing {
         publications {

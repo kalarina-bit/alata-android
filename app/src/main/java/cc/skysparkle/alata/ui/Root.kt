@@ -113,13 +113,13 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
     // (настройки, открытые с «Обзора», — это «Обзор»; игра из девлога — «Девлоги»)
     val stack by nav.currentBackStack.collectAsState()
     val tabRoute = stack.asReversed().firstNotNullOfOrNull { e -> TABS.firstOrNull { e.destination.route?.startsWith(it.route) == true }?.route } ?: "discover"
-    // https://nocturna.skysparkle.cc/g/slug и /u/name открываются сразу на нужном экране
+    // https://alata.skysparkle.cc/g/slug и /u/name открываются сразу на нужном экране
     LaunchedEffect(deepLink) {
         val seg = deepLink?.pathSegments.orEmpty()
         if (seg.size < 2) return@LaunchedEffect
         // ждём, пока NavHost построит граф, иначе navigate() падает
         nav.currentBackStackEntryFlow.first()
-        if (seg.size >= 2 && seg[0] == "g") nav.navigate("game/${enc(seg[1])}")
+        if (seg.size >= 2 && seg[0] == "g") nav.navigate("game/${enc(if (seg[1] == "nocturna") "alata" else seg[1])}")
         if (seg.size >= 2 && seg[0] == "u") nav.navigate("dev/${enc(seg[1])}")
         if (seg.size >= 2 && seg[0] == "review") seg[1].toIntOrNull()?.let { nav.navigate("review/$it") }
     }

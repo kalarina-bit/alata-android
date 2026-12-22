@@ -4,7 +4,7 @@ Thanks for wanting to help! This guide explains where to contribute, what fits t
 
 ## Where to contribute
 
-Issues and pull requests go to the repository on [GitHub](https://github.com/kalarina-bit/nocturna-android).
+Issues and pull requests go to the repository on [GitHub](https://github.com/kalarina-bit/alata-android).
 
 ## Ways to help
 

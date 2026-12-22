@@ -1,0 +1,4 @@
+• New site address: alata.skysparkle.cc
+• Silent installs via Shizuku or root
+• Clean old installers, thumbnails and all apps’ cache (Shizuku/root)
+• Quick Settings tiles: auto-update and check for updates

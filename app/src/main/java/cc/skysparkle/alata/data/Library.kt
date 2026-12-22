@@ -198,7 +198,15 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
      * Установка через PackageInstaller (и APK, и APKS/XAPK): так Alata становится «установщиком» приложения
      * и потом может обновлять его без лишних вопросов (Android 12+). silent — для автообновления.
      */
-    suspend fun installBundle(item: LibraryItem, silent: Boolean = false) = SplitInstall.install(ctx, fileOf(item), silent, item.title)
+    suspend fun installBundle(item: LibraryItem, silent: Boolean = false): Int {
+        // Shizuku или root: ставим тихо, без окон; не получилось — обычной установкой
+        val s = settings.state.value
+        if (s.installMode != Privileged.MODE_SYSTEM && Privileged.ready(s.installMode)) {
+            val ok = runCatching { Privileged.install(ctx, s.installMode, fileOf(item), s.currentUserOnly) }.isSuccess
+            if (ok) return -1
+        }
+        return SplitInstall.install(ctx, fileOf(item), silent, item.title)
+    }
 
     /** Пакет внутри скачанного APK и установлен ли он */
     fun apkPackage(item: LibraryItem): String? =

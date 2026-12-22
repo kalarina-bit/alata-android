@@ -35,11 +35,32 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="alata.skysparkle.cc" android:pathPrefix="/g/" />
+                <data android:scheme="https" android:host="alata.skysparkle.cc" android:pathPrefix="/u/" />
+                <!-- прежний адрес сайта: старые ссылки тоже открываются в приложении -->
                 <data android:scheme="https" android:host="nocturna.skysparkle.cc" android:pathPrefix="/g/" />
                 <data android:scheme="https" android:host="nocturna.skysparkle.cc" android:pathPrefix="/u/" />
             </intent-filter>
         </activity>
 
+        <!-- плитки в шторке: автообновление и проверка обновлений -->
+        <service android:name=".data.AutoUpdateTile" android:exported="true" android:icon="@drawable/ic_moon" android:label="@string/auto_update_apps"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".data.CheckUpdatesTile" android:exported="true" android:icon="@drawable/ic_moon" android:label="@string/check_updates_now"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <!-- Shizuku: тихая установка без root -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <!-- билеты для игр с библиотекой Alata (sdk/): отвечает только самой игре -->
         <provider
             android:name=".data.LicenseProvider"
