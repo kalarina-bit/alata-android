@@ -270,7 +270,7 @@ fun RepoAppScreen(repo: String, pkg: String, back: () -> Unit, openApp: (String,
             // кнопки: Установить / Обновить / Открыть + Удалить
             Row(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val installed = have != null
-                val outdated = installed && ra.versionCode > (have ?: 0)
+                val outdated = have != null && ra.versionCode > have
                 when {
                     p != null && p.running -> Column(Modifier.weight(1f)) {
                         LinearProgressIndicator(progress = { p.fraction ?: 0f }, color = Nx.Rose2, trackColor = Nx.Line2, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape))
@@ -283,7 +283,7 @@ fun RepoAppScreen(repo: String, pkg: String, back: () -> Unit, openApp: (String,
                         val label = when { outdated -> R.string.update; installed -> R.string.open; else -> R.string.install }
                         Button(onClick = {
                             if (installed && !outdated) ctx.packageManager.getLaunchIntentForPackage(ra.packageName)?.let { ctx.startActivity(it) }
-                            else if (downloaded && item?.version == ra.versionName) { if (app.library.canInstall()) install() else permission.launch(app.library.installPermissionIntent()) }
+                            else if (downloaded && item.version == ra.versionName) { if (app.library.canInstall()) install() else permission.launch(app.library.installPermissionIntent()) }
                             else { autoInstall = true; scope.launch { app.library.downloadRepo(ra) } }
                         }, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(label)) }
                     }

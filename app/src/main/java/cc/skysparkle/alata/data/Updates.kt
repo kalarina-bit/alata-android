@@ -51,7 +51,10 @@ object Updates {
             val net = if (s.autoUpdate == "wifi") JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
             val period = s.checkHours.coerceIn(1, 24) * 3600_000L
             val existing = js.getPendingJob(JOB_ID)
-            if (existing != null && existing.networkType == net && existing.intervalMillis == period) return@runCatching
+            // уже стоит задача с теми же настройками — не пересоздаём (настройки помним сами, без устаревшего networkType)
+            val prefs = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
+            val cfg = "$net:$period"
+            if (existing != null && prefs.getString("job_cfg", null) == cfg) return@runCatching
             js.schedule(
                 JobInfo.Builder(JOB_ID, ComponentName(ctx, UpdateJob::class.java))
                     .setRequiredNetworkType(net)
@@ -59,6 +62,7 @@ object Updates {
                     .setPersisted(true)
                     .build(),
             )
+            prefs.edit().putString("job_cfg", cfg).apply()
         }
     }
 
