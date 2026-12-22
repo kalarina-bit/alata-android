@@ -426,4 +426,28 @@
         <item quantity="other">%d updates ready</item>
     </plurals>
     <string name="uninstall">Uninstall</string>
+    <string name="wifi_only">Wi-Fi only</string>
+    <string name="wifi_only_desc">Skip downloads on mobile data</string>
+    <string name="auto_update_apps">Auto-update apps</string>
+    <string name="auto_update_desc">Install new versions of apps from Alata by itself</string>
+    <string name="auto_wifi">Auto-update on Wi-Fi only</string>
+    <string name="auto_wifi_desc">Background updates wait for Wi-Fi</string>
+    <string name="check_every">Check for updates</string>
+    <string name="storage">Storage</string>
+    <string name="storage_sub">Downloaded files and cleanup</string>
+    <string name="downloads_size">taken by downloaded APKs</string>
+    <string name="clean_now">Clean up</string>
+    <string name="cleaned">Freed %1$s</string>
+    <string name="auto_cleanup">Delete APKs after install</string>
+    <string name="auto_cleanup_desc">Installed apps’ files are removed on the next start</string>
+    <plurals name="every_hours">
+        <item quantity="one">Every %d hour</item>
+        <item quantity="other">Every %d hours</item>
+    </plurals>
+    <string name="repos">Repositories</string>
+    <string name="repos_sub">F-Droid, IzzyOnDroid, Guardian Project, Kali NetHunter</string>
+    <string name="repo_search">Search apps in repositories</string>
+    <string name="load_failed">Couldn’t load. Check the connection</string>
+    <string name="website">Website</string>
+    <plurals name="repo_apps_pl"><item quantity="one">%d app</item><item quantity="other">%d apps</item></plurals>
 </resources>

@@ -421,3 +421,34 @@ data class AppRelease(val version: String = "", @SerialName("version_code") val 
 /** Моя оценка (экран «Отзывы») */
 @Serializable
 data class MyRating(val game: Game, val stars: Int = 0, @SerialName("rated_at") val ratedAt: String? = null, val comment: String? = null)
+
+
+/* ---------- репозитории F-Droid / IzzyOnDroid / Guardian Project / Kali NetHunter ---------- */
+@Serializable
+data class RepoInfo(val key: String, val name: String, val url: String = "", val apps: Int = 0, @SerialName("synced_at") val syncedAt: String? = null)
+
+@Serializable
+data class RepoApp(
+    val repo: String,
+    @SerialName("repo_name") val repoName: String = "",
+    @SerialName("package") val packageName: String,
+    val name: String,
+    val summary: String = "",
+    @SerialName("icon_url") val iconUrl: String = "",
+    @SerialName("version_name") val versionName: String = "",
+    @SerialName("version_code") val versionCode: Long = 0,
+    val size: Long = 0,
+    @SerialName("min_sdk") val minSdk: Int = 0,
+    @SerialName("apk_url") val apkUrl: String = "",
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("anti_features") val antiFeatures: List<String> = emptyList(),
+    val description: String = "",
+    val screenshots: List<String> = emptyList(),
+    val license: String = "",
+    @SerialName("source_url") val sourceUrl: String = "",
+    @SerialName("web_url") val webUrl: String = "",
+    @SerialName("apk_sha256") val apkSha256: String = "",
+) {
+    /** ключ в библиотеке: «repo:пакет» — чтобы не путать с играми каталога */
+    val slug get() = "repo:$repo:$packageName"
+}

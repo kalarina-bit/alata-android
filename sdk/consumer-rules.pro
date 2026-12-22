@@ -1,0 +1,1 @@
+-keep class cc.skysparkle.alata.sdk.** { *; }

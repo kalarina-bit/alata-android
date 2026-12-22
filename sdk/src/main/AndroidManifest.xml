@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11+: без этого игра не «видит» приложение Alata -->
+    <queries>
+        <package android:name="cc.skysparkle.alata" />
+        <provider android:authorities="cc.skysparkle.alata.license" />
+    </queries>
+    <application>
+        <!-- метка для проверки при публикации: в игре подключена библиотека Alata -->
+        <meta-data android:name="cc.skysparkle.alata.license" android:value="1.0" />
+        <!-- запуск проверки без единой строки кода (как у Firebase). Отключить: meta-data cc.skysparkle.alata.auto = false -->
+        <provider
+            android:name="cc.skysparkle.alata.sdk.AlataLicenseInit"
+            android:authorities="${applicationId}.alata-license-init"
+            android:exported="false"
+            android:initOrder="1000" />
+    </application>
+</manifest>

@@ -71,7 +71,7 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
 
     private suspend fun save(list: List<LibraryItem>) = ctx.prefs.edit { it[key] = json.encodeToString(ListSerializer(LibraryItem.serializer()), list) }
 
-    fun fileOf(item: LibraryItem): File = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), localName(item.slug, item.fileId, item.filename))
+    fun fileOf(item: LibraryItem): File = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), localName(item.slug.replace(':', '_'), item.fileId, item.filename))
 
     private fun localName(slug: String, fileId: Int, filename: String) =
         "$slug-$fileId-" + filename.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80)
@@ -99,6 +99,26 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size,
             packageName = file.apk?.packageName, iconUrl = game.iconUrl, kind = game.kind)
         save(items.value.filterNot { it.slug == game.slug && it.fileId == file.id } + item)
+        return item
+    }
+
+    /** Скачать APK из репозитория F-Droid-формата (ссылка ведёт прямо на сервер репозитория) */
+    suspend fun downloadRepo(a: RepoApp): LibraryItem {
+        val s = settings.state.value
+        val fileId = (a.versionCode % Int.MAX_VALUE).toInt()
+        val name = "${a.packageName}_${a.versionCode}.apk"
+        val req = DownloadManager.Request(Uri.parse(a.apkUrl))
+            .setTitle(a.name).setDescription(a.repoName)
+            .addRequestHeader("User-Agent", "AlataAndroid/${BuildConfig.VERSION_NAME}")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, localName(a.slug.replace(':', '_'), fileId, name))
+            .setAllowedOverMetered(s.downloadNetwork != "wifi")
+            .setMimeType(APK_MIME)
+        val old = items.value.filter { it.slug == a.slug }
+        old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
+        val id = dm.enqueue(req)
+        val item = LibraryItem(a.slug, a.name, a.iconUrl, a.versionName, fileId, a.repoName, name, "android", id, a.size, packageName = a.packageName, iconUrl = a.iconUrl, kind = "app")
+        save(items.value.filterNot { it.slug == a.slug } + item)
         return item
     }
 
@@ -133,6 +153,33 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
     suspend fun remove(item: LibraryItem) {
         fileOf(item).delete()
         save(items.value.filterNot { it.slug == item.slug && it.fileId == item.fileId })
+    }
+
+    /* ---------- уборка скачанных файлов ---------- */
+
+    private fun downloadsDir() = ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+
+    /** Сколько места занимают скачанные APK */
+    fun cacheBytes(): Long = downloadsDir()?.listFiles()?.sumOf { it.length() } ?: 0L
+
+    /**
+     * Удалить APK уже установленных приложений и «осиротевшие» файлы. Пакет запоминаем заранее —
+     * без файла его иначе не узнать, а по нему работают «Открыть», «Удалить» и обновления.
+     */
+    suspend fun cleanup(): Long {
+        var freed = 0L
+        val keep = mutableSetOf<String>()
+        val updated = items.value.map { item ->
+            val f = fileOf(item)
+            if (isInstalled(item) && f.exists()) {
+                val pkg = apkPackage(item)
+                freed += f.length(); f.delete()
+                item.copy(packageName = item.packageName ?: pkg)
+            } else { keep += f.name; item }
+        }
+        save(updated)
+        downloadsDir()?.listFiles()?.forEach { f -> if (f.name !in keep) { freed += f.length(); f.delete() } }
+        return freed
     }
 
     /* ---------- установка APK ---------- */

@@ -41,6 +41,8 @@ jobs:
           mkdir out
           cp app/build/outputs/apk/release/app-release-unsigned.apk "out/$NAME-v$ver-unsigned.apk"
           cp app/build/outputs/mapping/release/mapping.txt "out/$NAME-v$ver-mapping.txt"
+          # библиотека привязки для разработчиков игр (Unity, Godot, Ren'Py берут .aar)
+          cp sdk/build/outputs/aar/sdk-release.aar out/alata-sdk.aar
           git log -1 --format="Commit %h, %ci: %s" > out/BUILD-INFO.txt
           echo "VER=$ver" >> "$GITHUB_ENV"
 

@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Alata"
 include(":app")
+include(":sdk")

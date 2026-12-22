@@ -431,4 +431,30 @@
         <item quantity="other">%d обновления готовы</item>
     </plurals>
     <string name="uninstall">Удалить</string>
+    <string name="wifi_only">Только Wi-Fi</string>
+    <string name="wifi_only_desc">Не скачивать через мобильную сеть</string>
+    <string name="auto_update_apps">Автообновление</string>
+    <string name="auto_update_desc">Ставить новые версии приложений из Alata самому</string>
+    <string name="auto_wifi">Автообновление только по Wi-Fi</string>
+    <string name="auto_wifi_desc">Фоновые обновления ждут Wi-Fi</string>
+    <string name="check_every">Проверять обновления</string>
+    <string name="storage">Память</string>
+    <string name="storage_sub">Скачанные файлы и уборка</string>
+    <string name="downloads_size">занимают скачанные APK</string>
+    <string name="clean_now">Очистить</string>
+    <string name="cleaned">Освобождено %1$s</string>
+    <string name="auto_cleanup">Удалять APK после установки</string>
+    <string name="auto_cleanup_desc">Файлы установленных приложений удаляются при следующем запуске</string>
+    <plurals name="every_hours">
+        <item quantity="one">Каждый %d час</item>
+        <item quantity="few">Каждые %d часа</item>
+        <item quantity="many">Каждые %d часов</item>
+        <item quantity="other">Каждые %d часа</item>
+    </plurals>
+    <string name="repos">Репозитории</string>
+    <string name="repos_sub">F-Droid, IzzyOnDroid, Guardian Project, Kali NetHunter</string>
+    <string name="repo_search">Поиск программ в репозиториях</string>
+    <string name="load_failed">Не удалось загрузить. Проверьте сеть</string>
+    <string name="website">Сайт</string>
+    <plurals name="repo_apps_pl"><item quantity="one">%d программа</item><item quantity="few">%d программы</item><item quantity="many">%d программ</item><item quantity="other">%d программы</item></plurals>
 </resources>

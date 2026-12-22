@@ -1,0 +1,4 @@
+• Repositories: F-Droid, IzzyOnDroid, Guardian Project, Kali NetHunter — search, install, update
+• Settings: Wi-Fi only, auto-update, check interval, storage cleanup
+• No server address or API key fields
+• Support for the Alata library in games

@@ -78,6 +78,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import cc.skysparkle.alata.R
 import cc.skysparkle.alata.ui.screens.BrowseInit
+import cc.skysparkle.alata.ui.screens.ReposScreen
+import cc.skysparkle.alata.ui.screens.RepoAppScreen
 import cc.skysparkle.alata.ui.screens.BrowseScreen
 import cc.skysparkle.alata.ui.screens.DeveloperScreen
 import cc.skysparkle.alata.ui.screens.DevlogScreen
@@ -134,7 +136,12 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
         onLogin = { askLogin = false; nav.navigate("auth?register=0") },
         onRegister = { askLogin = false; nav.navigate("auth?register=1") },
     )
-    val game: (String) -> Unit = { nav.navigate("game/${enc(it)}") }
+    // программы из репозиториев лежат в библиотеке как «repo:репозиторий:пакет»
+    val game: (String) -> Unit = { s ->
+        if (s.startsWith("repo:")) s.removePrefix("repo:").split(":", limit = 2).takeIf { it.size == 2 }?.let { (r, p) -> nav.navigate("repo/${enc(r)}/${enc(p)}") }
+        else nav.navigate("game/${enc(s)}")
+    }
+    val repos: (String) -> Unit = { r -> nav.navigate("repos?repo=${enc(r)}") }
     val dev: (String) -> Unit = { nav.navigate("dev/${enc(it)}") }
     val devlog: (Int) -> Unit = { nav.navigate("devlog/$it") }
 
@@ -204,6 +211,7 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                         openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
                         openTop = { nav.navigate("top?kind=app") },
                         openReview = { nav.navigate("review") },
+                        openRepos = repos,
                     ), kind = "app")
                 }
             }
@@ -255,6 +263,12 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                 }
             }
             composable("devlogs") { Readable { Box(Modifier.statusBarsPadding()) { DevlogsScreen(devlog) } } }
+            composable("repos?repo={repo}", arguments = listOf(navArgument("repo") { type = NavType.StringType; defaultValue = "" })) { e ->
+                Readable(900) { ReposScreen(e.arguments?.getString("repo").orEmpty(), back = { nav.popBackStack() }, openApp = { r, p -> nav.navigate("repo/${enc(r)}/${enc(p)}") }) }
+            }
+            composable("repo/{repo}/{pkg}", arguments = listOf(navArgument("repo") { type = NavType.StringType }, navArgument("pkg") { type = NavType.StringType })) { e ->
+                Readable(900) { RepoAppScreen(e.arguments?.getString("repo").orEmpty(), e.arguments?.getString("pkg").orEmpty(), back = { nav.popBackStack() }) }
+            }
             composable("library") { Readable(900) { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } } }
             composable("settings") {
                 Readable {

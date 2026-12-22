@@ -40,6 +40,11 @@
             </intent-filter>
         </activity>
 
+        <!-- билеты для игр с библиотекой Alata (sdk/): отвечает только самой игре -->
+        <provider
+            android:name=".data.LicenseProvider"
+            android:authorities="cc.skysparkle.alata.license"
+            android:exported="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

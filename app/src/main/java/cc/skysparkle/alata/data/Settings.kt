@@ -33,6 +33,10 @@ data class UserSettings(
     val downloadNetwork: String = "any",
     /** уведомлять о доступных обновлениях */
     val updateNotify: Boolean = true,
+    /** удалять скачанные APK после установки (уборка при запуске) */
+    val autoCleanup: Boolean = true,
+    /** как часто проверять обновления в фоне, часов */
+    val checkHours: Int = 6,
     /** недавние поисковые запросы, новые сверху */
     val searches: List<String> = emptyList(),
 ) {
@@ -53,6 +57,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     private val kDlNet = stringPreferencesKey("download_network")
     private val kNotify = booleanPreferencesKey("update_notify")
     private val kSearches = stringPreferencesKey("searches")
+    private val kCleanup = booleanPreferencesKey("auto_cleanup")
+    private val kCheckH = androidx.datastore.preferences.core.intPreferencesKey("check_hours")
     private val kPending = stringPreferencesKey("auto_install_ids")
     private val kAskedNotif = booleanPreferencesKey("asked_notifications")
 
@@ -70,6 +76,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
             autoUpdate = it[kAuto]?.takeIf { v -> v in setOf("any", "wifi", "off") } ?: "wifi",
             downloadNetwork = it[kDlNet]?.takeIf { v -> v in setOf("any", "wifi") } ?: "any",
             updateNotify = it[kNotify] ?: true,
+            autoCleanup = it[kCleanup] ?: true,
+            checkHours = it[kCheckH]?.takeIf { h -> h in setOf(3, 6, 12, 24) } ?: 6,
             searches = it[kSearches]?.split('\n')?.filter(String::isNotBlank) ?: emptyList(),
         )
     }.stateIn(scope, SharingStarted.Eagerly, UserSettings())
@@ -87,6 +95,8 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     suspend fun setAutoUpdate(v: String) = ctx.prefs.edit { it[kAuto] = v }
     suspend fun setDownloadNetwork(v: String) = ctx.prefs.edit { it[kDlNet] = v }
     suspend fun setUpdateNotify(v: Boolean) = ctx.prefs.edit { it[kNotify] = v }
+    suspend fun setAutoCleanup(v: Boolean) = ctx.prefs.edit { it[kCleanup] = v }
+    suspend fun setCheckHours(v: Int) = ctx.prefs.edit { it[kCheckH] = v }
 
     /** История поиска: последние 10 запросов, без повторов */
     suspend fun addSearch(q: String) {

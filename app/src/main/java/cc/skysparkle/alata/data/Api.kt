@@ -173,6 +173,17 @@ class Api(
     suspend fun revoke() = withContext(Dispatchers.IO) { runCatching { send(url("/auth/revoke"), "POST") }; clearCache() }
 
     /** Свежая версия приложения на сайте; null — если файла нет */
+    suspend fun repos(): List<RepoInfo> = get(url("/repos"), ListSerializer(RepoInfo.serializer()), 10 * 60_000).data
+    suspend fun repoApps(q: String = "", repo: String = "", offset: Int = 0, sort: String = ""): List<RepoApp> =
+        get(url("/repos/apps", "q" to q, "repo" to repo, "offset" to offset.takeIf { it > 0 }, "sort" to sort, "lang" to lang()), ListSerializer(RepoApp.serializer()), 5 * 60_000).data
+    suspend fun repoApp(repo: String, pkg: String): RepoApp = get(url("/repos/apps/$repo/$pkg", "lang" to lang()), RepoApp.serializer(), 5 * 60_000).data
+    suspend fun repoUpdates(pkgs: List<String>): List<RepoApp> =
+        if (pkgs.isEmpty()) emptyList() else get(url("/repos/updates", "packages" to pkgs.joinToString(",")), ListSerializer(RepoApp.serializer()), 0).data
+
+    /** Билет привязки игры к магазину (ответ сервера как есть) и ключ, которым он подписан */
+    fun licenseTicketRaw(pkg: String): String = send(url("/license/$pkg"))
+    fun licenseKeyRaw(): String = send(url("/license/key"))
+
     suspend fun appRelease(): AppRelease? = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder().url("$server/assets/downloads/android.json").header("User-Agent", "AlataAndroid/${BuildConfig.VERSION_NAME}").build()

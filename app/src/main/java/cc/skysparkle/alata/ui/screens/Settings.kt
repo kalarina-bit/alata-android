@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -79,6 +80,8 @@ class SettingsActions(
     val setPersonalized: (Boolean) -> Unit = {}, val clearHistory: () -> Unit = {},
     val setAutoUpdate: (String) -> Unit = {}, val setDownloadNetwork: (String) -> Unit = {}, val setUpdateNotify: (Boolean) -> Unit = {},
     val clearSearches: () -> Unit = {},
+    val setAutoCleanup: (Boolean) -> Unit = {}, val setCheckHours: (Int) -> Unit = {},
+    val cleanup: () -> Unit = {}, val cacheBytes: () -> Long = { 0L },
 )
 
 /** Общие действия для меню аккаунта и настроек */
@@ -97,6 +100,15 @@ private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, registe
             setAutoUpdate = { v -> scope.launch { app.settings.setAutoUpdate(v) } },
             setDownloadNetwork = { v -> scope.launch { app.settings.setDownloadNetwork(v) } },
             setUpdateNotify = { v -> scope.launch { app.settings.setUpdateNotify(v) } },
+            setAutoCleanup = { v -> scope.launch { app.settings.setAutoCleanup(v) } },
+            setCheckHours = { v -> scope.launch { app.settings.setCheckHours(v); cc.skysparkle.alata.data.Updates.schedule(app, app.settings.state.value) } },
+            cacheBytes = { app.library.cacheBytes() },
+            cleanup = {
+                scope.launch {
+                    val freed = app.library.cleanup()
+                    android.widget.Toast.makeText(app, app.getString(R.string.cleaned, android.text.format.Formatter.formatShortFileSize(app, freed)), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
             clearSearches = {
                 scope.launch {
                     app.settings.clearSearches()
@@ -226,8 +238,6 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
     var choose by remember { mutableStateOf<String?>(null) }
-    var server by remember(s.server) { mutableStateOf(s.server) }
-    var key by remember(s.apiKey) { mutableStateOf(s.apiKey) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
         Row(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = a.back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
@@ -256,18 +266,31 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
             ToggleItem(stringResource(R.string.interests), stringResource(R.string.recs_desc), s.personalized) { a.setPersonalized(it) }
             if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
             if (s.searches.isNotEmpty()) Item(stringResource(R.string.clear_search_history), "") { a.clearSearches() }
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server_desc)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), colors = fieldColors(), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.api_key)) }, singleLine = true, colors = fieldColors(),
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
-                val dirty = SettingsRepo.normalizeServer(server) != s.server || key.trim() != s.apiKey
-                TextButton(onClick = { a.setServer(server); a.setKey(key) }, enabled = dirty) { Text(stringResource(R.string.save), color = if (dirty) Nx.Text else Nx.Dim) }
-            }
         }
         Section("network", stringResource(R.string.network_prefs), stringResource(R.string.network_sub), open) {
-            Item(stringResource(R.string.download_pref), stringResource(if (s.downloadNetwork == "wifi") R.string.net_wifi else R.string.net_any)) { choose = "download" }
-            Item(stringResource(R.string.auto_update), stringResource(when (s.autoUpdate) { "any" -> R.string.net_any; "off" -> R.string.auto_off; else -> R.string.net_wifi })) { choose = "auto" }
+            ToggleItem(stringResource(R.string.wifi_only), stringResource(R.string.wifi_only_desc), s.downloadNetwork == "wifi") { a.setDownloadNetwork(if (it) "wifi" else "any") }
+            ToggleItem(stringResource(R.string.auto_update_apps), stringResource(R.string.auto_update_desc), s.autoUpdate != "off") { a.setAutoUpdate(if (it) "wifi" else "off") }
+            if (s.autoUpdate != "off") ToggleItem(stringResource(R.string.auto_wifi), stringResource(R.string.auto_wifi_desc), s.autoUpdate == "wifi") { a.setAutoUpdate(if (it) "wifi" else "any") }
+            Item(stringResource(R.string.check_every), pluralStringResource(R.plurals.every_hours, s.checkHours, s.checkHours)) {
+                val next = listOf(3, 6, 12, 24); a.setCheckHours(next[(next.indexOf(s.checkHours) + 1) % next.size])
+            }
+        }
+        Section("storage", stringResource(R.string.storage), stringResource(R.string.storage_sub), open) {
+            var bytes by remember { mutableStateOf(a.cacheBytes()) }
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg2).padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(android.text.format.Formatter.formatShortFileSize(ctx, bytes), style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(R.string.downloads_size), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
+                }
+                Text(
+                    stringResource(R.string.clean_now), style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (bytes > 0) Nx.Rose2 else Nx.Line2).clickable(enabled = bytes > 0) { a.cleanup(); bytes = 0 }.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+            ToggleItem(stringResource(R.string.auto_cleanup), stringResource(R.string.auto_cleanup_desc), s.autoCleanup) { a.setAutoCleanup(it) }
         }
         Section("content", stringResource(R.string.age_content), stringResource(R.string.age_content_sub), open) {
             ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }

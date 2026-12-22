@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
         val app = application as AlataApp
         // проверка обновлений при запуске (не чаще раза в 2 часа)
         cc.skysparkle.alata.data.Updates.checkOnLaunch(app)
+        // уборка: APK уже установленных приложений больше не нужны
+        if (app.settings.state.value.autoCleanup) app.scope.launch { runCatching { app.library.cleanup() } }
         // уведомления об обновлениях: спрашиваем один раз (Android 13+)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             lifecycleScope.launch { if (app.settings.firstNotificationAsk()) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
