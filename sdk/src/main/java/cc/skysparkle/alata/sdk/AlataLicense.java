@@ -40,7 +40,7 @@ public final class AlataLicense {
     private static final Uri TICKET = Uri.parse("content://cc.skysparkle.alata.license/ticket");
     /** SHA-256 сертификата, которым подписаны официальные сборки Alata */
     private static final Set<String> STORE_CERTS = new HashSet<>(Arrays.asList(
-            "42F630634BD0F87F491785A8848770E445967B36F1028EFD16F8F95201273A29"));
+            "EF513F37F257F620AA8398EBEB7D77FA4A9F4FEF58F47EF62296E8ED3BA67C16"));
 
     public enum Result {
         /** всё в порядке — можно играть */

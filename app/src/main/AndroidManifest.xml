@@ -35,8 +35,10 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="alata.skysparkle.cc" android:pathPrefix="/g/" />
-                <data android:scheme="https" android:host="alata.skysparkle.cc" android:pathPrefix="/u/" />
+                <data android:scheme="https" />
+                <data android:host="alata.skysparkle.cc" />
+                <data android:pathPrefix="/g/" />
+                <data android:pathPrefix="/u/" />
             </intent-filter>
         </activity>
 

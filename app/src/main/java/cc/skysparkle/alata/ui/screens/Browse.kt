@@ -188,7 +188,7 @@ fun BrowseContent(
                     }
                     (if (query.kind == "app") appCategories else genres).filter { it.games > 0 || it.key == query.genre }.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
                 }
-                if (!explore && total != null) Text(stringResource(R.string.results_n, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
+                if (!explore && total != null) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.results_pl, total, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
             }
         }
         if (explore) {

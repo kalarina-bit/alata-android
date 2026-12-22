@@ -111,8 +111,11 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
     // вкладка текущего раздела; на внутренних экранах (игра, профиль, девлог, настройки) — та, откуда пришли
     // Подсвечиваем вкладку, которая лежит под текущим экраном в стеке навигации
     // (настройки, открытые с «Обзора», — это «Обзор»; игра из девлога — «Девлоги»)
-    val stack by nav.currentBackStack.collectAsState()
-    val tabRoute = stack.asReversed().firstNotNullOfOrNull { e -> TABS.firstOrNull { e.destination.route?.startsWith(it.route) == true }?.route } ?: "discover"
+    // (без закрытого API навигации: запоминаем последнюю открытую вкладку)
+    var lastTab by rememberSaveable { mutableStateOf("discover") }
+    val current = TABS.firstOrNull { route.startsWith(it.route) }?.route
+    val tabRoute = current ?: lastTab
+    androidx.compose.runtime.SideEffect { if (current != null && current != lastTab) lastTab = current }
     // https://alata.skysparkle.cc/g/slug и /u/name открываются сразу на нужном экране
     LaunchedEffect(deepLink) {
         val seg = deepLink?.pathSegments.orEmpty()

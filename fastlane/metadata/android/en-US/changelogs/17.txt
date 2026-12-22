@@ -1,0 +1,6 @@
+• New signing key: uninstall the old version and install again
+• Pick interests on first launch, Rising and Hidden gems
+• Similar apps from repositories
+• SHA-256 check before installing
+• Site links open straight in the app
+• Fixed cleanup that could wipe the library
