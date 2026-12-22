@@ -5,13 +5,13 @@
     <!-- установка скачанных APK-сборок игр -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- автообновление: Android 12+ может обновлять приложения, которые поставила Nocturna, без подтверждения -->
+    <!-- автообновление: Android 12+ может обновлять приложения, которые поставила Alata, без подтверждения -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:name=".NocturnaApp"
+        android:name=".AlataApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -20,7 +20,7 @@
         android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Nocturna">
+        android:theme="@style/Theme.Alata">
 
         <activity
             android:name=".MainActivity"

@@ -7,7 +7,6 @@
     <string name="search_hint">Поиск игр</string>
     <string name="top_pick">Выбор</string>
     <string name="fresh">Свежие игры</string>
-    <string name="for_android">Для Android</string>
     <string name="updated">Обновлённые</string>
     <string name="top_rated">Лучшие</string>
     <string name="genres">Жанры</string>
@@ -27,7 +26,7 @@
     <string name="cancel">Отмена</string>
     <string name="open">Открыть</string>
     <string name="installed">Установлено</string>
-    <string name="not_for_android">Нет версии для Android</string>
+    <string name="not_for_android">Сборка ещё не загружена</string>
     <string name="available_on">Доступно на</string>
     <string name="share_link">Поделиться</string>
     <string name="screenshots">Скриншоты</string>
@@ -100,7 +99,6 @@
     <string name="sort_downloads">Популярные</string>
     <string name="filters">Фильтры</string>
     <string name="any_genre">Все жанры</string>
-    <string name="android_only">Android</string>
     <string name="clear">Сбросить</string>
     <string name="hide_with">Скрыть игры с</string>
     <string name="results_n">Игр: %1$d</string>
@@ -371,7 +369,7 @@
     <string name="about_app">Об этом приложении</string>
     <string name="updated_on">Обновлено</string>
     <string name="download_size">Размер</string>
-    <string name="requires_android">Требуется Android</string>
+    <string name="requires_android">Требуется</string>
     <string name="released_on">Выпущено</string>
     <string name="offered_by">Разработчик</string>
     <string name="android_and_up">%1$s и выше</string>
@@ -406,7 +404,7 @@
     <string name="review_own">Это ваша заявка — проверить её должны другие.</string>
     <string name="works">Работает</string>
     <string name="has_problems">Есть проблемы</string>
-    <string name="device_os">Устройство / версия Android</string>
+    <string name="device_os">Устройство и версия системы</string>
     <string name="what_checked">Что проверили (необязательно)</string>
     <string name="what_wrong">Что пошло не так</string>
     <string name="confirm">Подтвердить</string>

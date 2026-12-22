@@ -1,4 +1,4 @@
-cc.skysparkle.nocturna.apk
+cc.skysparkle.alata.apk
 config.af.apk
 config.am.apk
 config.ar.apk

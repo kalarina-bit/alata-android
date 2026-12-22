@@ -1,0 +1,3 @@
+• New app ID: cc.skysparkle.alata
+• Game page redesign: big icon, info pills, What’s new card
+• Fewer duplicate Android mentions

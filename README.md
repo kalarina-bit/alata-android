@@ -66,7 +66,7 @@ apksigner verify --print-certs Alata-v<version>.apk
 38:F0:D1:D4:B0:63:80:1F:35:A5:50:10:1F:7C:19:81
 ```
 
-On Android, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) with app ID `cc.skysparkle.nocturna`. The same fingerprint is published on the app's page at Alata.
+On Android, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) with app ID `cc.skysparkle.alata`. The same fingerprint is published on the app's page at Alata.
 
 ## Build
 

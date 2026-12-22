@@ -8,7 +8,6 @@
     <string name="search_hint">Search games</string>
     <string name="top_pick">Top pick</string>
     <string name="fresh">Fresh games</string>
-    <string name="for_android">On Android</string>
     <string name="updated">Recently updated</string>
     <string name="top_rated">Top rated</string>
     <string name="genres">Genres</string>
@@ -28,7 +27,7 @@
     <string name="cancel">Cancel</string>
     <string name="open">Open</string>
     <string name="installed">Installed</string>
-    <string name="not_for_android">No Android version</string>
+    <string name="not_for_android">The build isn’t uploaded yet</string>
     <string name="available_on">Available on</string>
     <string name="share_link">Share link</string>
     <string name="screenshots">Screenshots</string>
@@ -101,7 +100,6 @@
     <string name="sort_downloads">Popular</string>
     <string name="filters">Filters</string>
     <string name="any_genre">All genres</string>
-    <string name="android_only">Android</string>
     <string name="clear">Clear</string>
     <string name="hide_with">Hide games with</string>
     <string name="results_n">%1$d games</string>
@@ -368,7 +366,7 @@
     <string name="about_app">About this app</string>
     <string name="updated_on">Updated on</string>
     <string name="download_size">Download size</string>
-    <string name="requires_android">Requires Android</string>
+    <string name="requires_android">Requires</string>
     <string name="released_on">Released on</string>
     <string name="offered_by">Offered by</string>
     <string name="android_and_up">%1$s and up</string>
@@ -403,7 +401,7 @@
     <string name="review_own">This is your submission — other people need to check it.</string>
     <string name="works">Works</string>
     <string name="has_problems">Has problems</string>
-    <string name="device_os">Device / Android version</string>
+    <string name="device_os">Device and system version</string>
     <string name="what_checked">What you checked (optional)</string>
     <string name="what_wrong">What went wrong</string>
     <string name="confirm">Confirm</string>
