@@ -197,12 +197,6 @@ class Api(
     fun licenseTicketRaw(pkg: String): String = send(url("/license/$pkg"))
     fun licenseKeyRaw(): String = send(url("/license/key"))
 
-    suspend fun appRelease(): AppRelease? = withContext(Dispatchers.IO) {
-        runCatching {
-            val req = Request.Builder().url("$server/assets/downloads/android.json").header("User-Agent", "AlataAndroid/${BuildConfig.VERSION_NAME}").build()
-            http.newCall(req).execute().use { r -> if (r.isSuccessful) json.decodeFromString(AppRelease.serializer(), r.body.string()) else null }
-        }.getOrNull()
-    }
 
     /** Для библиотеки: что обновилось из списка игр */
     suspend fun updates(slugs: Collection<String>) = get(

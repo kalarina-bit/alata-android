@@ -41,7 +41,7 @@ class CheckUpdatesTile : TileService() {
         qsTile?.apply { state = Tile.STATE_ACTIVE; updateTile() }
         app.scope.launch {
             runCatching { Updates.check(app, auto = app.settings.state.value.autoUpdate != "off") }
-            qsTile?.apply { state = Tile.STATE_INACTIVE; updateTile() }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { runCatching { qsTile?.apply { state = Tile.STATE_INACTIVE; updateTile() } } }
         }
     }
 }

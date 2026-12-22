@@ -234,8 +234,7 @@ class ScreensTest {
     @Test fun apps() = shot("28_apps") { DiscoverContent(fixture("home_apps", Home.serializer()), noop, kind = "app") }
 
     @Test fun settingsSignedIn() = shot("15_settings_account") {
-        SettingsContent(UserSettings(mature = true, token = "nk_x", username = "nightowl", displayName = "Night Owl"), SettingsActions({}, {}, {}, {}),
-            cc.skysparkle.alata.data.AppRelease(version = "1.1.0", versionCode = 99))
+        SettingsContent(UserSettings(mature = true, token = "nk_x", username = "nightowl", displayName = "Night Owl"), SettingsActions({}, {}, {}, {}))
     }
 
     @Test fun gameSocial() {

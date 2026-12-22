@@ -113,8 +113,6 @@
     <string name="follow">Follow</string>
     <string name="following">Following</string>
     <string name="account">Account</string>
-    <string name="app_update">Update available</string>
-    <string name="app_update_text">Alata %1$s is available</string>
     <string name="all">All</string>
     <string name="error_too_fast">Too fast. Try again in a moment.</string>
     <string name="vt_clean">Virus-free · %1$s</string>
@@ -356,7 +354,6 @@
     <plurals name="preregs"><item quantity="one">%1$d pre-registered</item><item quantity="other">%1$d pre-registered</item></plurals>
     <plurals name="testers"><item quantity="one">%1$d tester</item><item quantity="other">%1$d testers</item></plurals>
     <plurals name="found_helpful"><item quantity="one">%1$d person found this helpful</item><item quantity="other">%1$d people found this helpful</item></plurals>
-    <string name="app_update_title">Update for Alata</string>
     <string name="hello_night">Good night</string>
     <string name="hello_morning">Good morning</string>
     <string name="hello_day">Good afternoon</string>
@@ -374,7 +371,7 @@
     <string name="auto_update_desc">Install new versions of apps from Alata by itself</string>
     <string name="auto_wifi">Auto-update on Wi-Fi only</string>
     <string name="auto_wifi_desc">Background updates wait for Wi-Fi</string>
-    <string name="check_every">Check for updates</string>
+    <string name="check_every">How often to check for updates</string>
     <string name="storage">Storage</string>
     <string name="storage_sub">Downloaded files and cleanup</string>
     <string name="downloads_size">taken by downloaded APKs</string>

@@ -4,4 +4,4 @@
 • Similar apps from repositories
 • SHA-256 check before installing
 • Site links open straight in the app
-• Fixed cleanup that could wipe the library
+• Fixed crashes and the cleanup that could wipe the library

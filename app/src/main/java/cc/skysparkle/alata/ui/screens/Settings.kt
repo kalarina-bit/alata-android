@@ -63,7 +63,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.alata.BuildConfig
 import cc.skysparkle.alata.R
-import cc.skysparkle.alata.data.AppRelease
 import cc.skysparkle.alata.data.SettingsRepo
 import cc.skysparkle.alata.data.UserSettings
 import cc.skysparkle.alata.ui.LocalApp
@@ -252,13 +251,11 @@ private fun MenuRow(icon: ImageVector, title: String, value: String? = null, onC
 fun SettingsScreen(back: () -> Unit, login: () -> Unit = {}, register: () -> Unit = {}) {
     val app = LocalApp.current!!
     val s by app.settings.state.collectAsState()
-    var release by remember { mutableStateOf<AppRelease?>(null) }
-    LaunchedEffect(s.server) { release = app.api.appRelease()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE } }
-    SettingsContent(s, rememberSettingsActions(back, login, register), release)
+    SettingsContent(s, rememberSettingsActions(back, login, register))
 }
 
 @Composable
-fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = null, open: Set<String> = emptySet()) {
+fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emptySet()) {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
     var choose by remember { mutableStateOf<String?>(null) }
@@ -266,17 +263,6 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
         Row(Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = a.back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 6.dp))
-        }
-        if (release != null) Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2)
-                .clickable { ctx.openUrl(release.url.let { u -> if (u.startsWith("/")) s.server + u else u }.ifBlank { s.server }) }.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_update), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.app_update_text, release.version), style = MaterialTheme.typography.bodySmall)
-            }
-            Text(stringResource(R.string.download), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft)
         }
         Section("general", stringResource(R.string.general), stringResource(R.string.general_sub), open) {
             if (s.signedIn) {

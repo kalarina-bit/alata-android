@@ -35,7 +35,6 @@ object Updates {
     private const val JOB_ID = 4201
     const val CHANNEL = "updates"
     private const val N_AVAILABLE = 1
-    private const val N_SELF = 3
 
     fun createChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -46,19 +45,21 @@ object Updates {
 
     /** Поставить или снять фоновую проверку по текущим настройкам */
     fun schedule(ctx: Context, s: UserSettings) {
-        val js = ctx.getSystemService<JobScheduler>() ?: return
-        if (s.autoUpdate == "off" && !s.updateNotify) { js.cancel(JOB_ID); return }
-        val net = if (s.autoUpdate == "wifi") JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
-        val period = s.checkHours.coerceIn(1, 24) * 3600_000L
-        val existing = js.getPendingJob(JOB_ID)
-        if (existing != null && existing.networkType == net && existing.intervalMillis == period) return
-        js.schedule(
-            JobInfo.Builder(JOB_ID, ComponentName(ctx, UpdateJob::class.java))
-                .setRequiredNetworkType(net)
-                .setPeriodic(period)
-                .setPersisted(true)
-                .build(),
-        )
+        runCatching {
+            val js = ctx.getSystemService<JobScheduler>() ?: return@runCatching
+            if (s.autoUpdate == "off" && !s.updateNotify) { js.cancel(JOB_ID); return@runCatching }
+            val net = if (s.autoUpdate == "wifi") JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+            val period = s.checkHours.coerceIn(1, 24) * 3600_000L
+            val existing = js.getPendingJob(JOB_ID)
+            if (existing != null && existing.networkType == net && existing.intervalMillis == period) return@runCatching
+            js.schedule(
+                JobInfo.Builder(JOB_ID, ComponentName(ctx, UpdateJob::class.java))
+                    .setRequiredNetworkType(net)
+                    .setPeriodic(period)
+                    .setPersisted(true)
+                    .build(),
+            )
+        }
     }
 
     /**
@@ -78,11 +79,11 @@ object Updates {
     suspend fun check(app: AlataApp, auto: Boolean): Int {
         val s = app.settings.state.value
         app.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("last", System.currentTimeMillis()).apply()
-        checkSelf(app, auto)
         val all = app.library.all().filter { app.library.isInstalled(it) }
         if (all.isEmpty()) return 0
         val (fromRepos, installed) = all.partition { it.slug.startsWith("repo:") }
-        val remote = if (installed.isEmpty()) emptyMap() else app.api.updates(installed.map { it.slug }.distinct()).associateBy { it.slug }
+        val remote = if (installed.isEmpty()) emptyMap()
+            else runCatching { app.api.updates(installed.map { it.slug }.distinct()) }.getOrDefault(emptyList()).associateBy { it.slug }
         val outdated = installed.filter { i -> remote[i.slug]?.let { isOutdated(app, i, it) } == true }.distinctBy { it.slug } +
             repoOutdated(app, fromRepos).map { it.first }
         if (outdated.isEmpty()) return 0
@@ -99,28 +100,6 @@ object Updates {
         app.scope.launch { runCatching { check(app, auto = app.settings.state.value.autoUpdate != "off") } }
     }
 
-    /** Новая версия самого Alata: при автообновлении скачиваем и ставим (система спросит подтверждение), иначе уведомляем */
-    private suspend fun checkSelf(app: AlataApp, auto: Boolean) {
-        val rel = app.api.appRelease() ?: return
-        if (rel.versionCode <= cc.skysparkle.alata.BuildConfig.VERSION_CODE) return
-        if (rel.packageName.isNotBlank() && rel.packageName != app.packageName) return
-        val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
-        if (prefs.getInt("self_done", 0) == rel.versionCode) return
-        val slug = rel.url.substringAfterLast("/g/").substringBefore("/").ifBlank { return }
-        if (auto && app.library.canInstall()) {
-            runCatching {
-                val g = app.api.game(slug)
-                // только сборка с тем же пакетом — иначе это было бы другое приложение
-                val f = g.files.firstOrNull { it.apk?.packageName == app.packageName && it.channel == "stable" && it.available } ?: return
-                val next = app.library.download(g, f, app.settings.state.value.autoUpdate == "wifi")
-                app.settings.addPending(next.downloadId)
-                prefs.edit().putInt("self_done", rel.versionCode).apply()
-            }
-        } else if (app.settings.state.value.updateNotify) {
-            post(app, N_SELF, app.getString(R.string.app_update_title), app.getString(R.string.app_update_text, rel.version), openApp(app, 3))
-            prefs.edit().putInt("self_done", rel.versionCode).apply()
-        }
-    }
 
     /** Скачать новую версию; когда загрузка закончится, DownloadDoneReceiver поставит её сам */
     /** Программы из репозиториев: новее ли версия в своём репозитории, чем установленная */

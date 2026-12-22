@@ -86,7 +86,8 @@ fun LibraryScreen(openGame: (String) -> Unit) {
     fun check() = scope.launch {
         if (checking || items.isEmpty()) return@launch
         checking = true
-        runCatching { app.api.updates(items.map { it.slug }.distinct()) }.onSuccess { list -> updates = list.associateBy { it.slug } }
+        val slugs = items.map { it.slug }.filter { !it.startsWith("repo:") }.distinct()
+        if (slugs.isNotEmpty()) runCatching { app.api.updates(slugs) }.onSuccess { list -> updates = list.associateBy { it.slug } }
         checking = false; checked = true
     }
     // как в Play: обновления проверяются сами при открытии

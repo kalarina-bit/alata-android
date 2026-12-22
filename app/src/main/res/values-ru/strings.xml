@@ -114,8 +114,6 @@
     <string name="follow">Подписаться</string>
     <string name="following">Вы подписаны</string>
     <string name="account">Аккаунт</string>
-    <string name="app_update">Доступно обновление</string>
-    <string name="app_update_text">Доступна Alata %1$s</string>
     <string name="all">Все</string>
     <string name="error_too_fast">Слишком часто. Попробуйте чуть позже.</string>
     <string name="vt_clean">Вирусов нет · %1$s</string>
@@ -359,7 +357,6 @@
     <plurals name="preregs"><item quantity="one">%1$d предрегистрация</item><item quantity="few">%1$d предрегистрации</item><item quantity="many">%1$d предрегистраций</item><item quantity="other">%1$d предрегистрации</item></plurals>
     <plurals name="testers"><item quantity="one">%1$d тестер</item><item quantity="few">%1$d тестера</item><item quantity="many">%1$d тестеров</item><item quantity="other">%1$d тестера</item></plurals>
     <plurals name="found_helpful"><item quantity="one">%1$d человек считает отзыв полезным</item><item quantity="few">%1$d человека считают отзыв полезным</item><item quantity="many">%1$d человек считают отзыв полезным</item><item quantity="other">%1$d человека считают отзыв полезным</item></plurals>
-    <string name="app_update_title">Обновление Alata</string>
     <string name="hello_night">Доброй ночи</string>
     <string name="hello_morning">Доброе утро</string>
     <string name="hello_day">Добрый день</string>
@@ -379,7 +376,7 @@
     <string name="auto_update_desc">Ставить новые версии приложений из Alata самому</string>
     <string name="auto_wifi">Автообновление только по Wi-Fi</string>
     <string name="auto_wifi_desc">Фоновые обновления ждут Wi-Fi</string>
-    <string name="check_every">Проверять обновления</string>
+    <string name="check_every">Как часто проверять обновления</string>
     <string name="storage">Память</string>
     <string name="storage_sub">Скачанные файлы и уборка</string>
     <string name="downloads_size">занимают скачанные APK</string>

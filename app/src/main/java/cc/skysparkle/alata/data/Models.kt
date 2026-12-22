@@ -427,8 +427,6 @@ data class Comment(
 data class DevViewer(val following: Boolean = false, val own: Boolean = false)
 
 /** Сведения о свежей версии приложения на сайте (/assets/downloads/android.json) */
-@Serializable
-data class AppRelease(@SerialName("package") val packageName: String = "", val version: String = "", @SerialName("version_code") val versionCode: Int = 0, val url: String = "", val size: Long = 0, val sha256: String = "")
 
 /** Моя оценка (экран «Отзывы») */
 @Serializable

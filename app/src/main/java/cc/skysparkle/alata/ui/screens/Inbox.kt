@@ -113,7 +113,7 @@ fun NotificationsScreen(back: () -> Unit, openGame: (String) -> Unit, openDevlog
         dismiss = { dismissed = true },
         updateAll = {
             if (!app.library.canInstall()) ctx.startActivity(app.library.installPermissionIntent())
-            else scope.launch { Updates.check(app, auto = true) ; openLibrary() }
+            else scope.launch { runCatching { Updates.check(app, auto = true) }; openLibrary() }
         },
         openDevlog = openDevlog,
     )
