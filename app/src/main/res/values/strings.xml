@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Nocturna</string>
+    <string name="app_name" translatable="false">Alata</string>
     <string name="nav_discover">Games</string>
     <string name="nav_browse">Search</string>
     <string name="nav_devlogs">Devlogs</string>
@@ -84,10 +84,10 @@
     <string name="show_mature">Show 18+ games</string>
     <string name="show_mature_desc">Games for adults stay hidden until you confirm your age.</string>
     <string name="age_title">Are you 18 or older?</string>
-    <string name="age_text">Some games on Nocturna contain content for adults. Confirm that you are at least 18 and that such content is legal where you live.</string>
+    <string name="age_text">Some games on Alata contain content for adults. Confirm that you are at least 18 and that such content is legal where you live.</string>
     <string name="age_yes">I’m 18 or older</string>
     <string name="server">Server</string>
-    <string name="server_desc">Address of a Nocturna site</string>
+    <string name="server_desc">Address of a Alata site</string>
     <string name="api_key">API key</string>
     <string name="api_key_desc">Optional. Raises request limits. Create one in your account settings on the site.</string>
     <string name="save">Save</string>
@@ -108,7 +108,7 @@
     <string name="in_browser">Plays in browser</string>
     <string name="open_in_browser">Open in browser</string>
     <string name="install_permission">Allow installing games</string>
-    <string name="install_permission_text">Android asks for permission before an app can install game builds. Turn on “Allow from this source” for Nocturna.</string>
+    <string name="install_permission_text">Android asks for permission before an app can install game builds. Turn on “Allow from this source” for Alata.</string>
     <string name="open_settings">Open settings</string>
     <string name="external_file">On another site</string>
     <string name="by_dev">by %1$s</string>
@@ -128,7 +128,7 @@
     <string name="create_account">Create account</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_in_failed">Couldn’t finish signing in. Try again.</string>
-    <string name="login_title">Join Nocturna</string>
+    <string name="login_title">Join Alata</string>
     <string name="login_text">Rate games, like them, comment and follow developers.</string>
     <string name="like">Like</string>
     <string name="rate_game">Rate this game</string>
@@ -148,7 +148,7 @@
     <string name="account">Account</string>
     <string name="open_profile">Profile on the site</string>
     <string name="app_update">Update available</string>
-    <string name="app_update_text">Nocturna %1$s is available</string>
+    <string name="app_update_text">Alata %1$s is available</string>
     <string name="hello">Find your next night</string>
     <string name="trending">Trending</string>
     <string name="popular">Popular</string>
@@ -163,7 +163,7 @@
     <string name="support_dev">Support the developer</string>
     <string name="support_direct">Money goes directly to %1$s.</string>
     <string name="install_failed">Could not install: %1$s</string>
-    <string name="auth_title_login">Sign in to Nocturna</string>
+    <string name="auth_title_login">Sign in to Alata</string>
     <string name="auth_title_register">Create your account</string>
     <string name="login_or_email">Username or e-mail</string>
     <string name="password">Password</string>
@@ -322,7 +322,7 @@
     <string name="account_device">Account and device</string>
     <string name="account_device_sub">Account, server, search history</string>
     <string name="interests">Interests</string>
-    <string name="interests_sub">Change what you see in Nocturna</string>
+    <string name="interests_sub">Change what you see in Alata</string>
     <string name="age_content">Age and content</string>
     <string name="age_content_sub">18+ content</string>
     <string name="content_restrictions">Content restrictions</string>
@@ -416,5 +416,16 @@
     <plurals name="preregs"><item quantity="one">%1$d pre-registered</item><item quantity="other">%1$d pre-registered</item></plurals>
     <plurals name="testers"><item quantity="one">%1$d tester</item><item quantity="other">%1$d testers</item></plurals>
     <plurals name="found_helpful"><item quantity="one">%1$d person found this helpful</item><item quantity="other">%1$d people found this helpful</item></plurals>
-    <string name="app_update_title">Update for Nocturna</string>
+    <string name="app_update_title">Update for Alata</string>
+    <string name="hello_night">Good night</string>
+    <string name="hello_morning">Good morning</string>
+    <string name="hello_day">Good afternoon</string>
+    <string name="hello_evening">Good evening</string>
+    <string name="hello_games">Ready to play?</string>
+    <string name="hello_apps">Find the right app</string>
+    <plurals name="updates_ready">
+        <item quantity="one">%d update ready</item>
+        <item quantity="other">%d updates ready</item>
+    </plurals>
+    <string name="uninstall">Uninstall</string>
 </resources>

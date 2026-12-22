@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Nocturna"
+rootProject.name = "Alata"
 include(":app")

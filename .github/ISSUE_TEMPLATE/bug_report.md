@@ -19,7 +19,7 @@ title: "[Bug] "
 **Environment**
 
 - App version:
-- Installed from: Nocturna / GitHub / Obtainium / F-Droid
+- Installed from: Alata / GitHub / Obtainium / F-Droid
 - Device and Android version:
 - Server: nocturna.skysparkle.cc / your own
 - Game (link), if the problem is on a game page:

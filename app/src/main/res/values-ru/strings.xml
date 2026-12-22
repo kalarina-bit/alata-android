@@ -83,10 +83,10 @@
     <string name="show_mature">Показывать игры 18+</string>
     <string name="show_mature_desc">Игры для взрослых скрыты, пока вы не подтвердите возраст.</string>
     <string name="age_title">Вам есть 18?</string>
-    <string name="age_text">Часть игр на Nocturna содержит контент для взрослых. Подтвердите, что вам есть 18 лет и такой контент разрешён там, где вы живёте.</string>
+    <string name="age_text">Часть игр на Alata содержит контент для взрослых. Подтвердите, что вам есть 18 лет и такой контент разрешён там, где вы живёте.</string>
     <string name="age_yes">Мне есть 18</string>
     <string name="server">Сервер</string>
-    <string name="server_desc">Адрес сайта Nocturna</string>
+    <string name="server_desc">Адрес сайта Alata</string>
     <string name="api_key">API-ключ</string>
     <string name="api_key_desc">Необязательно. Повышает лимиты запросов. Создаётся в настройках аккаунта на сайте.</string>
     <string name="save">Сохранить</string>
@@ -107,7 +107,7 @@
     <string name="in_browser">Играть в браузере</string>
     <string name="open_in_browser">Открыть в браузере</string>
     <string name="install_permission">Разрешите установку игр</string>
-    <string name="install_permission_text">Android просит разрешение, прежде чем приложение сможет устанавливать сборки игр. Включите «Разрешить установку из этого источника» для Nocturna.</string>
+    <string name="install_permission_text">Android просит разрешение, прежде чем приложение сможет устанавливать сборки игр. Включите «Разрешить установку из этого источника» для Alata.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="external_file">На другом сайте</string>
     <string name="by_dev">от %1$s</string>
@@ -129,7 +129,7 @@
     <string name="create_account">Создать аккаунт</string>
     <string name="sign_out">Выйти</string>
     <string name="sign_in_failed">Не удалось войти. Попробуйте ещё раз.</string>
-    <string name="login_title">Войдите в Nocturna</string>
+    <string name="login_title">Войдите в Alata</string>
     <string name="login_text">Оценивайте и лайкайте игры, пишите комментарии, подписывайтесь на разработчиков.</string>
     <string name="like">Нравится</string>
     <string name="rate_game">Оцените игру</string>
@@ -149,7 +149,7 @@
     <string name="account">Аккаунт</string>
     <string name="open_profile">Профиль на сайте</string>
     <string name="app_update">Доступно обновление</string>
-    <string name="app_update_text">Доступна Nocturna %1$s</string>
+    <string name="app_update_text">Доступна Alata %1$s</string>
     <string name="hello">Найдите игру на вечер</string>
     <string name="trending">В тренде</string>
     <string name="popular">Популярное</string>
@@ -164,7 +164,7 @@
     <string name="support_dev">Поддержать автора</string>
     <string name="support_direct">Деньги идут напрямую автору — %1$s.</string>
     <string name="install_failed">Не удалось установить: %1$s</string>
-    <string name="auth_title_login">Вход в Nocturna</string>
+    <string name="auth_title_login">Вход в Alata</string>
     <string name="auth_title_register">Новый аккаунт</string>
     <string name="login_or_email">Логин или e-mail</string>
     <string name="password">Пароль</string>
@@ -325,7 +325,7 @@
     <string name="account_device">Аккаунт и устройство</string>
     <string name="account_device_sub">Аккаунт, сервер, история поиска</string>
     <string name="interests">Интересы</string>
-    <string name="interests_sub">Что показывать в Nocturna</string>
+    <string name="interests_sub">Что показывать в Alata</string>
     <string name="age_content">Возраст и контент</string>
     <string name="age_content_sub">Контент 18+</string>
     <string name="content_restrictions">Ограничения контента</string>
@@ -419,5 +419,18 @@
     <plurals name="preregs"><item quantity="one">%1$d предрегистрация</item><item quantity="few">%1$d предрегистрации</item><item quantity="many">%1$d предрегистраций</item><item quantity="other">%1$d предрегистрации</item></plurals>
     <plurals name="testers"><item quantity="one">%1$d тестер</item><item quantity="few">%1$d тестера</item><item quantity="many">%1$d тестеров</item><item quantity="other">%1$d тестера</item></plurals>
     <plurals name="found_helpful"><item quantity="one">%1$d человек считает отзыв полезным</item><item quantity="few">%1$d человека считают отзыв полезным</item><item quantity="many">%1$d человек считают отзыв полезным</item><item quantity="other">%1$d человека считают отзыв полезным</item></plurals>
-    <string name="app_update_title">Обновление Nocturna</string>
+    <string name="app_update_title">Обновление Alata</string>
+    <string name="hello_night">Доброй ночи</string>
+    <string name="hello_morning">Доброе утро</string>
+    <string name="hello_day">Добрый день</string>
+    <string name="hello_evening">Добрый вечер</string>
+    <string name="hello_games">Во что сыграем?</string>
+    <string name="hello_apps">Найдите нужное приложение</string>
+    <plurals name="updates_ready">
+        <item quantity="one">%d обновление готово</item>
+        <item quantity="few">%d обновления готовы</item>
+        <item quantity="many">%d обновлений готово</item>
+        <item quantity="other">%d обновления готовы</item>
+    </plurals>
+    <string name="uninstall">Удалить</string>
 </resources>

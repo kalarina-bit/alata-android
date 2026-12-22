@@ -1,0 +1,4 @@
+• New name and look: Alata
+• Home: greeting, search and updates in one place
+• Floating navigation bar
+• Installed apps: Open and Uninstall buttons

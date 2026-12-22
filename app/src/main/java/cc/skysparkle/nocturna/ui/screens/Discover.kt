@@ -41,6 +41,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -133,8 +136,9 @@ fun DiscoverContent(
     val hidden = remember(h) { mutableStateListOf<Int>() }
     val open = a.openGame
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "top") { TopBar(a, avatar, name, signedIn) }
+        item(key = "top") { TopBar(a, avatar, name, signedIn, kind) }
         item(key = "chips") { ShortcutChips(h.genres, a) }
+        item(key = "updates") { UpdatesCard() }
         if (h.featured.isEmpty() && h.fresh.isEmpty()) {
             item { Empty(stringResource(if (kind == "app") R.string.empty_apps else R.string.empty_games)) }
             return@LazyColumn
@@ -214,18 +218,80 @@ private fun RecsPrompt(enable: () -> Unit) {
 }
 
 @Composable
-private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(24.dp))
-        Text("Nocturna", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp).weight(1f))
-        Box(
-            Modifier.padding(start = 4.dp).size(38.dp).clip(CircleShape).border(1.dp, if (signedIn) Nx.Rose2 else Nx.Line2, CircleShape).clickable(onClick = a.openAccount),
-            contentAlignment = Alignment.Center,
+private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean, kind: String = "game") {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(34.dp))
+            Icon(painterResource(R.drawable.ic_wordmark), stringResource(R.string.app_name), tint = Nx.Rose2, modifier = Modifier.padding(start = 2.dp).height(13.dp))
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(Nx.Panel2).border(1.dp, if (signedIn) Nx.Rose2 else Nx.Line2, CircleShape).clickable(onClick = a.openAccount),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (signedIn) cc.skysparkle.nocturna.ui.components.Avatar(avatar, name, 36.dp)
+                else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Muted, modifier = Modifier.size(20.dp))
+            }
+        }
+        // поиск — сразу под логотипом, как в макете
+        Row(
+            Modifier.padding(top = 14.dp, end = 8.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Nx.Bg3)
+                .border(1.dp, Nx.Line, RoundedCornerShape(24.dp)).clickable(onClick = a.openSearch).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (signedIn) cc.skysparkle.nocturna.ui.components.Avatar(avatar, name, 34.dp)
-            else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Muted, modifier = Modifier.size(20.dp))
+            Icon(Ph.Search, null, tint = Nx.Muted, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.search_hint), color = Nx.Muted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 10.dp))
+        }
+        Text(greeting(name.takeIf { signedIn }), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+            modifier = Modifier.padding(top = 18.dp))
+        Text(stringResource(if (kind == "app") R.string.hello_apps else R.string.hello_games), color = Nx.Muted, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** «3 обновления готовы · Обновить все» — только когда есть что обновлять */
+@Composable
+private fun UpdatesCard() {
+    val app = LocalApp.current ?: return
+    val items by app.library.items.collectAsState()
+    var outdated by remember { mutableStateOf<List<cc.skysparkle.nocturna.data.LibraryItem>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(items.size) {
+        val installed = items.filter { app.library.isInstalled(it) }
+        if (installed.isEmpty()) { outdated = emptyList(); return@LaunchedEffect }
+        runCatching { app.api.updates(installed.map { it.slug }.distinct()).associateBy { it.slug } }.onSuccess { remote ->
+            outdated = installed.filter { i -> remote[i.slug]?.let { cc.skysparkle.nocturna.data.Updates.isOutdated(app, i, it) } == true }.distinctBy { it.slug }
         }
     }
+    if (outdated.isEmpty()) return
+    Row(
+        Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg3)
+            .border(1.dp, Nx.Line2, RoundedCornerShape(22.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width((40 + 18 * (outdated.size.coerceAtMost(3) - 1)).dp).height(40.dp)) {
+            outdated.take(3).forEachIndexed { i, it ->
+                Art(it.iconUrl?.ifBlank { null } ?: it.coverUrl, Modifier.padding(start = (18 * i).dp).size(40.dp).border(2.dp, Nx.Bg3, RoundedCornerShape(12.dp)), RoundedCornerShape(12.dp))
+            }
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(pluralStringResource(R.plurals.updates_ready, outdated.size, outdated.size), style = MaterialTheme.typography.titleSmall)
+            Text(outdated.take(2).joinToString { it.title } + if (outdated.size > 2) " +${outdated.size - 2}" else "", style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
+        }
+        Text(
+            stringResource(R.string.update_all), style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
+            modifier = Modifier.clip(CircleShape).background(Nx.Rose2).clickable {
+                val list = outdated; outdated = emptyList()
+                scope.launch { list.forEach { runCatching { cc.skysparkle.nocturna.data.Updates.update(app, it) } } }
+            }.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+    }
+}
+
+/** «Добрый вечер, Алекс» — по часам телефона */
+@Composable
+private fun greeting(name: String?): String {
+    val h = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val base = stringResource(when { h < 5 -> R.string.hello_night; h < 12 -> R.string.hello_morning; h < 18 -> R.string.hello_day; else -> R.string.hello_evening })
+    return if (name.isNullOrBlank()) base else "$base, $name"
 }
 
 @Composable

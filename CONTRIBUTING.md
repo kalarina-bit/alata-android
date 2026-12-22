@@ -1,4 +1,4 @@
-# Contributing to Nocturna
+# Contributing to Alata
 
 Thanks for wanting to help! This guide explains where to contribute, what fits the project and how to send changes.
 
@@ -13,7 +13,7 @@ Issues and pull requests go to the repository on [GitHub](https://github.com/kal
 - **Fix a translation** — use the *Translation fix* template or send a pull request.
 - **Write code** — see [Pull requests](#pull-requests).
 
-Problems with a game itself (a broken build, wrong description, missing file) belong to its developer — use the links or comments on the game's page at Nocturna.
+Problems with a game itself (a broken build, wrong description, missing file) belong to its developer — use the links or comments on the game's page at Alata.
 
 ## Before you start
 
@@ -23,7 +23,7 @@ Problems with a game itself (a broken build, wrong description, missing file) be
 ## Ground rules
 
 - No ads, analytics, telemetry or trackers.
-- The app only talks to the Nocturna server the user selected and to the download links of games the user chose.
+- The app only talks to the Alata server the user selected and to the download links of games the user chose.
 - 18+ content stays hidden until the user turns it on and confirms their age.
 - No Google Play Services, Firebase or other proprietary libraries — the app must stay buildable for F-Droid.
 - New dependencies must be open source and justified in the pull request.
@@ -39,7 +39,7 @@ These will not be accepted:
 
 ## Translations
 
-Nocturna is available in English and Russian. Fixes are welcome; for a new language, open a feature request first.
+Alata is available in English and Russian. Fixes are welcome; for a new language, open a feature request first.
 
 - App strings: `app/src/main/res/values-<lang>/strings.xml` (English is `values/`).
 - Store listing: `fastlane/metadata/android/<locale>/`.

@@ -63,6 +63,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -342,21 +345,26 @@ private fun NavHostController.switchTab(route: String) {
 /** Нижняя панель как в Google Play: у всех вкладок значок и подпись, у активной — подложка под значком */
 @Composable
 private fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Nx.Bg2).navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Nx.Line))
-        Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // стеклянная «таблетка» над низом экрана, только иконки (подписи — для TalkBack)
+    Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Nx.Bg))).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp)).background(Nx.Bg3.copy(alpha = .94f))
+                .border(1.dp, Nx.Line2, RoundedCornerShape(32.dp)).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             TABS.forEach { t ->
                 val on = selected == t.route
-                val bg by animateColorAsState(if (on) Nx.Rose.copy(alpha = .2f) else Color.Transparent, label = "navbg")
-                val tint by animateColorAsState(if (on) Nx.Text else Nx.Muted, label = "navtint")
+                val tint by animateColorAsState(if (on) Nx.Rose2 else Nx.Muted, label = "navtint")
+                val bar by animateColorAsState(if (on) Nx.Rose2 else Color.Transparent, label = "navbar")
+                val label = stringResource(t.label)
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) },
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(28.dp))
+                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }
+                        .semantics { contentDescription = label; this.selected = on },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(Modifier.size(width = 60.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(bg), contentAlignment = Alignment.Center) {
-                        Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
-                    }
-                    Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                    Icon(t.icon, null, tint = tint, modifier = Modifier.size(25.dp))
+                    Box(Modifier.padding(top = 6.dp).size(width = 18.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(bar))
                 }
             }
         }

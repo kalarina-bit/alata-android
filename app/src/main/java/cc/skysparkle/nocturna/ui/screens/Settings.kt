@@ -273,7 +273,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, release: AppRelease? = 
             ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }
         }
         Section("about", stringResource(R.string.about), stringResource(R.string.about_sub), open) {
-            Item(stringResource(R.string.version), "Nocturna ${BuildConfig.VERSION_NAME}") {}
+            Item(stringResource(R.string.version), stringResource(R.string.app_name) + " ${BuildConfig.VERSION_NAME}") {}
             Item(stringResource(R.string.source_code), SOURCE_URL.removePrefix("https://")) { ctx.openUrl(SOURCE_URL) }
             Item(stringResource(R.string.license), "GPL-3.0-or-later") { ctx.openUrl("$SOURCE_URL/blob/main/LICENSE") }
             Item(s.server.removePrefix("https://"), stringResource(R.string.open_in_browser)) { ctx.openUrl(s.server) }

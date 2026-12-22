@@ -1,6 +1,9 @@
 package cc.skysparkle.nocturna
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -65,6 +68,9 @@ class RootTest {
         // 1. Игры → игра → «Поиск»: страница игры закрывается
         tab("Games")
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
+        // главная стала выше (приветствие и поиск) — докручиваем до игры
+        rule.waitUntil(20_000) { rule.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Ashen Crown"))
         rule.onAllNodes(hasText("Ashen Crown"))[0].performClick()
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
         waitText("by Ember Hollow Studio")
@@ -74,9 +80,12 @@ class RootTest {
         // 2. обратно в «Игры»: игра не должна вернуться
         tab("Games")
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
+        // главная возвращается на то же место списка, где её оставили
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Ashen Crown")).fetchSemanticsNodes().isNotEmpty() && gone("by Ember Hollow Studio") }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/18_nav_back_to_discover.png")
-        // 3. Аватар → меню аккаунта → Настройки
+        // 3. Аватар → меню аккаунта → Настройки (аватар — в шапке списка, наверху)
+        rule.onAllNodes(hasScrollToNodeAction())[0].performScrollToIndex(0)
+        rule.waitForIdle()
         rule.onAllNodes(hasContentDescription("Account"))[0].performClick()
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         waitText("Help & feedback")

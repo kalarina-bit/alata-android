@@ -143,7 +143,7 @@ sealed interface InstallState {
     data object Failed : InstallState
 }
 
-class InstallActions(val download: () -> Unit, val cancel: () -> Unit, val install: () -> Unit, val launch: () -> Unit)
+class InstallActions(val download: () -> Unit, val cancel: () -> Unit, val install: () -> Unit, val launch: () -> Unit, val uninstall: () -> Unit = {})
 
 /** Отзывы, тестирование, предрегистрация — состояние отдельно, чтобы подставлять в тестах */
 data class GameExtrasState(
@@ -229,6 +229,8 @@ fun GameScreen(slug: String, a: GameActions) {
                 cancel = { autoInstall = false; item?.let { scope.launch { app.library.cancel(it) } } },
                 install = { installNow() },
                 launch = { item?.let { app.library.launchIntent(it) }?.let { ctx.startActivity(it) } },
+                // удаление — системным окном Android
+                uninstall = { item?.let { app.library.apkPackage(it) }?.let { pkg -> runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg"))) } } },
             )
             val st by app.settings.state.collectAsState()
             var social by remember(slug, st.token) { mutableStateOf(SocialState(signedIn = st.signedIn, likes = g.stats.likes, commentsLoading = true)) }
@@ -605,12 +607,13 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
                 else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Nx.Rose2, trackColor = Nx.Panel2)
             }
             is InstallState.Ready -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // как в магазине: «Удалить» слева, главное действие справа
+                if (s.installed) OutlinedButton(onClick = ia.uninstall, modifier = Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.uninstall), color = Nx.Text) }
                 when {
                     s.outdated -> Button(onClick = ia.download, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.update)) }
                     s.installed -> Button(onClick = ia.launch, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.open)) }
                     else -> Button(onClick = ia.install, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.install)) }
                 }
-                if (s.installed && !s.outdated) OutlinedButton(onClick = ia.install, modifier = Modifier.height(52.dp)) { Text(stringResource(R.string.installed), color = Nx.Muted) }
             }
         }
         }
