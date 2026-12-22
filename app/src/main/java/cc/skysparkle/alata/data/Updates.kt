@@ -63,7 +63,7 @@ object Updates {
 
     /**
      * Нужно ли обновлять: сравниваем versionCode установленного приложения с релизной сборкой на сервере,
-     * а если кода нет (ПК-игры, ссылки) — номер версии и сам файл. Бету у тестеров релизом не «откатываем».
+     * а если кода нет — номер версии и сам файл. Бету у тестеров релизом не «откатываем».
      */
     fun isOutdated(app: AlataApp, item: LibraryItem, remote: cc.skysparkle.alata.data.Game): Boolean {
         val code = remote.apkVersionCode
@@ -79,7 +79,7 @@ object Updates {
         val s = app.settings.state.value
         app.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("last", System.currentTimeMillis()).apply()
         checkSelf(app, auto)
-        val all = app.library.items.value.filter { app.library.isInstalled(it) }
+        val all = app.library.all().filter { app.library.isInstalled(it) }
         if (all.isEmpty()) return 0
         val (fromRepos, installed) = all.partition { it.slug.startsWith("repo:") }
         val remote = if (installed.isEmpty()) emptyMap() else app.api.updates(installed.map { it.slug }.distinct()).associateBy { it.slug }
@@ -145,7 +145,7 @@ object Updates {
         val next = app.library.download(g, f, wifiOnly)
         app.settings.addPending(next.downloadId)
         // старая сборка больше не нужна
-        app.library.items.value.filter { it.slug == item.slug && it.fileId != next.fileId }.forEach { app.library.remove(it) }
+        app.library.all().filter { it.slug == item.slug && it.fileId != next.fileId }.forEach { app.library.remove(it) }
     }
 
     private fun canNotify(ctx: Context) =
@@ -207,7 +207,7 @@ class DownloadDoneReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (app.settings.takePending(id)) {
-                    val item = app.library.items.value.firstOrNull { it.downloadId == id }
+                    val item = app.library.all().firstOrNull { it.downloadId == id }
                     if (item != null && app.library.canInstall()) runCatching { app.library.installBundle(item, silent = true) }
                 }
             } finally { done.finish() }

@@ -102,7 +102,7 @@ keyPassword=…
 ./gradlew testDebugUnitTest -Proborazzi.test.record=true
 ```
 
-Robolectric renders every screen without an emulator; screenshots land in `app/build/outputs/roborazzi`. `ApiTest` and `RootTest` run against a live server (`NOCTURNA_TEST_SERVER`, default `http://localhost:3000`) and are skipped when it isn't running.
+Robolectric renders every screen without an emulator; screenshots land in `app/build/outputs/roborazzi`. `ApiTest` and `RootTest` run against a live server (`ALATA_TEST_SERVER`, default `http://localhost:3000`) and are skipped when it isn't running.
 
 </details>
 

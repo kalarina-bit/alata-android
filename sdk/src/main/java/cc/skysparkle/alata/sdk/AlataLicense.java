@@ -91,7 +91,15 @@ public final class AlataLicense {
         String installer = installer(pm, self);
         if (!STORE.equals(installer)) return Result.NOT_FROM_STORE;
 
-        // 3. билет от магазина (Alata берёт его с сервера и хранит 14 дней)
+        // 3. билет отдаёт именно магазин, а не другое приложение с тем же адресом
+        try {
+            android.content.pm.ProviderInfo pi = pm.resolveContentProvider(TICKET.getAuthority(), 0);
+            if (pi == null || !STORE.equals(pi.packageName)) return Result.STORE_NOT_GENUINE;
+        } catch (Exception e) {
+            return Result.OFFLINE;
+        }
+
+        // 4. билет от магазина (Alata берёт его с сервера и хранит 14 дней)
         Cursor cur = null;
         try {
             ContentResolver cr = context.getContentResolver();

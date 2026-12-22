@@ -487,4 +487,5 @@
     <string name="interests_go">Подобрать</string>
     <string name="similar_apps">Похожие программы</string>
     <string name="you_may_like">Вам может понравиться</string>
+    <string name="hash_mismatch">Файл не совпал с опубликованным и удалён. Скачайте заново.</string>
 </resources>

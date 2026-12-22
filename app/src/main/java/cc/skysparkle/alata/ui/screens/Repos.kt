@@ -117,8 +117,10 @@ fun ReposScreen(startRepo: String, back: () -> Unit, openApp: (String, String) -
     val libItems by app.library.items.collectAsState()
     var picks by remember { mutableStateOf<List<RepoApp>>(emptyList()) }
     LaunchedEffect(libItems.size) {
-        val pkgs = libItems.filter { it.slug.startsWith("repo:") }.mapNotNull { it.packageName }
-            .filter { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.isSuccess }
+        val pkgs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            libItems.filter { it.slug.startsWith("repo:") }.mapNotNull { it.packageName }
+                .filter { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.isSuccess }
+        }
         picks = runCatching { app.api.repoRecommended(pkgs) }.getOrDefault(emptyList())
     }
     LaunchedEffect(repo, q) {

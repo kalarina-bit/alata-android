@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -45,6 +46,8 @@ data class LibraryItem(
     val iconUrl: String? = null,
     /** game или app */
     val kind: String = "game",
+    /** SHA-256 от сервера или репозитория: файл с другим хешем не ставим */
+    val sha256: String? = null,
 ) {
     val isBundle get() = SplitInstall.isBundle(filename)
 }
@@ -69,7 +72,18 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         p[key]?.let { runCatching { json.decodeFromString(ListSerializer(LibraryItem.serializer()), it) }.getOrNull() } ?: emptyList()
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    private suspend fun save(list: List<LibraryItem>) = ctx.prefs.edit { it[key] = json.encodeToString(ListSerializer(LibraryItem.serializer()), list) }
+    /**
+     * Список прямо из хранилища. Для фоновой работы: сразу после запуска процесса items ещё пуст,
+     * и уборка по пустому списку стёрла бы библиотеку.
+     */
+    suspend fun all(): List<LibraryItem> =
+        ctx.prefs.data.first()[key]?.let { runCatching { json.decodeFromString(ListSerializer(LibraryItem.serializer()), it) }.getOrNull() } ?: emptyList()
+
+    /** Изменить список атомарно: читаем и пишем внутри одной транзакции хранилища */
+    private suspend fun modify(f: (List<LibraryItem>) -> List<LibraryItem>) = ctx.prefs.edit { p ->
+        val cur = p[key]?.let { runCatching { json.decodeFromString(ListSerializer(LibraryItem.serializer()), it) }.getOrNull() } ?: emptyList()
+        p[key] = json.encodeToString(ListSerializer(LibraryItem.serializer()), f(cur))
+    }
 
     fun fileOf(item: LibraryItem): File = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), localName(item.slug.replace(':', '_'), item.fileId, item.filename))
 
@@ -93,12 +107,12 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         if (s.mature) req.addRequestHeader("Cookie", "nx_age=1")
         if (beta) req.addRequestHeader("Authorization", "Bearer ${s.token}")
         if (file.isApk) req.setMimeType(if (SplitInstall.isBundle(name)) "application/octet-stream" else APK_MIME)
-        val old = items.value.filter { it.slug == game.slug && it.fileId == file.id }
+        val old = all().filter { it.slug == game.slug && it.fileId == file.id }
         old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
         val id = dm.enqueue(req)
         val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size,
-            packageName = file.apk?.packageName, iconUrl = game.iconUrl, kind = game.kind)
-        save(items.value.filterNot { it.slug == game.slug && it.fileId == file.id } + item)
+            packageName = file.apk?.packageName, iconUrl = game.iconUrl, kind = game.kind, sha256 = file.sha256)
+        modify { l -> l.filterNot { it.slug == game.slug && it.fileId == file.id } + item }
         return item
     }
 
@@ -114,11 +128,11 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, localName(a.slug.replace(':', '_'), fileId, name))
             .setAllowedOverMetered(s.downloadNetwork != "wifi")
             .setMimeType(APK_MIME)
-        val old = items.value.filter { it.slug == a.slug }
+        val old = all().filter { it.slug == a.slug }
         old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
         val id = dm.enqueue(req)
-        val item = LibraryItem(a.slug, a.name, a.iconUrl, a.versionName, fileId, a.repoName, name, "android", id, a.size, packageName = a.packageName, iconUrl = a.iconUrl, kind = "app")
-        save(items.value.filterNot { it.slug == a.slug } + item)
+        val item = LibraryItem(a.slug, a.name, a.iconUrl, a.versionName, fileId, a.repoName, name, "android", id, a.size, packageName = a.packageName, iconUrl = a.iconUrl, kind = "app", sha256 = a.apkSha256.ifBlank { null })
+        modify { l -> l.filterNot { it.slug == a.slug } + item }
         return item
     }
 
@@ -152,7 +166,7 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
 
     suspend fun remove(item: LibraryItem) {
         fileOf(item).delete()
-        save(items.value.filterNot { it.slug == item.slug && it.fileId == item.fileId })
+        modify { l -> l.filterNot { it.slug == item.slug && it.fileId == item.fileId } }
     }
 
     /* ---------- уборка скачанных файлов ---------- */
@@ -166,20 +180,25 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
      * Удалить APK уже установленных приложений и «осиротевшие» файлы. Пакет запоминаем заранее —
      * без файла его иначе не узнать, а по нему работают «Открыть», «Удалить» и обновления.
      */
-    suspend fun cleanup(): Long {
+    suspend fun cleanup(): Long = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         var freed = 0L
         val keep = mutableSetOf<String>()
-        val updated = items.value.map { item ->
+        val pkgs = mutableMapOf<String, String>()
+        for (item in all()) {
             val f = fileOf(item)
-            if (isInstalled(item) && f.exists()) {
-                val pkg = apkPackage(item)
+            // удаляем, только если приложение поставлено (или обновлено) уже после загрузки этого файла:
+            // так не пропадёт скачанное, но ещё не установленное обновление
+            val installedAt = apkPackage(item)?.let { pkg -> runCatching { ctx.packageManager.getPackageInfo(pkg, 0).lastUpdateTime }.getOrNull() }
+            if (installedAt != null && installedAt >= item.addedAt - 60_000 && f.exists()) {
+                apkPackage(item)?.let { pkgs[f.name] = it }
                 freed += f.length(); f.delete()
-                item.copy(packageName = item.packageName ?: pkg)
-            } else { keep += f.name; item }
+            } else keep += f.name
         }
-        save(updated)
-        downloadsDir()?.listFiles()?.forEach { f -> if (f.name !in keep) { freed += f.length(); f.delete() } }
-        return freed
+        if (pkgs.isNotEmpty()) modify { l -> l.map { i -> pkgs[fileOf(i).name]?.let { if (i.packageName == null) i.copy(packageName = it) else i } ?: i } }
+        // «осиротевшие» файлы; свежие не трогаем — это может быть только что начатая загрузка
+        val fresh = System.currentTimeMillis() - 15 * 60_000L
+        downloadsDir()?.listFiles()?.forEach { f -> if (f.name !in keep && f.lastModified() < fresh && f.name !in pkgs) { freed += f.length(); f.delete() } }
+        freed
     }
 
     /* ---------- установка APK ---------- */
@@ -199,6 +218,11 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
      * и потом может обновлять его без лишних вопросов (Android 12+). silent — для автообновления.
      */
     suspend fun installBundle(item: LibraryItem, silent: Boolean = false): Int {
+        // файл должен совпасть с тем, что опубликовано: иначе удаляем и не ставим
+        if (!verify(item)) {
+            fileOf(item).delete()
+            throw SecurityException(ctx.getString(cc.skysparkle.alata.R.string.hash_mismatch))
+        }
         // Shizuku или root: ставим тихо, без окон; не получилось — обычной установкой
         val s = settings.state.value
         if (s.installMode != Privileged.MODE_SYSTEM && Privileged.ready(s.installMode)) {
@@ -206,6 +230,19 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
             if (ok) return -1
         }
         return SplitInstall.install(ctx, fileOf(item), silent, item.title)
+    }
+
+    /** Сверка SHA-256 скачанного файла (если хеш известен) */
+    suspend fun verify(item: LibraryItem): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val want = item.sha256?.lowercase()?.takeIf { it.length == 64 } ?: return@withContext true
+        val f = fileOf(item)
+        if (!f.exists()) return@withContext true
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        f.inputStream().buffered(1 shl 16).use { inp ->
+            val buf = ByteArray(1 shl 16)
+            while (true) { val n = inp.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+        }
+        md.digest().joinToString("") { "%02x".format(it) } == want
     }
 
     /** Пакет внутри скачанного APK и установлен ли он */
@@ -239,11 +276,15 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
      * Возвращает их адреса (для сигнала рекомендациям). Программы из репозиториев не считаются.
      */
     suspend fun removedSinceLastCheck(): List<String> {
-        val now = items.value.filter { !it.slug.startsWith("repo:") && isInstalled(it) }.map { it.slug }.toSet()
+        // список берём из хранилища, а не из items: сразу после запуска он ещё может быть пуст
+        val list = all().ifEmpty { return emptyList() }
+        val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            list.filter { !it.slug.startsWith("repo:") && isInstalled(it) }.map { it.slug }.toSet()
+        }
         var gone = emptyList<String>()
         ctx.prefs.edit { p ->
             val before = p[seenKey]?.split('\n')?.filter { it.isNotBlank() }?.toSet()
-            val known = items.value.map { it.slug }.toSet()
+            val known = list.map { it.slug }.toSet()
             if (before != null) gone = (before - now).filter { it in known }
             p[seenKey] = now.joinToString("\n")
         }

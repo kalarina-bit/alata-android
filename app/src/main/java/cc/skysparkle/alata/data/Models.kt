@@ -86,6 +86,8 @@ data class GameFile(
     val channel: String = "stable",
     /** Скачивание с ключом: нужно для бета-сборок */
     @SerialName("download_url") val downloadUrl: String = "",
+    /** SHA-256 файла — сверяем перед установкой */
+    val sha256: String? = null,
 )
 
 /** Что сервер прочитал внутри APK/APKS/XAPK */

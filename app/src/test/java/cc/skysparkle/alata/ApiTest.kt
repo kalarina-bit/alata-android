@@ -6,9 +6,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Проверка клиента на живом сервере Alata (NOCTURNA_TEST_SERVER, по умолчанию http://localhost:3000); без сервера тест пропускается */
+/** Проверка клиента на живом сервере Alata (ALATA_TEST_SERVER, по умолчанию http://localhost:3000); без сервера тест пропускается */
 class ApiTest {
-    private val server = System.getenv("NOCTURNA_TEST_SERVER") ?: "http://localhost:3000"
+    private val server = System.getenv("ALATA_TEST_SERVER") ?: "http://localhost:3000"
     private val up = runCatching { java.net.URL("$server/healthz").openConnection().apply { connectTimeout = 1500 }.getInputStream().close(); true }.getOrDefault(false)
 
     @Test fun endpoints() = runBlocking {

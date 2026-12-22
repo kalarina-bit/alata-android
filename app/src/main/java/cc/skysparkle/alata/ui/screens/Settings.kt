@@ -123,7 +123,8 @@ private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, registe
             trimCaches = {
                 scope.launch {
                     val ok = cc.skysparkle.alata.data.Privileged.trimAllCaches(app.settings.state.value.installMode)
-                    android.widget.Toast.makeText(app, app.getString(if (ok) R.string.caches_trimmed else R.string.root_missing), android.widget.Toast.LENGTH_SHORT).show()
+                    val err = if (app.settings.state.value.installMode == "shizuku") R.string.shizuku_not_running else R.string.root_missing
+                    android.widget.Toast.makeText(app, app.getString(if (ok) R.string.caches_trimmed else err), android.widget.Toast.LENGTH_SHORT).show()
                 }
             },
             cleanup = {

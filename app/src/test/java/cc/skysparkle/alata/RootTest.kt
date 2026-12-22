@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w400dp-h890dp-xxhdpi", application = AlataApp::class)
 class RootTest {
     @get:Rule val rule = createComposeRule()
-    private val server = System.getenv("NOCTURNA_TEST_SERVER") ?: "http://localhost:3000"
+    private val server = System.getenv("ALATA_TEST_SERVER") ?: "http://localhost:3000"
     private val up = runCatching { java.net.URL("$server/healthz").openStream().close(); true }.getOrDefault(false)
 
     @Test fun bottomBarOnGamePage() {

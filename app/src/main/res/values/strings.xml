@@ -480,4 +480,5 @@
     <string name="interests_go">Show picks</string>
     <string name="similar_apps">Similar apps</string>
     <string name="you_may_like">You may like</string>
+    <string name="hash_mismatch">The file doesn’t match the published one and was deleted. Download it again.</string>
 </resources>
