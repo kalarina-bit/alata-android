@@ -267,7 +267,8 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                 Readable(900) { ReposScreen(e.arguments?.getString("repo").orEmpty(), back = { nav.popBackStack() }, openApp = { r, p -> nav.navigate("repo/${enc(r)}/${enc(p)}") }) }
             }
             composable("repo/{repo}/{pkg}", arguments = listOf(navArgument("repo") { type = NavType.StringType }, navArgument("pkg") { type = NavType.StringType })) { e ->
-                Readable(900) { RepoAppScreen(e.arguments?.getString("repo").orEmpty(), e.arguments?.getString("pkg").orEmpty(), back = { nav.popBackStack() }) }
+                Readable(900) { RepoAppScreen(e.arguments?.getString("repo").orEmpty(), e.arguments?.getString("pkg").orEmpty(), back = { nav.popBackStack() },
+                    openApp = { r, p -> nav.navigate("repo/${enc(r)}/${enc(p)}") }) }
             }
             composable("library") { Readable(900) { Box(Modifier.statusBarsPadding()) { LibraryScreen(game) } } }
             composable("settings") {

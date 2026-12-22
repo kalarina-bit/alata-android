@@ -232,6 +232,24 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         } catch (_: PackageManager.NameNotFoundException) { null }
     }
 
+    private val seenKey = stringPreferencesKey("installed_seen")
+
+    /**
+     * Сверка установленного: игры из библиотеки, которые были установлены, а теперь нет, — удалены.
+     * Возвращает их адреса (для сигнала рекомендациям). Программы из репозиториев не считаются.
+     */
+    suspend fun removedSinceLastCheck(): List<String> {
+        val now = items.value.filter { !it.slug.startsWith("repo:") && isInstalled(it) }.map { it.slug }.toSet()
+        var gone = emptyList<String>()
+        ctx.prefs.edit { p ->
+            val before = p[seenKey]?.split('\n')?.filter { it.isNotBlank() }?.toSet()
+            val known = items.value.map { it.slug }.toSet()
+            if (before != null) gone = (before - now).filter { it in known }
+            p[seenKey] = now.joinToString("\n")
+        }
+        return gone
+    }
+
     fun isInstalled(item: LibraryItem): Boolean {
         val pkg = apkPackage(item) ?: return false
         return try { ctx.packageManager.getPackageInfo(pkg, 0); true } catch (_: PackageManager.NameNotFoundException) { false }

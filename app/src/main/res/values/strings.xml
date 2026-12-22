@@ -83,7 +83,7 @@
     <string name="show_mature">Show 18+ games</string>
     <string name="show_mature_desc">Games for adults stay hidden until you confirm your age.</string>
     <string name="age_title">Are you 18 or older?</string>
-    <string name="age_text">Some games on Alata contain content for adults. Confirm that you are at least 18 and that such content is legal where you live.</string>
+    <string name="age_text">Some games on Alata are for adults. Confirm you are 18+ and such content is legal where you live.</string>
     <string name="age_yes">I’m 18 or older</string>
     <string name="server">Server</string>
     <string name="server_desc">Address of a Alata site</string>
@@ -106,7 +106,7 @@
     <string name="in_browser">Plays in browser</string>
     <string name="open_in_browser">Open in browser</string>
     <string name="install_permission">Allow installing games</string>
-    <string name="install_permission_text">Android asks for permission before an app can install game builds. Turn on “Allow from this source” for Alata.</string>
+    <string name="install_permission_text">To install games, turn on “Allow from this source” for Alata.</string>
     <string name="open_settings">Open settings</string>
     <string name="external_file">On another site</string>
     <string name="by_dev">by %1$s</string>
@@ -385,7 +385,7 @@
     <string name="events_now">Events happening now</string>
     <string name="coming_soon_prereg">Coming soon · pre-register</string>
     <string name="review_queue">Review</string>
-    <string name="review_intro">New games and apps go live only after players confirm they work and a moderator approves them Help by testing a build.</string>
+    <string name="review_intro">New games and apps go live after players confirm they work and a moderator approves. Help by testing a build.</string>
     <string name="review_guide">Reviewer guide</string>
     <string name="review_empty">Nothing waiting for review right now.</string>
     <string name="changes_requested">Changes requested</string>
@@ -474,4 +474,10 @@
     <string name="tile_on">On</string>
     <string name="tile_off">Off</string>
     <string name="check_updates_now">Check for updates</string>
+    <string name="rising">Rising</string>
+    <string name="hidden_gems">Hidden gems</string>
+    <string name="interests_title">What do you like?</string>
+    <string name="interests_go">Show picks</string>
+    <string name="similar_apps">Similar apps</string>
+    <string name="you_may_like">You may like</string>
 </resources>

@@ -84,6 +84,7 @@ class Api(
             when (v) {
                 is Boolean -> put(k, kotlinx.serialization.json.JsonPrimitive(v))
                 is Number -> put(k, kotlinx.serialization.json.JsonPrimitive(v))
+                is List<*> -> put(k, kotlinx.serialization.json.JsonArray(v.map { kotlinx.serialization.json.JsonPrimitive(it.toString()) }))
                 null -> {}
                 else -> put(k, kotlinx.serialization.json.JsonPrimitive(v.toString()))
             }
@@ -102,11 +103,18 @@ class Api(
     suspend fun myRatings() = get(url("/me/ratings"), ListSerializer(MyRating.serializer()), 0).data
     suspend fun recommendations() = get(url("/recommendations"), Recommendations.serializer(), 0).data
 
-    /** Сигнал для рекомендаций: view, install, hide (не интересно), unhide. Ошибки не важны. */
+    /** Первый запуск: выбранные жанры становятся стартовой историей подборки */
+    suspend fun interests(genres: List<String>, kind: String) = withContext(Dispatchers.IO) {
+        if (!config().track) return@withContext
+        runCatching { send(url("/interests"), "POST", obj("genres" to genres, "kind" to kind, "mature" to config().mature)) }
+        clearCache()
+    }
+
+    /** Сигнал для рекомендаций: view, install, uninstall, hide (не интересно), unhide. Ошибки не важны. */
     suspend fun event(slug: String, kind: String) = withContext(Dispatchers.IO) {
         if (!config().track) return@withContext
         runCatching { send(url("/events"), "POST", obj("game" to slug, "kind" to kind)) }
-        if (kind == "hide" || kind == "install") clearCache()
+        if (kind != "view") clearCache()
     }
 
     /* ---------- вход и регистрация без WebView ---------- */
@@ -177,6 +185,10 @@ class Api(
     suspend fun repoApps(q: String = "", repo: String = "", offset: Int = 0, sort: String = ""): List<RepoApp> =
         get(url("/repos/apps", "q" to q, "repo" to repo, "offset" to offset.takeIf { it > 0 }, "sort" to sort, "lang" to lang()), ListSerializer(RepoApp.serializer()), 5 * 60_000).data
     suspend fun repoApp(repo: String, pkg: String): RepoApp = get(url("/repos/apps/$repo/$pkg", "lang" to lang()), RepoApp.serializer(), 5 * 60_000).data
+    suspend fun repoSimilar(repo: String, pkg: String): List<RepoApp> =
+        get(url("/repos/apps/$repo/$pkg/similar", "lang" to lang()), ListSerializer(RepoApp.serializer()), 30 * 60_000).data
+    suspend fun repoRecommended(pkgs: List<String>): List<RepoApp> =
+        if (pkgs.isEmpty()) emptyList() else get(url("/repos/recommended", "packages" to pkgs.joinToString(","), "lang" to lang()), ListSerializer(RepoApp.serializer()), 30 * 60_000).data
     suspend fun repoUpdates(pkgs: List<String>): List<RepoApp> =
         if (pkgs.isEmpty()) emptyList() else get(url("/repos/updates", "packages" to pkgs.joinToString(",")), ListSerializer(RepoApp.serializer()), 0).data
 

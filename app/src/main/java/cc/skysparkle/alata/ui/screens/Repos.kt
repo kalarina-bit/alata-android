@@ -113,6 +113,14 @@ fun ReposScreen(startRepo: String, back: () -> Unit, openApp: (String, String) -
     var end by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
     val state = rememberLazyListState()
+    val ctx = LocalContext.current
+    val libItems by app.library.items.collectAsState()
+    var picks by remember { mutableStateOf<List<RepoApp>>(emptyList()) }
+    LaunchedEffect(libItems.size) {
+        val pkgs = libItems.filter { it.slug.startsWith("repo:") }.mapNotNull { it.packageName }
+            .filter { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.isSuccess }
+        picks = runCatching { app.api.repoRecommended(pkgs) }.getOrDefault(emptyList())
+    }
     LaunchedEffect(repo, q) {
         delay(if (q.isBlank()) 0 else 350)
         loading = true; end = false; page = 0
@@ -152,6 +160,11 @@ fun ReposScreen(startRepo: String, back: () -> Unit, openApp: (String, String) -
                 repos.forEach { r -> FilterPill("${r.name} · ${r.apps}", repo == r.key) { repo = r.key } }
             }
     LazyColumn(Modifier.fillMaxSize(), state = state) {
+        if (q.isBlank() && picks.isNotEmpty()) item(key = "picks") {
+            Text(stringResource(R.string.you_may_like), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 10.dp))
+            RepoIconRow(picks) { openApp(it.repo, it.packageName) }
+            Spacer(Modifier.height(12.dp))
+        }
         items(list, key = { it.slug }) { a -> RepoRow(a) { openApp(a.repo, a.packageName) } }
         item {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -163,6 +176,18 @@ fun ReposScreen(startRepo: String, back: () -> Unit, openApp: (String, String) -
             Spacer(Modifier.height(90.dp))
         }
     }
+    }
+}
+
+@Composable
+private fun RepoIconRow(list: List<RepoApp>, onClick: (RepoApp) -> Unit) {
+    LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(list, key = { it.slug }) { a ->
+            Column(Modifier.width(84.dp).clip(RoundedCornerShape(14.dp)).clickable { onClick(a) }.padding(2.dp)) {
+                Art(a.iconUrl, Modifier.size(80.dp).border(1.dp, Nx.Line, RoundedCornerShape(20.dp)), RoundedCornerShape(20.dp), androidx.compose.ui.layout.ContentScale.Fit)
+                Text(a.name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
     }
 }
 
@@ -180,13 +205,15 @@ private fun RepoRow(a: RepoApp, onClick: () -> Unit) {
 
 /** Страница программы из репозитория: установка, обновление, открыть, удалить */
 @Composable
-fun RepoAppScreen(repo: String, pkg: String, back: () -> Unit) {
+fun RepoAppScreen(repo: String, pkg: String, back: () -> Unit, openApp: (String, String) -> Unit = { _, _ -> }) {
     val app = LocalApp.current!!
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var a by remember { mutableStateOf<RepoApp?>(null) }
     var error by remember { mutableStateOf(false) }
     LaunchedEffect(repo, pkg) { runCatching { app.api.repoApp(repo, pkg) }.onSuccess { a = it }.onFailure { error = true } }
+    var similar by remember { mutableStateOf<List<RepoApp>>(emptyList()) }
+    LaunchedEffect(repo, pkg) { similar = runCatching { app.api.repoSimilar(repo, pkg) }.getOrDefault(emptyList()) }
     val items by app.library.items.collectAsState()
     val ra = a
     if (ra == null) {
@@ -276,8 +303,12 @@ fun RepoAppScreen(repo: String, pkg: String, back: () -> Unit) {
                 }
                 Text(ra.packageName, style = MaterialTheme.typography.labelSmall, color = Nx.Dim, modifier = Modifier.padding(top = 16.dp))
             }
-            Spacer(Modifier.height(90.dp))
         }
+        if (similar.isNotEmpty()) item {
+            Text(stringResource(R.string.similar_apps), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 10.dp))
+            RepoIconRow(similar) { openApp(it.repo, it.packageName) }
+        }
+        item { Spacer(Modifier.height(90.dp)) }
     }
 }
 

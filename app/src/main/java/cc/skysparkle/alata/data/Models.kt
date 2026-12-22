@@ -345,6 +345,8 @@ data class Home(
     @SerialName("for_you") val forYou: List<Game> = emptyList(),
     val because: List<BecauseRow> = emptyList(),
     @SerialName("top_charts") val topCharts: List<Game> = emptyList(),
+    @SerialName("hidden_gems") val hiddenGems: List<Game> = emptyList(),
+    val rising: List<Game> = emptyList(),
     val events: List<GameEvent> = emptyList(),
     @SerialName("game_of_week") val gameOfWeek: Promoted? = null,
     val banner: Promoted? = null,

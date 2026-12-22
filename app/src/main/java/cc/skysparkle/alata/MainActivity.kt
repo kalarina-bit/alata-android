@@ -32,6 +32,12 @@ class MainActivity : ComponentActivity() {
         // уведомления об обновлениях: спрашиваем один раз (Android 13+)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             lifecycleScope.launch { if (app.settings.firstNotificationAsk()) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        // удалённые игры — сигнал «не понравилось» для подборки
+        lifecycle.addObserver(androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) app.scope.launch {
+                runCatching { app.library.removedSinceLastCheck().forEach { app.api.event(it, "uninstall") } }
+            }
+        })
         setContent {
             CompositionLocalProvider(LocalApp provides app) {
                 AlataTheme { AlataRoot(deepLink, startTab) }

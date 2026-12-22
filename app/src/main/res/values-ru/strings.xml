@@ -82,7 +82,7 @@
     <string name="show_mature">Показывать игры 18+</string>
     <string name="show_mature_desc">Игры для взрослых скрыты, пока вы не подтвердите возраст.</string>
     <string name="age_title">Вам есть 18?</string>
-    <string name="age_text">Часть игр на Alata содержит контент для взрослых. Подтвердите, что вам есть 18 лет и такой контент разрешён там, где вы живёте.</string>
+    <string name="age_text">Часть игр на Alata — для взрослых. Подтвердите, что вам есть 18 и такой контент разрешён там, где вы живёте.</string>
     <string name="age_yes">Мне есть 18</string>
     <string name="server">Сервер</string>
     <string name="server_desc">Адрес сайта Alata</string>
@@ -105,7 +105,7 @@
     <string name="in_browser">Играть в браузере</string>
     <string name="open_in_browser">Открыть в браузере</string>
     <string name="install_permission">Разрешите установку игр</string>
-    <string name="install_permission_text">Android просит разрешение, прежде чем приложение сможет устанавливать сборки игр. Включите «Разрешить установку из этого источника» для Alata.</string>
+    <string name="install_permission_text">Чтобы ставить игры, включите для Alata «Разрешить установку из этого источника».</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="external_file">На другом сайте</string>
     <string name="by_dev">от %1$s</string>
@@ -388,7 +388,7 @@
     <string name="events_now">События</string>
     <string name="coming_soon_prereg">Скоро выйдут · предрегистрация</string>
     <string name="review_queue">Проверка</string>
-    <string name="review_intro">Новые игры и приложения публикуются только после того, как игроки подтвердят, что они работают, и модератор одобрит Помогите: проверьте сборку.</string>
+    <string name="review_intro">Новые игры и приложения выходят, когда игроки подтвердят, что всё работает, а модератор одобрит. Помогите — проверьте сборку.</string>
     <string name="review_guide">Документация проверяющего</string>
     <string name="review_empty">Сейчас нечего проверять.</string>
     <string name="changes_requested">Нужны исправления</string>
@@ -481,4 +481,10 @@
     <string name="tile_on">Вкл.</string>
     <string name="tile_off">Выкл.</string>
     <string name="check_updates_now">Проверить обновления</string>
+    <string name="rising">Набирают популярность</string>
+    <string name="hidden_gems">Скрытые жемчужины</string>
+    <string name="interests_title">Что вам нравится?</string>
+    <string name="interests_go">Подобрать</string>
+    <string name="similar_apps">Похожие программы</string>
+    <string name="you_may_like">Вам может понравиться</string>
 </resources>

@@ -124,6 +124,7 @@ fun DiscoverScreen(a: DiscoverActions, kind: String = "game") {
         is Load.Ok -> DiscoverContent(
             s.value, a, onHide = { g -> scope.launch { app.api.event(g.slug, "hide") } },
             askRecs = !st.personalized, enableRecs = { scope.launch { enableRecs(app, true) } },
+            onInterests = { gs -> scope.launch { app.api.interests(gs, kind); load.reload() } },
             avatar = st.avatarUrl.ifBlank { null }, name = st.displayName.ifBlank { st.username }, signedIn = st.signedIn, kind = kind,
         )
     }
@@ -132,6 +133,7 @@ fun DiscoverScreen(a: DiscoverActions, kind: String = "game") {
 @Composable
 fun DiscoverContent(
     h: Home, a: DiscoverActions, onHide: (Game) -> Unit = {}, askRecs: Boolean = false, enableRecs: () -> Unit = {},
+    onInterests: (List<String>) -> Unit = {},
     avatar: String? = null, name: String = "", signedIn: Boolean = false, kind: String = "game",
 ) {
     val hidden = remember(h) { mutableStateListOf<Int>() }
@@ -147,6 +149,7 @@ fun DiscoverContent(
         }
         h.gameOfWeek?.let { p -> item(key = "week") { WeekCard(p, Modifier.padding(horizontal = 20.dp).padding(top = 18.dp)) { open(p.game.slug) } } }
         if (askRecs) item(key = "ask-recs") { RecsPrompt(enableRecs) }
+        else if (!h.personal && h.genres.size >= 3) item(key = "interests") { InterestPicker(h.genres, onInterests) }
         if (h.events.isNotEmpty()) item(key = "events") {
             Section(stringResource(R.string.events_now)) { EventsRow(h.events) { e -> open(e.game.slug) } }
         }
@@ -171,6 +174,10 @@ fun DiscoverContent(
         // одна и та же игра не повторяется в соседних разделах: показываем её там, где она встретилась первой
         val seen = (h.featured + recs + h.because.flatMap { it.games } + (if (h.personal) h.topCharts else emptyList())).map { it.id }.toMutableSet()
         fun fresh(list: List<cc.skysparkle.alata.data.Game>) = list.filter { seen.add(it.id) }
+        val riseList = fresh(h.rising)
+        val gemList = fresh(h.hiddenGems)
+        if (riseList.size >= 3) item(key = "rising") { Section(stringResource(R.string.rising)) { PlayColumns(riseList, open) } }
+        if (gemList.size >= 3) item(key = "gems") { Section(stringResource(R.string.hidden_gems)) { PlayIconRow(gemList, open) } }
         val newList = fresh(h.fresh)
         val updList = fresh(h.updated)
         if (newList.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(newList, open) } }
@@ -198,6 +205,30 @@ private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
 }
 
 /** Приглашение включить личные рекомендации (по умолчанию выключены) */
+/** Без истории: человек отмечает интересные жанры — так подборка появляется сразу */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (List<String>) -> Unit) {
+    val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val picked = remember { mutableStateListOf<String>() }
+    Column(
+        Modifier.padding(horizontal = 16.dp).padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(20.dp)).padding(16.dp),
+    ) {
+        Text(stringResource(R.string.interests_title), style = MaterialTheme.typography.titleMedium)
+        FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            genres.take(12).forEach { g ->
+                FilterPill(g.name.pick(lang).ifBlank { g.key }, g.key in picked) { if (g.key in picked) picked -= g.key else picked += g.key }
+            }
+        }
+        Text(
+            stringResource(R.string.interests_go), style = MaterialTheme.typography.labelLarge, color = if (picked.isEmpty()) Nx.Muted else Nx.Bg,
+            modifier = Modifier.padding(top = 14.dp).clip(CircleShape).background(if (picked.isEmpty()) Nx.Bg3 else Nx.Rose)
+                .clickable(enabled = picked.isNotEmpty()) { done(picked.toList()) }.padding(horizontal = 18.dp, vertical = 10.dp),
+        )
+    }
+}
+
 @Composable
 private fun RecsPrompt(enable: () -> Unit) {
     Row(
