@@ -103,13 +103,15 @@ object Updates {
     private suspend fun checkSelf(app: AlataApp, auto: Boolean) {
         val rel = app.api.appRelease() ?: return
         if (rel.versionCode <= cc.skysparkle.alata.BuildConfig.VERSION_CODE) return
+        if (rel.packageName.isNotBlank() && rel.packageName != app.packageName) return
         val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
         if (prefs.getInt("self_done", 0) == rel.versionCode) return
         val slug = rel.url.substringAfterLast("/g/").substringBefore("/").ifBlank { return }
         if (auto && app.library.canInstall()) {
             runCatching {
                 val g = app.api.game(slug)
-                val f = g.apk ?: return
+                // только сборка с тем же пакетом — иначе это было бы другое приложение
+                val f = g.files.firstOrNull { it.apk?.packageName == app.packageName && it.channel == "stable" && it.available } ?: return
                 val next = app.library.download(g, f, app.settings.state.value.autoUpdate == "wifi")
                 app.settings.addPending(next.downloadId)
                 prefs.edit().putInt("self_done", rel.versionCode).apply()
@@ -206,7 +208,7 @@ class DownloadDoneReceiver : BroadcastReceiver() {
         val done = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (app.settings.takePending(id)) {
+                if (app.library.downloadOk(id) && app.settings.takePending(id)) {
                     val item = app.library.all().firstOrNull { it.downloadId == id }
                     if (item != null && app.library.canInstall()) runCatching { app.library.installBundle(item, silent = true) }
                 }

@@ -148,6 +148,9 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         }
     }
 
+    /** Загрузка действительно завершилась успешно (а не просто пришло сообщение о ней) */
+    fun downloadOk(id: Long): Boolean = runCatching { query(id)?.ok == true }.getOrDefault(false)
+
     private fun query(id: Long): DownloadProgress? {
         if (id < 0) return null
         dm.query(DownloadManager.Query().setFilterById(id)).use { c ->
