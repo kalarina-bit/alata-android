@@ -276,8 +276,12 @@ data class Genre(val key: String, val games: Int = 0, @SerialName("art_url") val
 
 /** Тег из словаря сайта: ключ и название на двух языках */
 @Serializable
-data class TagName(val key: String, val en: String = "", val ru: String = "") {
-    fun pick(lang: String) = if (lang == "ru" && ru.isNotBlank()) ru else en.ifBlank { key }
+data class TagName(val key: String, val en: String = "", val ru: String = "", val de: String = "") {
+    fun pick(lang: String) = when {
+        lang == "ru" && ru.isNotBlank() -> ru
+        lang == "de" && de.isNotBlank() -> de
+        else -> en.ifBlank { key }
+    }
 }
 
 @Serializable
@@ -374,8 +378,12 @@ data class Developer(
 data class Label(val key: String, val kind: String = "warn", val name: Localized = Localized(), val description: Localized = Localized())
 
 @Serializable
-data class Localized(val en: String = "", val ru: String = "") {
-    fun pick(lang: String) = if (lang == "ru" && ru.isNotBlank()) ru else en
+data class Localized(val en: String = "", val ru: String = "", val de: String = "") {
+    fun pick(lang: String) = when {
+        lang == "ru" && ru.isNotBlank() -> ru
+        lang == "de" && de.isNotBlank() -> de
+        else -> en
+    }
 }
 
 @Serializable

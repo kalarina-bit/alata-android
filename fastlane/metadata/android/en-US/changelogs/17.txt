@@ -1,4 +1,5 @@
 • New signing key: uninstall the old version and install again
+• German language
 • Pick interests on first launch, Rising and Hidden gems
 • Similar apps from repositories
 • SHA-256 check before installing

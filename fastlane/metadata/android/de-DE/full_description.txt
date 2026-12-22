@@ -1,0 +1,12 @@
+<p>Alata ist ein Store für unabhängige Spiele und Apps, veröffentlicht von den Menschen, die sie machen.</p>
+<ul>
+<li>Für dich, Charts, Im Aufwind, Verborgene Perlen und Genres</li>
+<li>APK, APKS und XAPK installieren, Buttons zum Öffnen und Deinstallieren, automatische Updates</li>
+<li>Apps aus F-Droid, IzzyOnDroid, Guardian Project und Kali NetHunter, mit Updates</li>
+<li>Stille Installation mit Shizuku oder Root, Aufräumen von Downloads, Schnelleinstellungen-Kacheln</li>
+<li>Markierungen zeigen, was dich erwartet: Werbung, nur online, Bezahlinhalte, funktioniert offline</li>
+<li>Bewerten, liken, kommentieren und Entwicklern folgen</li>
+<li>Persönliche Empfehlungen nach Wunsch</li>
+</ul>
+<p>Keine Werbung, keine Tracker oder Analysen von Dritten. Die App verbindet sich mit dem Alata-Server und lädt Apps aus Repositorys von deren eigenen Servern.</p>
+<p>Einige Spiele sind nur für Erwachsene. Sie bleiben ausgeblendet, bis du dein Alter in den Einstellungen bestätigst.</p>

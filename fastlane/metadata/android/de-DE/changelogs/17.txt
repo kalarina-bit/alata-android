@@ -1,0 +1,6 @@
+• Neuer Signaturschlüssel: App neu installieren
+• Deutsche Sprache
+• Interessen beim ersten Start, „Im Aufwind“, „Verborgene Perlen“
+• Ähnliche Apps aus Repositorys
+• SHA-256-Prüfung vor der Installation
+• Links öffnen sich direkt in der App

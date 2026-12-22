@@ -50,6 +50,7 @@ class Api(
         val req = Request.Builder().url(u)
             .header("User-Agent", "AlataAndroid/${BuildConfig.VERSION_NAME}")
             .header("Accept", "application/json")
+            .header("Accept-Language", lang())
             .apply { auth()?.let { header("Authorization", "Bearer $it") } }
             // случайный id установки: по нему сервер подбирает рекомендации, пока человек не вошёл
             .apply { config().clientId?.takeIf { it.isNotBlank() }?.let { header("X-Client-Id", it) } }
@@ -128,7 +129,7 @@ class Api(
     suspend fun verify(email: String, code: String, device: String) =
         write("POST", url("/auth/verify"), obj("email" to email, "code" to code, "device" to device), AuthResult.serializer())
     suspend fun resend(email: String) = write("POST", url("/auth/resend"), obj("email" to email, "lang" to lang()), ResendResult.serializer())
-    private fun lang() = if (java.util.Locale.getDefault().language == "ru") "ru" else "en"
+    private fun lang() = when (java.util.Locale.getDefault().language) { "ru" -> "ru"; "de" -> "de"; else -> "en" }
     suspend fun setRecommendations(enabled: Boolean) = withContext(Dispatchers.IO) { send(url("/me/recommendations"), "PUT", obj("enabled" to enabled)); clearCache() }
     suspend fun clearHistory() = withContext(Dispatchers.IO) { send(url("/me/history"), "DELETE"); clearCache() }
     suspend fun labels() = get(url("/labels"), ListSerializer(Label.serializer()), 3_600_000).data
