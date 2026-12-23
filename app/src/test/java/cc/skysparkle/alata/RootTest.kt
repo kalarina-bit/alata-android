@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
@@ -123,4 +124,35 @@ class RootTest {
     }
 
     /** Репозитории F-Droid-формата: список и страница программы (данные — с локального сервера) */
+
+    /** Игра → жанр / 18+ → стрелка «Назад» в поиске (и системная «Назад») возвращает на страницу игры */
+    @Test fun genreFromGameGoesBack() {
+        assumeTrue(up)
+        val app = ApplicationProvider.getApplicationContext<AlataApp>()
+        runBlocking { app.settings.setServer(server); app.settings.setMature(true) }
+        rule.waitUntil(5_000) { app.settings.state.value.server == server }
+        var dispatcher: androidx.activity.OnBackPressedDispatcher? = null
+        rule.setContent {
+            dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            CompositionLocalProvider(LocalApp provides app) { AlataTheme { AlataRoot("$server/g/moonlit-academy".toUri()) } }
+        }
+        fun settle() { rule.mainClock.advanceTimeBy(1000); rule.waitForIdle() }
+        fun onGame() = rule.waitUntil(20_000) { rule.onAllNodes(hasText("velvetdev")).fetchSemanticsNodes().isNotEmpty() }
+        val count = androidx.compose.ui.test.SemanticsMatcher("results count") { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { Regex("^\\d+ games?$").matches(it.text) } == true }
+        fun inResults() = rule.waitUntil(20_000) { rule.onAllNodes(count).fetchSemanticsNodes().isNotEmpty() }
+        onGame(); settle()
+        // жанр
+        rule.onAllNodes(hasText("Visual novel"))[0].performClick(); settle()
+        inResults()
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/44_genre_from_game.png")
+        rule.onAllNodes(hasContentDescription("Back"))[0].performClick(); settle()
+        onGame()
+        check(rule.onAllNodes(hasText("Moonlit Academy")).fetchSemanticsNodes().isNotEmpty()) { "arrow did not return to game" }
+        // 18+ и системная кнопка «Назад»
+        rule.onAllNodes(hasText("18+"))[0].performClick(); settle()
+        inResults()
+        rule.runOnIdle { dispatcher!!.onBackPressed() }; settle()
+        onGame()
+        check(rule.onAllNodes(hasText("Moonlit Academy")).fetchSemanticsNodes().isNotEmpty()) { "system back did not return to game" }
+    }
 }

@@ -156,7 +156,7 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
         // без нижней панели содержимое не должно уходить под системные кнопки
         Box(Modifier.weight(1f).fillMaxHeight().then(if (wideNav || !showNav) Modifier.navigationBarsPadding() else Modifier)) {
         // внутренние экраны выезжают справа; вкладки сменяются затуханием
-        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("review") || r.startsWith("auth")) }
+        val inner = { r: String? -> r != null && (r.startsWith("game/") || r.startsWith("filter") || r.startsWith("dev/") || r.startsWith("devlog/") || r == "settings" || r.startsWith("top") || r == "account" || r == "notifications" || r == "reviews" || r.startsWith("review") || r.startsWith("auth")) }
         NavHost(
             nav, startDestination = "discover", modifier = Modifier.fillMaxSize(),
             enterTransition = {
@@ -219,6 +219,16 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                     BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty(), a?.getString("label").orEmpty(), a?.getString("adult") == "1"), game)
                 }
             }
+            // те же результаты поверх страницы игры: стрелка и «Назад» возвращают к игре
+            composable(
+                "filter?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}&kind={kind}&label={label}&adult={adult}",
+                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag", "kind", "label", "adult").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
+            ) { e ->
+                val a = e.arguments
+                Box(Modifier.statusBarsPadding()) {
+                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty(), a?.getString("label").orEmpty(), a?.getString("adult") == "1"), game, back = { nav.popBackStack() })
+                }
+            }
             composable("account") {
                 Readable {
                 cc.skysparkle.alata.ui.screens.AccountScreen(
@@ -272,10 +282,10 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
             composable("game/{slug}", arguments = listOf(navArgument("slug") { type = NavType.StringType })) { e ->
                 GameScreen(e.arguments?.getString("slug").orEmpty(), GameActions(
                     back = { nav.popBackStack() }, openDeveloper = dev, openDevlog = devlog,
-                    openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
-                    openGenre = { g, kind -> nav.switchTab("browse?genre=${enc(g)}" + if (kind == "app") "&kind=app" else "") },
-                    openLabel = { l -> nav.switchTab("browse?label=${enc(l)}") },
-                    openAdult = { nav.switchTab("browse?adult=1") },
+                    openTag = { t -> nav.navigate("filter?tag=${enc(t)}") },
+                    openGenre = { g, kind -> nav.navigate("filter?genre=${enc(g)}" + if (kind == "app") "&kind=app" else "") },
+                    openLabel = { l -> nav.navigate("filter?label=${enc(l)}") },
+                    openAdult = { nav.navigate("filter?adult=1") },
                     openSimilar = game,
                     login = login,
                 ))

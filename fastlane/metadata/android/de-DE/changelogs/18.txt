@@ -1,7 +1,7 @@
 • Neues Aussehen im Stil von itch.io: dunkel, Lato
 • Devlogs wie auf itch.io
 • Reihen und Suche als itch.io-Karten
-• Genre, Label oder 18+ zeigt passende Spiele
+• Genre, Label oder 18+ zeigt passende Spiele, „Zurück“ führt zum Spiel
 • Labels eingeklappt, Bewertung führt zu Rezensionen
 • Plakette „Neu“ in deinen Empfehlungen
 • „Öffnen“ direkt nach der Installation

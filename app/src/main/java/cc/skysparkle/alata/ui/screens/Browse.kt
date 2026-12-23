@@ -86,7 +86,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false, val tag: String = "", val kind: String = "", val label: String = "", val adult: Boolean = false)
 
 @Composable
-fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
+fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit, back: (() -> Unit)? = null) {
     val app = LocalApp.current!!
     val scope = rememberCoroutineScope()
     val mature = app.settings.state.value.mature
@@ -125,6 +125,7 @@ fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
         loadMore = { if (!loading && error == null && (total ?: 0) > games.size) page++ },
         retry = { retry++ },
         openGame = openGame,
+        back = back,
     )
 }
 
@@ -138,6 +139,7 @@ fun BrowseContent(
     tagGroups: List<cc.skysparkle.alata.data.TagGroup> = emptyList(),
     appCategories: List<Genre> = emptyList(),
     recent: List<String> = emptyList(),
+    back: (() -> Unit)? = null,
     onSearched: (String) -> Unit = {},
 ) {
     var text by remember(query.q) { mutableStateOf(query.q) }
@@ -164,7 +166,9 @@ fun BrowseContent(
                     placeholder = { Text(stringResource(R.string.search_hint)) },
                     leadingIcon = {
                         // как в Play: из результатов стрелкой назад — к обзору жанров
-                        if (explore) Icon(Ph.Search, null)
+                        // открыто со страницы игры (жанр, метка, 18+) — стрелка возвращает туда же
+                        if (back != null) IconButton(onClick = { kb?.hide(); back() }) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
+                        else if (explore) Icon(Ph.Search, null)
                         else IconButton(onClick = { text = ""; kb?.hide(); onQuery(Api.Query()) }) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
                     },
                     trailingIcon = {
@@ -181,7 +185,8 @@ fun BrowseContent(
                 )
                 // быстрые фильтры: сортировка, жанры
                 if (!explore) Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    sorts().forEach { (k, label) -> FilterPill(label, query.sort == k) { onQuery(query.copy(sort = k)) } }
+                    // сначала то, по чему открыли каталог (жанр, метка, тег, 18+), — сразу видно и снимается одним нажатием
+                    if (query.genre.isNotBlank()) FilterPill(genreName(query.genre) + "  ✕", true) { onQuery(query.copy(genre = "")) }
                     query.tags.forEach { t ->
                         val name = tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t
                         FilterPill("$name  ✕", true) { onQuery(query.copy(tags = query.tags - t)) }
@@ -192,7 +197,8 @@ fun BrowseContent(
                         val name = labels.firstOrNull { it.key == k }?.name?.pick(lang)?.ifBlank { null } ?: k
                         FilterPill("$name  ✕", true) { onQuery(query.copy(with = query.with - k)) }
                     }
-                    (if (query.kind == "app") appCategories else genres).filter { it.games > 0 || it.key == query.genre }.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
+                    sorts().forEach { (k, label) -> FilterPill(label, query.sort == k) { onQuery(query.copy(sort = k)) } }
+                    (if (query.kind == "app") appCategories else genres).filter { it.games > 0 && it.key != query.genre }.forEach { g -> FilterPill(genreName(g.key), false) { onQuery(query.copy(genre = g.key)) } }
                 }
                 if (!explore && total != null) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.results_pl, total, total), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
             }

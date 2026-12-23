@@ -1,7 +1,7 @@
 • New look in the style of itch.io: dark theme, Lato, red accent
 • Devlogs like on itch.io: feed, posts, previous/next
 • Home rows, search and lists as itch.io cells
-• Genre, label or 18+ opens matching games
+• Genre, label or 18+ opens matching games; Back returns to the game
 • Labels collapsed; rating jumps to reviews
 • "New" badge on fresh games picked for you
 • Open and Uninstall right after installing
