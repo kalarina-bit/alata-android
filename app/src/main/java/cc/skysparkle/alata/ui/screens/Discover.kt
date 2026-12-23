@@ -71,20 +71,16 @@ import cc.skysparkle.alata.ui.LocalApp
 import cc.skysparkle.alata.ui.components.Art
 import cc.skysparkle.alata.ui.components.Empty
 import cc.skysparkle.alata.ui.components.ErrorBox
-import cc.skysparkle.alata.ui.components.GameCard
 import cc.skysparkle.alata.ui.components.Loading
-import cc.skysparkle.alata.ui.components.RankRow
 import cc.skysparkle.alata.ui.components.ago
 import cc.skysparkle.alata.ui.components.genreName
-import cc.skysparkle.alata.ui.components.pressScale
 import cc.skysparkle.alata.ui.rememberLoad
 import cc.skysparkle.alata.ui.theme.Nx
 import kotlinx.coroutines.launch
 import cc.skysparkle.alata.ui.components.PlayChip
-import cc.skysparkle.alata.ui.components.PlayColumns
+import cc.skysparkle.alata.ui.components.ItchRow
 import cc.skysparkle.alata.ui.components.PlayFeatureRow
 import cc.skysparkle.alata.ui.components.PlayHeader
-import cc.skysparkle.alata.ui.components.PlayIconRow
 import cc.skysparkle.alata.ui.components.PlayListItem
 import androidx.compose.foundation.layout.statusBarsPadding
 
@@ -157,30 +153,30 @@ fun DiscoverContent(
         }
         val recs = h.forYou.filter { it.id !in hidden }
         if (recs.isNotEmpty()) item(key = "recs") {
-            if (h.personal) Section(stringResource(R.string.recommended_for_you)) { PlayIconRow(recs, open) { g -> hidden += g.id; onHide(g) } }
-            else Section(stringResource(R.string.popular_now), more = a.openTop) { PlayColumns(recs, open) }
+            if (h.personal) Section(stringResource(R.string.recommended_for_you)) { ItchRow(recs, open, onHide = { g -> hidden += g.id; onHide(g) }) }
+            else Section(stringResource(R.string.popular_now), more = a.openTop) { ItchRow(recs, open) }
         }
         h.banner?.let { p -> item(key = "banner") { BannerCard(p, Modifier.padding(horizontal = 20.dp).padding(top = 22.dp)) { open(p.game.slug) } } }
-        if (h.comingSoon.isNotEmpty()) item(key = "soon") { Section(stringResource(R.string.coming_soon_prereg)) { PlayIconRow(h.comingSoon, open) } }
+        if (h.comingSoon.isNotEmpty()) item(key = "soon") { Section(stringResource(R.string.coming_soon_prereg)) { ItchRow(h.comingSoon, open) } }
         h.because.forEach { b ->
             item(key = "because-${b.seed.slug}") {
-                Section(stringResource(R.string.because_you_liked, b.seed.title), more = { open(b.seed.slug) }) { PlayColumns(b.games, open) }
+                Section(stringResource(R.string.because_you_liked, b.seed.title), more = { open(b.seed.slug) }) { ItchRow(b.games, open) }
             }
         }
         if (h.personal && h.topCharts.size >= 3) item(key = "charts") {
-            Section(stringResource(R.string.top_charts), more = a.openTop) { PlayColumns(h.topCharts, open, ranked = true) }
+            Section(stringResource(R.string.top_charts), more = a.openTop) { ItchRow(h.topCharts, open, ranked = true) }
         }
         // одна и та же игра не повторяется в соседних разделах: показываем её там, где она встретилась первой
         val seen = (h.featured + recs + h.because.flatMap { it.games } + (if (h.personal) h.topCharts else emptyList())).map { it.id }.toMutableSet()
         fun fresh(list: List<cc.skysparkle.alata.data.Game>) = list.filter { seen.add(it.id) }
         val riseList = fresh(h.rising)
         val gemList = fresh(h.hiddenGems)
-        if (riseList.size >= 3) item(key = "rising") { Section(stringResource(R.string.rising)) { PlayColumns(riseList, open) } }
-        if (gemList.size >= 3) item(key = "gems") { Section(stringResource(R.string.hidden_gems)) { PlayIconRow(gemList, open) } }
+        if (riseList.size >= 3) item(key = "rising") { Section(stringResource(R.string.rising)) { ItchRow(riseList, open) } }
+        if (gemList.size >= 3) item(key = "gems") { Section(stringResource(R.string.hidden_gems)) { ItchRow(gemList, open) } }
         val newList = fresh(h.fresh)
         val updList = fresh(h.updated)
-        if (newList.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { PlayColumns(newList, open) } }
-        if (updList.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { PlayColumns(updList, open) } }
+        if (newList.isNotEmpty()) item(key = "fresh") { Section(stringResource(if (kind == "app") R.string.new_apps else R.string.new_games), more = { a.openBrowse("new", "") }) { ItchRow(newList, open) } }
+        if (updList.isNotEmpty()) item(key = "updated") { Section(stringResource(R.string.recently_updated), more = { a.openBrowse("updated", "") }) { ItchRow(updList, open) } }
     }
 }
 

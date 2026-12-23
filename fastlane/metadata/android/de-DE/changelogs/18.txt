@@ -1,6 +1,7 @@
-• Neues Aussehen im Stil von itch.io: dunkles Design, Schrift Lato, roter Akzent
-• Plakette „Neu“ bei frischen Spielen in deinen Empfehlungen
-• Bessere Empfehlungen und Suche nach Bedeutung
-• Genre oder Label antippen zeigt passende Spiele
-• Labels eingeklappt; Bewertung antippen führt zu Rezensionen
-• „Öffnen“ und „Deinstallieren“ direkt nach der Installation
+• Neues Aussehen im Stil von itch.io: dunkel, Lato
+• Devlogs wie auf itch.io
+• Reihen und Suche als itch.io-Karten
+• Genre, Label oder 18+ zeigt passende Spiele
+• Labels eingeklappt, Bewertung führt zu Rezensionen
+• Plakette „Neu“ in deinen Empfehlungen
+• „Öffnen“ direkt nach der Installation

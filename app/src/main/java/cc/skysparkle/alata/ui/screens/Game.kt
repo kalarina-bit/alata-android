@@ -134,6 +134,8 @@ class GameActions(
     val openGenre: (String, String) -> Unit = { _, _ -> },
     /** метка → каталог игр с этой меткой */
     val openLabel: (String) -> Unit = {},
+    /** «18+» → каталог игр 18+ */
+    val openAdult: () -> Unit = {},
 )
 
 /** Состояние кнопки установки — отдельно от экрана, чтобы его можно было подставить в тестах */
@@ -423,7 +425,7 @@ fun GameContent(
                 StatPill(Ph.Download, compact(g.stats.downloads))
                 g.apk?.size?.let { StatPill(Ph.Database, bytes(it)) }
                 if (g.genre != null && g.genre != "other") StatPill(genreIcon(g.genre), genreName(g.genre)) { a.openGenre(g.genre, g.kind) }
-                if (g.mature) StatPill(null, "18+")
+                if (g.mature) StatPill(null, "18+", onClick = a.openAdult)
             }
         }
         /* ---- события игры ---- */

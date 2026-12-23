@@ -187,6 +187,7 @@ class ScreensTest {
     @Test fun developer() = shot("08_developer") { DeveloperContent(fixture("developers_EmberHollow", Developer.serializer()), {}, {}) }
 
     @Test fun devlogs() = shot("09_devlogs") { DevlogsContent(fixture("devlogs_mature_1", ListSerializer(Devlog.serializer())), {}) }
+    @Test fun devlogPost() = shot("09b_devlog_post") { cc.skysparkle.alata.ui.screens.DevlogContent(fixture("devlog_1", Devlog.serializer()), {}, {}) }
 
     private fun libRows(): List<cc.skysparkle.alata.ui.screens.LibraryRow> {
         val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
@@ -289,8 +290,8 @@ class ScreensTest {
     fun discoverTablet() = shot("39_home_tablet") {
         val h = fixture("home_v8", Home.serializer())
         androidx.compose.foundation.layout.Column {
-            cc.skysparkle.alata.ui.components.PlayColumns((h.fresh + h.updated).distinctBy { it.id }, {})
-            cc.skysparkle.alata.ui.components.PlayIconRow((h.fresh + h.android).distinctBy { it.id }, {})
+            cc.skysparkle.alata.ui.components.ItchRow((h.fresh + h.updated).distinctBy { it.id }, {})
+            cc.skysparkle.alata.ui.components.ItchRow((h.fresh + h.android).distinctBy { it.id }, {}, ranked = true)
         }
     }
 }

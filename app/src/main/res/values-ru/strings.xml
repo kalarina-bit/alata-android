@@ -6,7 +6,6 @@
     <string name="search_hint">Поиск игр</string>
     <string name="latest_update">Последнее обновление</string>
     <string name="see_all">Все</string>
-    <string name="open_game">К игре</string>
     <string name="retry">Повторить</string>
     <string name="error_network">Не удалось связаться с сервером</string>
     <string name="error_rate">Слишком много запросов. Попробуйте через минуту.</string>
@@ -422,4 +421,15 @@
     <string name="collapse">Свернуть</string>
     <string name="expand">Развернуть</string>
     <string name="show_games_with_label">Показать игры с этой меткой</string>
+    <string name="devlogs_sub">Новости и обновления от авторов игр</string>
+    <string name="latest">Свежие</string>
+    <string name="from_followed">От авторов, на которых подписан</string>
+    <string name="no_followed_posts">Авторы, на которых вы подписаны, пока ничего не писали.</string>
+    <string name="no_posts">Записей пока нет.</string>
+    <string name="devlog_for">Запись в девлоге</string>
+    <string name="devlog_by">от</string>
+    <string name="get_game">Скачать %1$s</string>
+    <string name="prev_post">Предыдущая запись</string>
+    <string name="next_post">Следующая запись</string>
+    <string name="more_posts">Другие записи</string>
 </resources>

@@ -1,6 +1,7 @@
-• New look in the style of itch.io: dark theme, Lato font, red accent
-• "New for you" badge on fresh games picked for you
-• Better recommendations and search by meaning
-• Tap a genre or a label to see matching games
-• Labels start collapsed; tap the rating to jump to reviews
-• Open and Uninstall appear right after installing
+• New look in the style of itch.io: dark theme, Lato, red accent
+• Devlogs like on itch.io: feed, posts, previous/next
+• Home rows, search and lists as itch.io cells
+• Genre, label or 18+ opens matching games
+• Labels collapsed; rating jumps to reviews
+• "New" badge on fresh games picked for you
+• Open and Uninstall right after installing

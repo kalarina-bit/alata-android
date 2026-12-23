@@ -211,12 +211,12 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                 }
             }
             composable(
-                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}&kind={kind}&label={label}",
-                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag", "kind", "label").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
+                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}&kind={kind}&label={label}&adult={adult}",
+                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag", "kind", "label", "adult").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
             ) { e ->
                 val a = e.arguments
                 Box(Modifier.statusBarsPadding()) {
-                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty(), a?.getString("label").orEmpty()), game)
+                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty(), a?.getString("label").orEmpty(), a?.getString("adult") == "1"), game)
                 }
             }
             composable("account") {
@@ -275,6 +275,7 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                     openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
                     openGenre = { g, kind -> nav.switchTab("browse?genre=${enc(g)}" + if (kind == "app") "&kind=app" else "") },
                     openLabel = { l -> nav.switchTab("browse?label=${enc(l)}") },
+                    openAdult = { nav.switchTab("browse?adult=1") },
                     openSimilar = game,
                     login = login,
                 ))
@@ -284,7 +285,7 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
             }
             composable("devlog/{id}", arguments = listOf(navArgument("id") { type = NavType.IntType })) { e ->
                 Readable {
-                DevlogScreen(e.arguments?.getInt("id") ?: 0, back = { nav.popBackStack() }, openGame = game)
+                DevlogScreen(e.arguments?.getInt("id") ?: 0, back = { nav.popBackStack() }, openGame = game, openDevlog = devlog)
                 }
             }
         }

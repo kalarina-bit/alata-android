@@ -40,6 +40,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -212,33 +214,56 @@ fun cardMeta(g: Game): String {
 }
 
 /**
- * Карточка в духе Google Play: картинка, значок, название, жанр и оценка. Без плашек и значков поверх.
- * onHide — долгое нажатие открывает «Не интересно» (для подборки «Для вас»).
+ * Ячейка как на itch.io: обложка 315×250, название, короткое описание, автор, жанр и оценка.
+ * rank — место в топе (номер на обложке); onHide — долгое нажатие открывает «Не интересно».
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Boolean = false, onHide: (() -> Unit)? = null, onClick: () -> Unit) {
+fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Boolean = false, rank: Int? = null, onHide: (() -> Unit)? = null, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     var menu by remember { mutableStateOf(false) }
     Column(
         (if (width != null) modifier.width(width) else modifier.fillMaxWidth())
-            .pressScale(src).clip(RoundedCornerShape(6.dp, 6.dp, 4.dp, 4.dp))
+            .pressScale(src).clip(RoundedCornerShape(4.dp))
             .combinedClickable(interactionSource = src, indication = ripple(), onClick = onClick, onLongClick = onHide?.let { { menu = true } })
-            .padding(bottom = 4.dp),
+            .padding(bottom = 6.dp),
     ) {
         Box {
-            Art(if (wide) g.art else g.coverUrl, Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 16f / 10f).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)))
+            Art(if (wide) g.art else g.coverUrl, Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 315f / 250f).border(1.dp, Nx.Line, RoundedCornerShape(3.dp)), RoundedCornerShape(3.dp))
+            Row(Modifier.align(Alignment.TopStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (rank != null) Badge("$rank", Nx.Rose)
+                if (g.explore) Badge(stringResource(R.string.new_for_you), Nx.Info)
+                if (g.comingSoon) Badge(stringResource(R.string.coming_soon), Color(0xCC000000))
+            }
             if (onHide != null) DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Nx.Bg3) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Ph.VisibilityOff, null) }, onClick = { menu = false; onHide() })
             }
         }
-        Row(Modifier.padding(top = 9.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
-            if (g.iconUrl != null) Art(g.iconUrl, Modifier.padding(end = 10.dp).size(if (wide) 40.dp else 34.dp), RoundedCornerShape(6.dp))
-            Column(Modifier.weight(1f)) {
-                Text(g.title, style = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val meta = cardMeta(g)
-                if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-            }
+        Text(g.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodySmall, color = Nx.Text.copy(alpha = .8f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        Text(g.developer.displayName.ifBlank { g.developer.username }, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        val genre = genreName(g.genre).takeIf { g.genre != null && g.genre != "other" && it.isNotBlank() }
+        val score = g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: g.stats.downloads.takeIf { it > 0 }?.let { "${compact(it)} ↓" }
+        if (genre != null || score != null) Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(genre.orEmpty(), style = MaterialTheme.typography.labelMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (score != null) Text(score, style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = Nx.Text)
+        }
+    }
+}
+
+@Composable
+private fun Badge(t: String, bg: Color) {
+    Text(t, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1,
+        modifier = Modifier.background(bg, RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+}
+
+/** Ряд ячеек itch.io, листается вбок (для разделов главной) */
+@Composable
+fun ItchRow(list: List<Game>, open: (String) -> Unit, ranked: Boolean = false, onHide: ((Game) -> Unit)? = null) {
+    val w = if (LocalConfiguration.current.screenWidthDp >= 600) 200.dp else 168.dp
+    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        itemsIndexed(list, key = { _, g -> g.id }) { i, g ->
+            GameCard(g, width = w, rank = if (ranked) i + 1 else null, onHide = onHide?.let { { it(g) } }) { open(g.slug) }
         }
     }
 }

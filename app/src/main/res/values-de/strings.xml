@@ -6,7 +6,6 @@
     <string name="search_hint">Spiele suchen</string>
     <string name="latest_update">Neuestes Update</string>
     <string name="see_all">Alle ansehen</string>
-    <string name="open_game">Spiel öffnen</string>
     <string name="retry">Erneut versuchen</string>
     <string name="error_network">Server nicht erreichbar</string>
     <string name="error_rate">Zu viele Anfragen. Versuche es in einer Minute erneut.</string>
@@ -413,4 +412,15 @@
     <string name="collapse">Einklappen</string>
     <string name="expand">Ausklappen</string>
     <string name="show_games_with_label">Spiele mit diesem Label zeigen</string>
+    <string name="devlogs_sub">Neuigkeiten und Updates von Spieleentwicklern</string>
+    <string name="latest">Neueste</string>
+    <string name="from_followed">Von Entwicklern, denen ich folge</string>
+    <string name="no_followed_posts">Entwickler, denen du folgst, haben noch nichts gepostet.</string>
+    <string name="no_posts">Noch keine Beiträge.</string>
+    <string name="devlog_for">Ein Devlog-Beitrag zu</string>
+    <string name="devlog_by">von</string>
+    <string name="get_game">%1$s holen</string>
+    <string name="prev_post">Vorheriger Beitrag</string>
+    <string name="next_post">Nächster Beitrag</string>
+    <string name="more_posts">Weitere Beiträge</string>
 </resources>

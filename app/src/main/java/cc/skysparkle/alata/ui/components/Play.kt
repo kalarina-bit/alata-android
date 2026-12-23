@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -33,9 +32,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,49 +112,7 @@ fun PlayListItem(g: Game, modifier: Modifier = Modifier, rank: Int? = null, onHi
     }
 }
 
-/** Колонки по три строки, листаются вбок (как «Strategy games» в Play) */
-@Composable
-fun PlayColumns(list: List<Game>, open: (String) -> Unit, ranked: Boolean = false, onHide: ((Game) -> Unit)? = null) {
-    val w = (LocalConfiguration.current.screenWidthDp * .86f).coerceAtMost(420f).dp
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(list.chunked(3), key = { i, c -> "col$i-" + c.joinToString { it.id.toString() } }) { col, chunk ->
-            Column(Modifier.width(w)) {
-                chunk.forEachIndexed { i, g ->
-                    PlayListItem(g, rank = if (ranked) col * 3 + i + 1 else null, onHide = onHide?.let { { it(g) } }) { open(g.slug) }
-                }
-            }
-        }
-    }
-}
 
-/** Ряд крупных значков (как «Recommended for you» в Play) */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun PlayIconRow(list: List<Game>, open: (String) -> Unit, onHide: ((Game) -> Unit)? = null) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        items(list, key = { it.id }) { g ->
-            var menu by remember { mutableStateOf(false) }
-            val src = remember { MutableInteractionSource() }
-            Box(Modifier.animateItem()) {
-                Column(
-                    Modifier.width(96.dp).pressScale(src).clip(RoundedCornerShape(6.dp, 6.dp, 4.dp, 4.dp))
-                        .combinedClickable(interactionSource = src, indication = ripple(), onClick = { open(g.slug) }, onLongClick = onHide?.let { { menu = true } }),
-                ) {
-                    Box {
-                        Art(g.iconUrl ?: g.coverUrl, Modifier.size(96.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
-                        if (g.explore) Text(
-                            stringResource(R.string.new_for_you), style = MaterialTheme.typography.labelSmall, color = Nx.OnRose, maxLines = 1,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).background(Nx.Info, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
-                        )
-                    }
-                    Text(g.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-                    RatingPill(g.stats.rating, Modifier.padding(top = 4.dp, bottom = 4.dp))
-                }
-                if (onHide != null) HideMenu(menu, { menu = false }) { onHide(g) }
-            }
-        }
-    }
-}
 
 /** Большая карточка-событие: картинка с подписью и строка игры с кнопкой (как «Events happening now») */
 @Composable

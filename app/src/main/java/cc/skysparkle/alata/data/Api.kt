@@ -133,7 +133,8 @@ class Api(
     suspend fun setRecommendations(enabled: Boolean) = withContext(Dispatchers.IO) { send(url("/me/recommendations"), "PUT", obj("enabled" to enabled)); clearCache() }
     suspend fun clearHistory() = withContext(Dispatchers.IO) { send(url("/me/history"), "DELETE"); clearCache() }
     suspend fun labels() = get(url("/labels"), ListSerializer(Label.serializer()), 3_600_000).data
-    suspend fun devlogs(page: Int) = get(url("/devlogs", "page" to page, "per_page" to 20), ListSerializer(Devlog.serializer())).data
+    suspend fun devlogs(page: Int, following: Boolean = false) =
+        get(url("/devlogs", "page" to page, "per_page" to 20, "following" to (if (following) "1" else "")), ListSerializer(Devlog.serializer())).data
     suspend fun devlog(id: Int) = get(url("/devlogs/$id"), Devlog.serializer()).data
     suspend fun gameDevlogs(slug: String) = get(url("/games/$slug/devlogs", "per_page" to 20), ListSerializer(Devlog.serializer())).data
 
@@ -148,11 +149,13 @@ class Api(
         val kind: String = "",
         /** только игры с этими метками (нажали метку на странице игры) */
         val with: Set<String> = emptySet(),
+        /** только игры 18+ (нажали «18+» на странице игры) */
+        val adult: Boolean = false,
     )
 
     suspend fun games(query: Query, page: Int): Envelope<List<Game>> = get(
         url("/games", "q" to query.q.trim(), "sort" to query.sort, "genre" to query.genre, "platform" to query.platform,
-            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "with" to query.with.joinToString(","), "page" to page, "per_page" to 24),
+            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "with" to query.with.joinToString(","), "adult" to (if (query.adult) "1" else ""), "page" to page, "per_page" to 24),
         ListSerializer(Game.serializer()),
     )
 

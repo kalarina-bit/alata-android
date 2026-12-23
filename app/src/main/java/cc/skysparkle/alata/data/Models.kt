@@ -326,7 +326,10 @@ data class AuthUser(
 data class AuthResult(val token: String, val user: AuthUser)
 
 @Serializable
-data class DevlogGame(val slug: String, val title: String = "", @SerialName("cover_url") val coverUrl: String = "", @SerialName("art_url") val artUrl: String? = null)
+data class DevlogGame(val slug: String, val title: String = "", val tagline: String = "", @SerialName("cover_url") val coverUrl: String = "", @SerialName("art_url") val artUrl: String? = null)
+
+@Serializable
+data class DevlogAuthor(val username: String = "", @SerialName("display_name") val displayName: String = "", @SerialName("avatar_url") val avatarUrl: String? = null)
 
 @Serializable
 data class Devlog(
@@ -338,7 +341,12 @@ data class Devlog(
     val points: List<String> = emptyList(),
     val url: String = "",
     val game: DevlogGame = DevlogGame(""),
+    val author: DevlogAuthor? = null,
     @SerialName("body_html") val bodyHtml: String? = null,
+    /** соседние записи той же игры, как «Предыдущая / Следующая» на itch.io */
+    val prev: DevlogRef? = null,
+    val next: DevlogRef? = null,
+    val more: List<DevlogRef> = emptyList(),
 )
 
 @Serializable
