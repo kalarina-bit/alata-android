@@ -5,12 +5,8 @@ import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.clipToBounds
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import cc.skysparkle.alata.data.ApiException
@@ -78,6 +74,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -133,6 +130,10 @@ class GameActions(
     val openTag: (String) -> Unit,
     val login: () -> Unit = {},
     val openSimilar: (String) -> Unit = {},
+    /** жанр → каталог этого жанра (kind: "app" для категорий приложений) */
+    val openGenre: (String, String) -> Unit = { _, _ -> },
+    /** метка → каталог игр с этой меткой */
+    val openLabel: (String) -> Unit = {},
 )
 
 /** Состояние кнопки установки — отдельно от экрана, чтобы его можно было подставить в тестах */
@@ -188,14 +189,8 @@ fun GameScreen(slug: String, a: GameActions) {
             val progressFlow = remember(item?.downloadId) { item?.let { app.library.progress(it) } }
             val progress: DownloadProgress? = progressFlow?.collectAsState(initial = null)?.value
             var askPermission by remember { mutableStateOf(false) }
-            // после возврата из установщика или настроек заново проверяем, установлено ли приложение
-            var resumes by remember { mutableIntStateOf(0) }
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            DisposableEffect(lifecycle) {
-                val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) resumes++ }
-                lifecycle.addObserver(obs)
-                onDispose { lifecycle.removeObserver(obs) }
-            }
+            // после возврата из установщика и по системному событию «пакет установлен/удалён» — заново проверяем
+            val resumes = cc.skysparkle.alata.ui.components.rememberPackageTick()
             // приложение может стоять и без загрузки через Alata (или файл уже убран уборкой):
             // смотрим на сам пакет в системе — тогда сразу «Открыть» и «Удалить»
             val pkg = apk?.apk?.packageName ?: item?.let { app.library.apkPackage(it) }
@@ -340,6 +335,24 @@ fun GameScreen(slug: String, a: GameActions) {
     }
 }
 
+/** Список, который запоминает номер элемента с ключом-строкой (для прокрутки к разделу) */
+private class MarkScope(private val real: androidx.compose.foundation.lazy.LazyListScope, private val marks: MutableMap<String, Int>) :
+    androidx.compose.foundation.lazy.LazyListScope by real {
+    private var n = 0
+    override fun item(key: Any?, contentType: Any?, content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit) {
+        if (key is String) marks[key] = n
+        n++
+        real.item(key, contentType, content)
+    }
+    override fun items(
+        count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?,
+        itemContent: @Composable androidx.compose.foundation.lazy.LazyItemScope.(index: Int) -> Unit,
+    ) {
+        n += count
+        real.items(count, key, contentType, itemContent)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameContent(
@@ -355,6 +368,10 @@ fun GameContent(
     var viewer by remember { mutableStateOf<Int?>(null) }
     val shots = remember(g) { g.phoneScreenshots + g.screenshots }
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val marks = remember { mutableMapOf<String, Int>() }
+    // нажали на оценку — к разделу «Оценки и отзывы»
+    val toRatings: () -> Unit = { marks["ratings"]?.let { i -> scope.launch { list.animateScrollToItem(i) } } }
     // планшет: слева медиа, описание и отзывы, справа установка, файлы и информация
     val wide = LocalConfiguration.current.screenWidthDp >= 840
     fun androidx.compose.foundation.lazy.LazyListScope.gameItems(M: Boolean, S: Boolean) {
@@ -402,10 +419,10 @@ fun GameContent(
         if (M) item {
             Row(Modifier.padding(top = 16.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatPill(Ph.Star, (g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—") +
-                    if (g.stats.ratings > 0) " · " + pluralStringResource(R.plurals.ratings, g.stats.ratings, g.stats.ratings) else "")
+                    if (g.stats.ratings > 0) " · " + pluralStringResource(R.plurals.ratings, g.stats.ratings, g.stats.ratings) else "", onClick = toRatings)
                 StatPill(Ph.Download, compact(g.stats.downloads))
                 g.apk?.size?.let { StatPill(Ph.Database, bytes(it)) }
-                if (g.genre != null && g.genre != "other") StatPill(genreIcon(g.genre), genreName(g.genre))
+                if (g.genre != null && g.genre != "other") StatPill(genreIcon(g.genre), genreName(g.genre)) { a.openGenre(g.genre, g.kind) }
                 if (g.mature) StatPill(null, "18+")
             }
         }
@@ -424,7 +441,7 @@ fun GameContent(
                 Modifier.padding(horizontal = 20.dp).padding(top = 14.dp))
         }
         /* ---- метки (как панель приватности у Neo Store) ---- */
-        if (S && g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang) }
+        if (S && g.labels.isNotEmpty()) item { LabelsPanel(g.labels, labels, lang, a.openLabel) }
         /* ---- скриншоты ---- */
         if (M && shots.isNotEmpty()) item {
             Column(Modifier.padding(top = 26.dp)) {
@@ -465,7 +482,7 @@ fun GameContent(
             }
         }
         /* ---- оценки и отзывы ---- */
-        if (M) item {
+        if (M) item(key = "ratings") {
             RatingsSection(g, ex.reviews, social.myRating, social.myReview, social.signedIn && !social.own && social.canRate, social.signedIn, ea.review, ea.vote, sa.login,
                 Modifier.padding(top = 24.dp), rate = { if (!social.own) RateCard(social, sa, Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp)) })
         }
@@ -518,9 +535,9 @@ fun GameContent(
         }
         if (M) item { CommentsSection(social, sa, Modifier.padding(top = 24.dp)) }
     }
-    if (!wide) LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) { gameItems(M = true, S = true) }
+    if (!wide) LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) { MarkScope(this, marks).gameItems(M = true, S = true) }
     else Row(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) { gameItems(M = true, S = false) }
+        LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = list, contentPadding = PaddingValues(bottom = 32.dp)) { MarkScope(this, marks).gameItems(M = true, S = false) }
         Box(Modifier.fillMaxHeight().width(1.dp).background(Nx.Line))
         LazyColumn(Modifier.width(400.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
             item { Spacer(Modifier.statusBarsPadding()) }
@@ -561,9 +578,10 @@ private fun StatCell(top: @Composable () -> Unit, label: String) {
 }
 
 @Composable
-private fun StatPill(icon: ImageVector?, text: String) {
+private fun StatPill(icon: ImageVector?, text: String, onClick: (() -> Unit)? = null) {
     Row(
-        Modifier.clip(Pill).background(Nx.Bg3).border(1.dp, Nx.Line, Pill).padding(horizontal = 14.dp, vertical = 9.dp),
+        Modifier.clip(Pill).background(Nx.Bg3).border(1.dp, Nx.Line, Pill).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, tint = Nx.Text, modifier = Modifier.padding(end = 6.dp).size(16.dp))
@@ -633,35 +651,43 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
 
 /** Метки: сначала то, на что стоит обратить внимание, потом плюсы */
 @Composable
-private fun LabelsPanel(keys: List<String>, all: List<Label>, lang: String) {
+private fun LabelsPanel(keys: List<String>, all: List<Label>, lang: String, open: (String) -> Unit) {
     val byKey = all.associateBy { it.key }
     val list = keys.mapNotNull { k -> byKey[k] } // неизвестные (устаревшие) метки не показываем
     if (list.isEmpty()) return
     val minus = list.filter { it.kind != "good" }.sortedBy { if (it.kind == "bad") 0 else 1 }
     val plus = list.filter { it.kind == "good" }
-    // значок, название и пояснение; плюсы — одной строкой внизу
+    // при открытии страницы свёрнуто: только значки; по нажатию — названия и пояснения
+    var expanded by rememberSaveable(keys) { mutableStateOf(false) }
     Column(
         Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
+            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).animateContentSize(),
     ) {
-        Text(stringResource(R.string.labels), style = MaterialTheme.typography.titleSmall)
-        minus.forEach { l ->
-            Row(Modifier.padding(top = 12.dp)) {
-                LabelIcon(l, 18)
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.titleSmall)
-                    Text(l.description.pick(lang), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
-                }
-            }
-        }
-        if (plus.isNotEmpty()) FlowRow(
-            Modifier.padding(top = if (minus.isEmpty()) 10.dp else 14.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        Row(
+            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            plus.forEach { l ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LabelIcon(l, 15)
-                    Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(start = 6.dp))
+            Text(stringResource(R.string.labels), style = MaterialTheme.typography.titleSmall)
+            Text(" · ${list.size}", style = MaterialTheme.typography.titleSmall, color = Nx.Muted)
+            if (!expanded) Row(Modifier.weight(1f).padding(start = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                (minus + plus).take(8).forEach { LabelIcon(it, 16) }
+            } else Spacer(Modifier.weight(1f))
+            Icon(Ph.ExpandMore, stringResource(if (expanded) R.string.collapse else R.string.expand), tint = Nx.Muted,
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = if (expanded) 180f else 0f })
+        }
+        if (expanded) Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 10.dp)) {
+            (minus + plus).forEach { l ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).clickable { open(l.key) }.padding(horizontal = 8.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LabelIcon(l, 18)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.titleSmall, color = if (l.kind == "good") Nx.Muted else Nx.Text)
+                        if (l.kind != "good" && l.description.pick(lang).isNotBlank())
+                            Text(l.description.pick(lang), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
+                    }
+                    Icon(Ph.Search, stringResource(R.string.show_games_with_label), tint = Nx.Dim, modifier = Modifier.size(16.dp))
                 }
             }
         }

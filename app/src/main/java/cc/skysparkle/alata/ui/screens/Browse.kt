@@ -84,14 +84,14 @@ import cc.skysparkle.alata.ui.rememberLoad
 import cc.skysparkle.alata.ui.theme.Nx
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false, val tag: String = "", val kind: String = "")
+data class BrowseInit(val q: String = "", val sort: String = "updated", val genre: String = "", val platform: String = "", val focusSearch: Boolean = false, val tag: String = "", val kind: String = "", val label: String = "")
 
 @Composable
 fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit) {
     val app = LocalApp.current!!
     val scope = rememberCoroutineScope()
     val mature = app.settings.state.value.mature
-    var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }), kind = init.kind)) }
+    var query by remember(init) { mutableStateOf(Api.Query(init.q, init.sort, init.genre, init.platform, tags = setOfNotNull(init.tag.ifBlank { null }), kind = init.kind, with = setOfNotNull(init.label.ifBlank { null }))) }
     val appCats = rememberLoad(mature) { app.api.genres(all = true, kind = "app") }
     val tagGroups = rememberLoad(mature) { app.api.tags() }
     val genres = rememberLoad(mature) { app.api.genres(all = true) }
@@ -186,6 +186,11 @@ fun BrowseContent(
                     query.tags.forEach { t ->
                         val name = tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t
                         FilterPill("$name  ✕", true) { onQuery(query.copy(tags = query.tags - t)) }
+                    }
+                    // метка, по которой открыли каталог со страницы игры
+                    query.with.forEach { k ->
+                        val name = labels.firstOrNull { it.key == k }?.name?.pick(lang)?.ifBlank { null } ?: k
+                        FilterPill("$name  ✕", true) { onQuery(query.copy(with = query.with - k)) }
                     }
                     (if (query.kind == "app") appCategories else genres).filter { it.games > 0 || it.key == query.genre }.forEach { g -> FilterPill(genreName(g.key), query.genre == g.key) { onQuery(query.copy(genre = if (query.genre == g.key) "" else g.key)) } }
                 }

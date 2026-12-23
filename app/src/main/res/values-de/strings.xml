@@ -410,4 +410,7 @@
     <string name="hash_mismatch">Die Datei stimmt nicht mit der veröffentlichten überein und wurde gelöscht. Lade sie erneut herunter.</string>
     <plurals name="results_pl"><item quantity="one">%d Spiel</item><item quantity="other">%d Spiele</item></plurals>
     <string name="new_for_you">Neu</string>
+    <string name="collapse">Einklappen</string>
+    <string name="expand">Ausklappen</string>
+    <string name="show_games_with_label">Spiele mit diesem Label zeigen</string>
 </resources>

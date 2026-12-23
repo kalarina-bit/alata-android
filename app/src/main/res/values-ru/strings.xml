@@ -419,4 +419,7 @@
     <string name="hash_mismatch">Файл не совпал с опубликованным и удалён. Скачайте заново.</string>
     <plurals name="results_pl"><item quantity="one">%d игра</item><item quantity="few">%d игры</item><item quantity="many">%d игр</item><item quantity="other">%d игры</item></plurals>
     <string name="new_for_you">Новинка</string>
+    <string name="collapse">Свернуть</string>
+    <string name="expand">Развернуть</string>
+    <string name="show_games_with_label">Показать игры с этой меткой</string>
 </resources>

@@ -211,12 +211,12 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                 }
             }
             composable(
-                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}&kind={kind}",
-                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag", "kind").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
+                "browse?q={q}&sort={sort}&genre={genre}&platform={platform}&focus={focus}&tag={tag}&kind={kind}&label={label}",
+                arguments = listOf("q", "sort", "genre", "platform", "focus", "tag", "kind", "label").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = if (n == "sort") "updated" else "" } },
             ) { e ->
                 val a = e.arguments
                 Box(Modifier.statusBarsPadding()) {
-                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty()), game)
+                    BrowseScreen(BrowseInit(a?.getString("q").orEmpty(), a?.getString("sort") ?: "updated", a?.getString("genre").orEmpty(), a?.getString("platform").orEmpty(), a?.getString("focus") == "1", a?.getString("tag").orEmpty(), a?.getString("kind").orEmpty(), a?.getString("label").orEmpty()), game)
                 }
             }
             composable("account") {
@@ -273,6 +273,8 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
                 GameScreen(e.arguments?.getString("slug").orEmpty(), GameActions(
                     back = { nav.popBackStack() }, openDeveloper = dev, openDevlog = devlog,
                     openTag = { t -> nav.switchTab("browse?tag=${enc(t)}") },
+                    openGenre = { g, kind -> nav.switchTab("browse?genre=${enc(g)}" + if (kind == "app") "&kind=app" else "") },
+                    openLabel = { l -> nav.switchTab("browse?label=${enc(l)}") },
                     openSimilar = game,
                     login = login,
                 ))

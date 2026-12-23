@@ -412,4 +412,7 @@
     <string name="hash_mismatch">The file doesn’t match the published one and was deleted. Download it again.</string>
     <plurals name="results_pl"><item quantity="one">%d game</item><item quantity="other">%d games</item></plurals>
     <string name="new_for_you">New</string>
+    <string name="collapse">Collapse</string>
+    <string name="expand">Expand</string>
+    <string name="show_games_with_label">Show games with this label</string>
 </resources>

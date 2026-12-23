@@ -146,11 +146,13 @@ class Api(
         val tags: Set<String> = emptySet(),
         /** "" — всё, "game" — игры, "app" — приложения */
         val kind: String = "",
+        /** только игры с этими метками (нажали метку на странице игры) */
+        val with: Set<String> = emptySet(),
     )
 
     suspend fun games(query: Query, page: Int): Envelope<List<Game>> = get(
         url("/games", "q" to query.q.trim(), "sort" to query.sort, "genre" to query.genre, "platform" to query.platform,
-            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "page" to page, "per_page" to 24),
+            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "with" to query.with.joinToString(","), "page" to page, "per_page" to 24),
         ListSerializer(Game.serializer()),
     )
 

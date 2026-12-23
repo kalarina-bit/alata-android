@@ -80,9 +80,11 @@ fun LibraryScreen(openGame: (String) -> Unit) {
     var updates by remember { mutableStateOf<Map<String, cc.skysparkle.alata.data.Game>>(emptyMap()) }
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
+    // установили или удалили приложение — сразу пересчитываем «Открыть / Установить»
+    val pkgTick = cc.skysparkle.alata.ui.components.rememberPackageTick()
     val rows = items.sortedByDescending { it.addedAt }.map { it ->
         val p = app.library.progress(it).collectAsState(initial = null).value
-        LibraryRow(it, p, p?.ok == true && app.library.isInstalled(it), updates[it.slug]?.takeIf { g -> cc.skysparkle.alata.data.Updates.isOutdated(app, it, g) }?.let { g -> g.apkVersionName ?: g.version ?: "" })
+        LibraryRow(it, p, p?.ok == true && pkgTick >= 0 && app.library.isInstalled(it), updates[it.slug]?.takeIf { g -> cc.skysparkle.alata.data.Updates.isOutdated(app, it, g) }?.let { g -> g.apkVersionName ?: g.version ?: "" })
     }
     fun check() = scope.launch {
         if (checking || items.isEmpty()) return@launch
