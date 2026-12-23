@@ -85,11 +85,11 @@ object Updates {
         app.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("last", System.currentTimeMillis()).apply()
         val all = app.library.all().filter { app.library.isInstalled(it) }
         if (all.isEmpty()) return 0
-        val (fromRepos, installed) = all.partition { it.slug.startsWith("repo:") }
+        // старые записи программ из репозиториев (их больше нет) не проверяем
+        val installed = all.filter { !it.slug.startsWith("repo:") }
         val remote = if (installed.isEmpty()) emptyMap()
             else runCatching { app.api.updates(installed.map { it.slug }.distinct()) }.getOrDefault(emptyList()).associateBy { it.slug }
-        val outdated = installed.filter { i -> remote[i.slug]?.let { isOutdated(app, i, it) } == true }.distinctBy { it.slug } +
-            repoOutdated(app, fromRepos).map { it.first }
+        val outdated = installed.filter { i -> remote[i.slug]?.let { isOutdated(app, i, it) } == true }.distinctBy { it.slug }
         if (outdated.isEmpty()) return 0
         if (auto) {
             for (i in outdated) runCatching { update(app, i, wifiOnly = s.autoUpdate == "wifi") }
@@ -106,25 +106,8 @@ object Updates {
 
 
     /** Скачать новую версию; когда загрузка закончится, DownloadDoneReceiver поставит её сам */
-    /** Программы из репозиториев: новее ли версия в своём репозитории, чем установленная */
-    suspend fun repoOutdated(app: AlataApp, items: List<LibraryItem>): List<Pair<LibraryItem, RepoApp>> {
-        if (items.isEmpty()) return emptyList()
-        val byPkg = items.mapNotNull { i -> app.library.apkPackage(i)?.let { it to i } }.toMap()
-        val remote = runCatching { app.api.repoUpdates(byPkg.keys.toList()) }.getOrDefault(emptyList())
-        return remote.mapNotNull { r ->
-            val i = byPkg[r.packageName] ?: return@mapNotNull null
-            val have = app.library.installedVersionCode(i) ?: return@mapNotNull null
-            if (r.versionCode > have) i to r else null
-        }
-    }
-
     suspend fun update(app: AlataApp, item: LibraryItem, wifiOnly: Boolean = false) {
-        if (item.slug.startsWith("repo:")) {
-            val (repo, pkg) = item.slug.removePrefix("repo:").split(":", limit = 2).let { it[0] to it[1] }
-            val next = app.library.downloadRepo(app.api.repoApp(repo, pkg))
-            app.settings.addPending(next.downloadId)
-            return
-        }
+        if (item.slug.startsWith("repo:")) return
         val g = app.api.game(item.slug)
         val f = g.apk ?: return
         val next = app.library.download(g, f, wifiOnly)

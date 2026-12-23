@@ -123,31 +123,4 @@ class RootTest {
     }
 
     /** Репозитории F-Droid-формата: список и страница программы (данные — с локального сервера) */
-    @Test
-    fun repositories() {
-        assumeTrue(up)
-        val app = ApplicationProvider.getApplicationContext<AlataApp>()
-        runBlocking { app.settings.setServer(server) }
-        rule.waitUntil(5_000) { app.settings.state.value.server == server }
-        var screen by androidx.compose.runtime.mutableStateOf("list")
-        rule.setContent {
-            CompositionLocalProvider(LocalApp provides app) {
-                AlataTheme {
-                    androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) {
-                        if (screen == "list") cc.skysparkle.alata.ui.screens.ReposScreen("", {}, { _, _ -> })
-                        else cc.skysparkle.alata.ui.screens.RepoAppScreen("fdroid", "org.schabi.newpipe", {})
-                    }
-                }
-            }
-        }
-        rule.waitUntil(30_000) { rule.onAllNodes(hasText("F-Droid", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        rule.waitUntil(30_000) { rule.onAllNodes(hasText("·", substring = true)).fetchSemanticsNodes().size > 6 }
-        rule.waitUntil(30_000) { rule.onAllNodes(hasText("IzzyOnDroid ·", substring = true)).fetchSemanticsNodes().isNotEmpty() } // фильтры по репозиториям
-        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/50_repos.png")
-        screen = "app"
-        rule.waitUntil(30_000) { rule.onAllNodes(hasText("NewPipe")).fetchSemanticsNodes().isNotEmpty() }
-        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/51_repo_app.png")
-    }
 }

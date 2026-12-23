@@ -2,11 +2,10 @@
 <ul>
 <li>For you, Top charts, Rising, Hidden gems and genres</li>
 <li>Install APK, APKS and XAPK, Open and Uninstall buttons, automatic updates</li>
-<li>Apps from F-Droid, IzzyOnDroid, Guardian Project and Kali NetHunter, with updates</li>
 <li>Silent installs with Shizuku or root, download cleanup, Quick Settings tiles</li>
 <li>Labels show what to expect: ads, online-only, paid content, works offline</li>
 <li>Rate, like, comment and follow developers</li>
 <li>Optional personal recommendations</li>
 </ul>
-<p>No ads, no third-party trackers or analytics. The app talks to the Alata server and downloads repository apps from their own servers.</p>
+<p>No ads, no third-party trackers or analytics. The app only talks to the Alata server.</p>
 <p>Some games are for adults only. They stay hidden until you confirm your age in the settings.</p>

@@ -195,12 +195,22 @@ fun GameScreen(slug: String, a: GameActions) {
                 lifecycle.addObserver(obs)
                 onDispose { lifecycle.removeObserver(obs) }
             }
+            // приложение может стоять и без загрузки через Alata (или файл уже убран уборкой):
+            // смотрим на сам пакет в системе — тогда сразу «Открыть» и «Удалить»
+            val pkg = apk?.apk?.packageName ?: item?.let { app.library.apkPackage(it) }
+            val sysInfo = remember(pkg, resumes) { pkg?.let { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.getOrNull() } }
+            // есть ли на сервере версия новее установленной (без versionCode — сравниваем номер версии загрузки)
+            val newer = sysInfo != null && (apk?.apk?.versionCode?.let { it > androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(sysInfo) }
+                ?: (item != null && item.version != g.version))
+            val updateReady = newer && item != null && progress?.ok == true && item.version == g.version
             val state = when {
-                apk == null -> InstallState.NoApk
+                apk == null -> if (sysInfo != null) InstallState.Ready(installed = true, outdated = false) else InstallState.NoApk
+                item != null && progress != null && progress.running -> InstallState.Downloading(progress.fraction)
+                sysInfo != null -> InstallState.Ready(installed = true, outdated = newer)
                 item == null -> InstallState.Idle
                 progress == null || progress.running -> InstallState.Downloading(progress?.fraction)
                 progress.failed -> InstallState.Failed
-                else -> { resumes; InstallState.Ready(installed = app.library.isInstalled(item), outdated = item.version != g.version) }
+                else -> { resumes; InstallState.Ready(installed = app.library.isInstalled(item), outdated = false) }
             }
             val curItem by rememberUpdatedState(item)
             fun startInstaller() {
@@ -225,12 +235,13 @@ fun GameScreen(slug: String, a: GameActions) {
                 if (state is InstallState.Failed) autoInstall = false
             }
             val install = InstallActions(
-                download = { autoInstall = true; scope.launch { app.library.download(g, apk!!); app.api.event(g.slug, "install") } },
+                // «Обновить»: новая версия уже скачана — сразу ставим, иначе скачиваем
+                download = { if (updateReady) installNow() else { autoInstall = true; scope.launch { app.library.download(g, apk!!); app.api.event(g.slug, "install") } } },
                 cancel = { autoInstall = false; item?.let { scope.launch { app.library.cancel(it) } } },
                 install = { installNow() },
-                launch = { item?.let { app.library.launchIntent(it) }?.let { ctx.startActivity(it) } },
+                launch = { pkg?.let { p -> ctx.packageManager.getLaunchIntentForPackage(p) }?.let { runCatching { ctx.startActivity(it) } } },
                 // удаление — системным окном Android
-                uninstall = { item?.let { app.library.apkPackage(it) }?.let { pkg -> runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg"))) } } },
+                uninstall = { pkg?.let { p -> runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:$p"))) } } },
             )
             val st by app.settings.state.collectAsState()
             var social by remember(slug, st.token) { mutableStateOf(SocialState(signedIn = st.signedIn, likes = g.stats.likes, commentsLoading = true)) }
@@ -384,9 +395,6 @@ fun GameContent(
                     }
                 }
                 if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodyLarge, color = Nx.Muted, modifier = Modifier.padding(top = 4.dp))
-                // как «Есть реклама · Покупки в приложении» в Google Play: только минусы, мелко
-                val bad = g.labels.mapNotNull { k -> labels.firstOrNull { it.key == k && it.kind == "bad" } }
-                if (bad.isNotEmpty()) Text(bad.joinToString(" · ") { it.name.pick(lang).ifBlank { it.key } }, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
         /* ---- цифры — «таблетками», как в макете ---- */
@@ -687,6 +695,51 @@ private fun afIcon(key: String): Int = when (key) {
     "translations" -> R.drawable.af_translations; else -> 0
 }
 
+/** Описание в оформлении автора: страница сайта /g/<игра>/frame во встроенном окне, высота — по содержимому */
+@android.annotation.SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun DesignedAbout(g: GameDetail) {
+    val ctx = LocalContext.current
+    val app = LocalApp.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var heightPx by remember(g.slug) { mutableIntStateOf(0) }
+    var more by remember(g.slug) { mutableStateOf(false) }
+    val mature = app?.settings?.state?.collectAsState()?.value?.mature == true
+    val url = remember(g.page.frameUrl, mature) { g.page.frameUrl + (if (mature) "?mature=1" else "") }
+    val full = with(density) { (heightPx / density.density).dp }
+    val shown = if (more || heightPx < 900) full else 420.dp
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { c ->
+                android.webkit.WebView(c).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    isVerticalScrollBarEnabled = false
+                    settings.javaScriptEnabled = true // только для высоты и ссылок; содержимое очищено сервером
+                    settings.allowFileAccess = false
+                    settings.domStorageEnabled = false
+                    addJavascriptInterface(object {
+                        @android.webkit.JavascriptInterface fun height(h: Int) { post { heightPx = (h * resources.displayMetrics.density).toInt() } }
+                        @android.webkit.JavascriptInterface fun open(u: String) { post { runCatching { ctx.openUrl(u) } } }
+                    }, "AlataFrame")
+                    webViewClient = object : android.webkit.WebViewClient() {
+                        // всё, кроме самой страницы оформления, открываем в браузере
+                        override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest): Boolean {
+                            if (r.url.toString().startsWith(g.page.frameUrl)) return false
+                            runCatching { ctx.openUrl(r.url.toString()) }; return true
+                        }
+                    }
+                    loadUrl(url, mapOf("Accept-Language" to java.util.Locale.getDefault().language))
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(if (heightPx == 0) 160.dp else shown).clip(RoundedCornerShape(18.dp)),
+        )
+        if (heightPx >= 900) Text(
+            stringResource(if (more) R.string.show_less else R.string.show_more), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
+            modifier = Modifier.clip(CircleShape).clickable { more = !more }.padding(8.dp),
+        )
+    }
+}
+
 @Composable
 private fun About(g: GameDetail, openDetails: () -> Unit) {
     var more by remember { mutableStateOf(false) }
@@ -698,6 +751,8 @@ private fun About(g: GameDetail, openDetails: () -> Unit) {
     }
     Column(Modifier.padding(top = 26.dp)) {
         ArrowTitle(stringResource(if (g.kind == "app") R.string.about_app else R.string.about_game), openDetails)
+        // автор оформил страницу (свой HTML, CSS, цвета, фон) — показываем описание так же, как на сайте
+        if (g.page.custom && g.page.frameUrl.isNotBlank()) { DesignedAbout(g); return@Column }
         if (text.isEmpty()) return@Column
         Text(
             text, style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .88f),

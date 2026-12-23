@@ -390,12 +390,6 @@
         <item quantity="many">Каждые %d часов</item>
         <item quantity="other">Каждые %d часа</item>
     </plurals>
-    <string name="repos">Репозитории</string>
-    <string name="repos_sub">F-Droid, IzzyOnDroid, Guardian Project, Kali NetHunter</string>
-    <string name="repo_search">Поиск программ в репозиториях</string>
-    <string name="load_failed">Не удалось загрузить. Проверьте сеть</string>
-    <string name="website">Сайт</string>
-    <plurals name="repo_apps_pl"><item quantity="one">%d программа</item><item quantity="few">%d программы</item><item quantity="many">%d программ</item><item quantity="other">%d программы</item></plurals>
     <string name="install_section">Установка</string>
     <string name="install_section_sub">Установщик, Shizuku и root</string>
     <string name="installer_system">Системный установщик</string>
@@ -424,8 +418,6 @@
     <string name="hidden_gems">Скрытые жемчужины</string>
     <string name="interests_title">Что вам нравится?</string>
     <string name="interests_go">Подобрать</string>
-    <string name="similar_apps">Похожие программы</string>
-    <string name="you_may_like">Вам может понравиться</string>
     <string name="hash_mismatch">Файл не совпал с опубликованным и удалён. Скачайте заново.</string>
     <plurals name="results_pl"><item quantity="one">%d игра</item><item quantity="few">%d игры</item><item quantity="many">%d игр</item><item quantity="other">%d игры</item></plurals>
 </resources>

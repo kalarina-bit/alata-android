@@ -1,7 +1,7 @@
 • New signing key: uninstall the old version and install again
 • German language
 • Pick interests on first launch, Rising and Hidden gems
-• Similar apps from repositories
 • SHA-256 check before installing
 • Site links open straight in the app
 • Fixed crashes and the cleanup that could wipe the library
+• Open and Uninstall work for apps installed any way

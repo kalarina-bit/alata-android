@@ -116,25 +116,6 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         return item
     }
 
-    /** Скачать APK из репозитория F-Droid-формата (ссылка ведёт прямо на сервер репозитория) */
-    suspend fun downloadRepo(a: RepoApp): LibraryItem {
-        val s = settings.state.value
-        val fileId = (a.versionCode % Int.MAX_VALUE).toInt()
-        val name = "${a.packageName}_${a.versionCode}.apk"
-        val req = DownloadManager.Request(Uri.parse(a.apkUrl))
-            .setTitle(a.name).setDescription(a.repoName)
-            .addRequestHeader("User-Agent", "AlataAndroid/${BuildConfig.VERSION_NAME}")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, localName(a.slug.replace(':', '_'), fileId, name))
-            .setAllowedOverMetered(s.downloadNetwork != "wifi")
-            .setMimeType(APK_MIME)
-        val old = all().filter { it.slug == a.slug }
-        old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
-        val id = dm.enqueue(req)
-        val item = LibraryItem(a.slug, a.name, a.iconUrl, a.versionName, fileId, a.repoName, name, "android", id, a.size, packageName = a.packageName, iconUrl = a.iconUrl, kind = "app", sha256 = a.apkSha256.ifBlank { null })
-        modify { l -> l.filterNot { it.slug == a.slug } + item }
-        return item
-    }
 
     fun progress(item: LibraryItem): Flow<DownloadProgress> = flow {
         while (true) {

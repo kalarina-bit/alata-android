@@ -100,7 +100,6 @@ class DiscoverActions(
     val openTop: () -> Unit = {},
     /** Проверка новых публикаций */
     val openReview: () -> Unit = {},
-    val openRepos: (String) -> Unit = {},
 )
 
 /** Включить/выключить рекомендации: на сервере для аккаунта, у гостя — новый id установки при выключении */
@@ -142,7 +141,6 @@ fun DiscoverContent(
         item(key = "top") { TopBar(a, avatar, name, signedIn, kind) }
         item(key = "chips") { ShortcutChips(h.genres, a) }
         item(key = "updates") { UpdatesCard() }
-        if (kind == "app") item(key = "repos") { RepoStrip(a.openRepos) }
         if (h.featured.isEmpty() && h.fresh.isEmpty()) {
             item { Empty(stringResource(if (kind == "app") R.string.empty_apps else R.string.empty_games)) }
             return@LazyColumn
@@ -289,8 +287,7 @@ private fun UpdatesCard() {
         val installed = items.filter { app.library.isInstalled(it) }
         if (installed.isEmpty()) { outdated = emptyList(); return@LaunchedEffect }
         runCatching { app.api.updates(installed.map { it.slug }.distinct()).associateBy { it.slug } }.onSuccess { remote ->
-            outdated = installed.filter { i -> remote[i.slug]?.let { cc.skysparkle.alata.data.Updates.isOutdated(app, i, it) } == true }.distinctBy { it.slug } +
-                cc.skysparkle.alata.data.Updates.repoOutdated(app, installed.filter { it.slug.startsWith("repo:") }).map { it.first }
+            outdated = installed.filter { i -> remote[i.slug]?.let { cc.skysparkle.alata.data.Updates.isOutdated(app, i, it) } == true }.distinctBy { it.slug }
         }
     }
     if (outdated.isEmpty()) return

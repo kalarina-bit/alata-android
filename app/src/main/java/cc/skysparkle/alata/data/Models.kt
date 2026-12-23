@@ -92,7 +92,7 @@ data class GameFile(
 
 /** Что сервер прочитал внутри APK/APKS/XAPK */
 @Serializable
-data class ApkMeta(@SerialName("package") val packageName: String? = null, @SerialName("version_name") val versionName: String? = null)
+data class ApkMeta(@SerialName("package") val packageName: String? = null, @SerialName("version_name") val versionName: String? = null, @SerialName("version_code") val versionCode: Long? = null)
 
 /** Результат проверки файла на VirusTotal (делает сервер) */
 @Serializable
@@ -139,6 +139,8 @@ data class GameDetail(
     @SerialName("updated_at") val updatedAt: String? = null,
     @SerialName("description_html") val descriptionHtml: String = "",
     @SerialName("description_text") val descriptionText: String = "",
+    /** Оформление страницы с сайта (цвета, фон, шрифт, HTML и CSS автора) */
+    val page: PageDesign = PageDesign(),
     val changelog: String = "",
     val languages: List<String> = emptyList(),
     val warnings: List<String> = emptyList(),
@@ -434,31 +436,16 @@ data class MyRating(val game: Game, val stars: Int = 0, @SerialName("rated_at") 
 
 
 /* ---------- репозитории F-Droid / IzzyOnDroid / Guardian Project / Kali NetHunter ---------- */
-@Serializable
-data class RepoInfo(val key: String, val name: String, val url: String = "", val apps: Int = 0, @SerialName("synced_at") val syncedAt: String? = null)
 
+/** Как автор оформил страницу игры на сайте. custom — показываем описание через страницу сайта (frame_url) */
 @Serializable
-data class RepoApp(
-    val repo: String,
-    @SerialName("repo_name") val repoName: String = "",
-    @SerialName("package") val packageName: String,
-    val name: String,
-    val summary: String = "",
-    @SerialName("icon_url") val iconUrl: String = "",
-    @SerialName("version_name") val versionName: String = "",
-    @SerialName("version_code") val versionCode: Long = 0,
-    val size: Long = 0,
-    @SerialName("min_sdk") val minSdk: Int = 0,
-    @SerialName("apk_url") val apkUrl: String = "",
-    @SerialName("updated_at") val updatedAt: String? = null,
-    @SerialName("anti_features") val antiFeatures: List<String> = emptyList(),
-    val description: String = "",
-    val screenshots: List<String> = emptyList(),
-    val license: String = "",
-    @SerialName("source_url") val sourceUrl: String = "",
-    @SerialName("web_url") val webUrl: String = "",
-    @SerialName("apk_sha256") val apkSha256: String = "",
-) {
-    /** ключ в библиотеке: «repo:пакет» — чтобы не путать с играми каталога */
-    val slug get() = "repo:$repo:$packageName"
-}
+data class PageDesign(
+    val custom: Boolean = false,
+    @SerialName("frame_url") val frameUrl: String = "",
+    val bg: String? = null,
+    val panel: String? = null,
+    val text: String? = null,
+    val link: String? = null,
+    val button: String? = null,
+    @SerialName("button_text") val buttonText: String? = null,
+)

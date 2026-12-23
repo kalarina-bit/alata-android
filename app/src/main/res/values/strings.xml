@@ -383,12 +383,6 @@
         <item quantity="one">Every %d hour</item>
         <item quantity="other">Every %d hours</item>
     </plurals>
-    <string name="repos">Repositories</string>
-    <string name="repos_sub">F-Droid, IzzyOnDroid, Guardian Project, Kali NetHunter</string>
-    <string name="repo_search">Search apps in repositories</string>
-    <string name="load_failed">Couldn’t load. Check the connection</string>
-    <string name="website">Website</string>
-    <plurals name="repo_apps_pl"><item quantity="one">%d app</item><item quantity="other">%d apps</item></plurals>
     <string name="install_section">Installation</string>
     <string name="install_section_sub">Installer, Shizuku and root</string>
     <string name="installer_system">System installer</string>
@@ -417,8 +411,6 @@
     <string name="hidden_gems">Hidden gems</string>
     <string name="interests_title">What do you like?</string>
     <string name="interests_go">Show picks</string>
-    <string name="similar_apps">Similar apps</string>
-    <string name="you_may_like">You may like</string>
     <string name="hash_mismatch">The file doesn’t match the published one and was deleted. Download it again.</string>
     <plurals name="results_pl"><item quantity="one">%d game</item><item quantity="other">%d games</item></plurals>
 </resources>
