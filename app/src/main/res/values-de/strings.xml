@@ -423,4 +423,8 @@
     <string name="prev_post">Vorheriger Beitrag</string>
     <string name="next_post">Nächster Beitrag</string>
     <string name="more_posts">Weitere Beiträge</string>
+    <string name="understood_as">Verstanden als:</string>
+    <string name="without_x">ohne %1$s</string>
+    <string name="completed_only">abgeschlossen</string>
+    <string name="no_ads">ohne Werbung</string>
 </resources>

@@ -459,3 +459,17 @@ data class PageDesign(
     val button: String? = null,
     @SerialName("button_text") val buttonText: String? = null,
 )
+
+/** понятый поисковый запрос (GET /search/understand) */
+@Serializable
+data class SearchIntent(
+    val ok: Boolean = false,
+    val genre: String? = null,
+    val tags: List<String> = emptyList(),
+    @SerialName("without_tags") val withoutTags: List<String> = emptyList(),
+    val adult: Boolean = false,
+    val completed: Boolean = false,
+    val kind: String? = null,
+    @SerialName("no_ads") val noAds: Boolean = false,
+    val keywords: String = "",
+)

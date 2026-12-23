@@ -1,5 +1,10 @@
 package cc.skysparkle.alata.ui.screens
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.withStyle
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -112,8 +117,15 @@ fun BrowseScreen(init: BrowseInit, openGame: (String) -> Unit, back: (() -> Unit
         } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; error = e }
         loading = false
     }
+    // как сайт понял запрос из нескольких слов («новелла про вампиров без хоррора») — предлагаем фильтры
+    var intent by remember(query.q) { mutableStateOf<cc.skysparkle.alata.data.SearchIntent?>(null) }
+    LaunchedEffect(query.q) {
+        intent = null
+        if (query.q.trim().split(Regex("\\s+")).size >= 2) intent = runCatching { app.api.understand(query.q) }.getOrNull()?.takeIf { it.ok }
+    }
     BrowseContent(
         query = query, onQuery = { query = it },
+        intent = intent,
         games = games, total = total, loading = loading, error = error,
         genres = (genres.state as? Load.Ok)?.value ?: emptyList(),
         labels = (labels.state as? Load.Ok)?.value ?: emptyList(),
@@ -140,6 +152,7 @@ fun BrowseContent(
     appCategories: List<Genre> = emptyList(),
     recent: List<String> = emptyList(),
     back: (() -> Unit)? = null,
+    intent: cc.skysparkle.alata.data.SearchIntent? = null,
     onSearched: (String) -> Unit = {},
 ) {
     var text by remember(query.q) { mutableStateOf(query.q) }
@@ -183,6 +196,45 @@ fun BrowseContent(
                     colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Rose2),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
+                // понятый запрос: одно нажатие — и фильтры стоят
+                if (!explore && intent != null) {
+                    val tagName = { t: String -> tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t }
+                    val parts = buildList {
+                        intent.genre?.let { add(genreName(it)) }
+                        intent.tags.forEach { add(tagName(it)) }
+                        intent.withoutTags.forEach { add(stringResource(R.string.without_x, tagName(it))) }
+                        if (intent.completed) add(stringResource(R.string.completed_only))
+                        if (intent.adult) add("18+")
+                        if (intent.noAds) add(stringResource(R.string.no_ads))
+                        if (intent.keywords.isNotBlank()) add("«${intent.keywords}»")
+                    }
+                    val applied = query.genre == (intent.genre ?: "") && query.tags == intent.tags.toSet() && query.withoutTags == intent.withoutTags.toSet()
+                    if (parts.isNotEmpty() && !applied) Surface(
+                        onClick = {
+                            onQuery(query.copy(
+                                q = intent.keywords, genre = intent.genre ?: "", tags = intent.tags.take(5).toSet(), withoutTags = intent.withoutTags.toSet(),
+                                status = if (intent.completed) "completed" else query.status, adult = intent.adult || query.adult,
+                                kind = intent.kind ?: query.kind, without = if (intent.noAds) query.without + "ads" else query.without,
+                            ))
+                        },
+                        shape = RoundedCornerShape(6.dp), color = Nx.Panel2, border = BorderStroke(1.dp, Nx.Line),
+                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth(),
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Ph.AutoAwesome, null, Modifier.size(18.dp), tint = Nx.Rose)
+                            Spacer(Modifier.width(8.dp))
+                            val prefix = stringResource(R.string.understood_as)
+                            Text(
+                                androidx.compose.ui.text.buildAnnotatedString {
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = Nx.Muted)) { append("$prefix ") }
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = Nx.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { append(parts.joinToString(" · ")) }
+                                },
+                                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Icon(Ph.KeyboardArrowRight, null, Modifier.size(18.dp), tint = Nx.Muted)
+                        }
+                    }
+                }
                 // быстрые фильтры: сортировка, жанры
                 if (!explore) Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // сначала то, по чему открыли каталог (жанр, метка, тег, 18+), — сразу видно и снимается одним нажатием
@@ -192,6 +244,11 @@ fun BrowseContent(
                         FilterPill("$name  ✕", true) { onQuery(query.copy(tags = query.tags - t)) }
                     }
                     if (query.adult) FilterPill("18+  ✕", true) { onQuery(query.copy(adult = false)) }
+                    query.withoutTags.forEach { t ->
+                        val name = tagGroups.flatMap { it.tags }.firstOrNull { it.key == t }?.name?.pick(lang) ?: t
+                        FilterPill(stringResource(R.string.without_x, name) + "  ✕", true) { onQuery(query.copy(withoutTags = query.withoutTags - t)) }
+                    }
+                    if (query.status == "completed") FilterPill(stringResource(R.string.completed_only) + "  ✕", true) { onQuery(query.copy(status = "")) }
                     // метка, по которой открыли каталог со страницы игры
                     query.with.forEach { k ->
                         val name = labels.firstOrNull { it.key == k }?.name?.pick(lang)?.ifBlank { null } ?: k

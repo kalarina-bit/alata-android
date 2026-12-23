@@ -178,6 +178,15 @@ class ScreensTest {
 
     @Test fun gamePc() = shot("06_game_pc_only") { GameContent(fixture("games_ashen-crown", GameDetail.serializer()), labels, InstallState.NoApk, ia, ga) }
 
+    /** поиск из нескольких слов: плашка «Понял запрос: …» над результатами */
+    @Test fun browseUnderstood() = shot("07b_browse_understood") {
+        val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
+        val genres = fixture("genres_mature_1", ListSerializer(Genre.serializer()))
+        BrowseContent(Api.Query(q = "новелла про вампиров без хоррора"), {}, list.take(4), 4, false, null, genres, labels, false, {}, {}, {},
+            fixture("tags_mature_1", ListSerializer(cc.skysparkle.alata.data.TagGroup.serializer())),
+            intent = cc.skysparkle.alata.data.SearchIntent(ok = true, genre = "visual_novel", tags = listOf("vampires"), withoutTags = listOf("horror")))
+    }
+
     @Test fun browse() = shot("07_browse") {
         val list = fixture("games_per_page_24_mature_1", ListSerializer(Game.serializer()))
         val genres = fixture("genres_mature_1", ListSerializer(Genre.serializer()))

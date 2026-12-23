@@ -425,4 +425,8 @@
     <string name="prev_post">Previous post</string>
     <string name="next_post">Next post</string>
     <string name="more_posts">More posts</string>
+    <string name="understood_as">Understood as:</string>
+    <string name="without_x">without %1$s</string>
+    <string name="completed_only">completed</string>
+    <string name="no_ads">no ads</string>
 </resources>

@@ -151,11 +151,19 @@ class Api(
         val with: Set<String> = emptySet(),
         /** только игры 18+ (нажали «18+» на странице игры) */
         val adult: Boolean = false,
+        /** без этих тегов («без хоррора») */
+        val withoutTags: Set<String> = emptySet(),
+        /** статус разработки: "completed" — только завершённые */
+        val status: String = "",
     )
+
+    /** как сайт понял поисковый запрос («новелла про вампиров без хоррора» → жанр, теги, «без») */
+    suspend fun understand(q: String): SearchIntent = get(url("/search/understand", "q" to q.trim()), SearchIntent.serializer(), ttlMs = 10 * 60_000).data
 
     suspend fun games(query: Query, page: Int): Envelope<List<Game>> = get(
         url("/games", "q" to query.q.trim(), "sort" to query.sort, "genre" to query.genre, "platform" to query.platform,
-            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "with" to query.with.joinToString(","), "adult" to (if (query.adult) "1" else ""), "page" to page, "per_page" to 24),
+            "without" to query.without.joinToString(","), "tag" to query.tags.joinToString(","), "kind" to query.kind, "with" to query.with.joinToString(","), "adult" to (if (query.adult) "1" else ""),
+            "xtag" to query.withoutTags.joinToString(","), "status" to query.status, "page" to page, "per_page" to 24),
         ListSerializer(Game.serializer()),
     )
 

@@ -432,4 +432,8 @@
     <string name="prev_post">Предыдущая запись</string>
     <string name="next_post">Следующая запись</string>
     <string name="more_posts">Другие записи</string>
+    <string name="understood_as">Понял запрос:</string>
+    <string name="without_x">без «%1$s»</string>
+    <string name="completed_only">завершённые</string>
+    <string name="no_ads">без рекламы</string>
 </resources>
