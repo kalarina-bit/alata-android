@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -197,7 +198,7 @@ fun BrowseContent(
                 item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.recent_searches), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
                 items(recent.take(6), key = { "r-$it" }, span = { GridItemSpan(maxLineSpan) }) { r ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { text = r; kb?.hide(); onSearched(r); onQuery(query.copy(q = r)) }.padding(vertical = 6.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { text = r; kb?.hide(); onSearched(r); onQuery(query.copy(q = r)) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Bg3), contentAlignment = Alignment.Center) {
@@ -279,7 +280,7 @@ fun BrowseContent(
                     }
                 }
             }
-            TextButton(onClick = { onQuery(Api.Query(q = query.q)) }) { Text(stringResource(R.string.clear), color = Nx.RoseSoft) }
+            TextButton(shape = Pill, onClick = { onQuery(Api.Query(q = query.q)) }) { Text(stringResource(R.string.clear), color = Nx.RoseSoft) }
         }
     }
 }
@@ -297,7 +298,7 @@ fun FilterPill(text: String, on: Boolean, icon: Int? = null, onClick: () -> Unit
     Row(
         Modifier.clip(CircleShape)
             .background(if (on) Nx.Rose.copy(alpha = .18f) else Color.Transparent)
-            .border(1.dp, if (on) Nx.Rose2.copy(alpha = .5f) else Nx.Line2, CircleShape)
+            .border(1.dp, if (on) Nx.Rose2.copy(alpha = .5f) else Nx.Line2, Pill)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

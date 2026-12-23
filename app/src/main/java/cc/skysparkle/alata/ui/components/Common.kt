@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.components
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -147,7 +148,7 @@ fun errorText(e: Throwable): String = when {
 
 /** Картинка с тёмной подложкой, пока грузится */
 @Composable
-fun Art(url: String?, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(14.dp), contentScale: ContentScale = ContentScale.Crop) {
+fun Art(url: String?, modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(6.dp), contentScale: ContentScale = ContentScale.Crop) {
     Box(modifier.clip(shape).background(Brush.linearGradient(listOf(Nx.Bg3, Color(0xFF1F1F1F))))) {
         if (!url.isNullOrBlank()) AsyncImage(model = url, contentDescription = null, contentScale = contentScale, modifier = Modifier.fillMaxSize())
     }
@@ -159,7 +160,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, onMore: (() -> U
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (onMore != null) {
             Row(
-                Modifier.clip(CircleShape).clickable(onClick = onMore).padding(horizontal = 10.dp, vertical = 6.dp),
+                Modifier.clip(Pill).clickable(onClick = onMore).padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.see_all), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
@@ -189,7 +190,7 @@ fun Stars(rating: Double?, size: Dp = 13.dp) {
 fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Nx.Text, bg: Color = Color(0xB3050505), border: Color = Nx.Line2) {
     Text(
         text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp), color = color, maxLines = 1,
-        modifier = modifier.clip(CircleShape).background(bg).border(1.dp, border, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = modifier.clip(Pill).background(bg).border(1.dp, border, Pill).padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }
 
@@ -221,18 +222,18 @@ fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Bo
     var menu by remember { mutableStateOf(false) }
     Column(
         (if (width != null) modifier.width(width) else modifier.fillMaxWidth())
-            .pressScale(src).clip(RoundedCornerShape(16.dp, 16.dp, 6.dp, 6.dp))
+            .pressScale(src).clip(RoundedCornerShape(6.dp, 6.dp, 4.dp, 4.dp))
             .combinedClickable(interactionSource = src, indication = ripple(), onClick = onClick, onLongClick = onHide?.let { { menu = true } })
             .padding(bottom = 4.dp),
     ) {
         Box {
-            Art(if (wide) g.art else g.coverUrl, Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 16f / 10f).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)))
+            Art(if (wide) g.art else g.coverUrl, Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 16f / 10f).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)))
             if (onHide != null) DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = Nx.Bg3) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Ph.VisibilityOff, null) }, onClick = { menu = false; onHide() })
             }
         }
         Row(Modifier.padding(top = 9.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
-            if (g.iconUrl != null) Art(g.iconUrl, Modifier.padding(end = 10.dp).size(if (wide) 40.dp else 34.dp), RoundedCornerShape(10.dp))
+            if (g.iconUrl != null) Art(g.iconUrl, Modifier.padding(end = 10.dp).size(if (wide) 40.dp else 34.dp), RoundedCornerShape(6.dp))
             Column(Modifier.weight(1f)) {
                 Text(g.title, style = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val meta = cardMeta(g)
@@ -248,10 +249,10 @@ fun GameRow(g: Game, modifier: Modifier = Modifier, trailing: @Composable (() ->
     val src = remember { MutableInteractionSource() }
     val lang = LocalConfiguration.current.locales[0].language
     Row(
-        modifier.fillMaxWidth().pressScale(src, .98f).clip(RoundedCornerShape(14.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().pressScale(src, .98f).clip(RoundedCornerShape(6.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Art(g.iconUrl ?: g.coverUrl, Modifier.size(64.dp).border(1.dp, Nx.Line, RoundedCornerShape(16.dp)), RoundedCornerShape(16.dp))
+        Art(g.iconUrl ?: g.coverUrl, Modifier.size(64.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOf(genreName(g.genre), g.engineName.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, maxLines = 1)
@@ -269,11 +270,11 @@ fun GameRow(g: Game, modifier: Modifier = Modifier, trailing: @Composable (() ->
 fun RankRow(g: Game, n: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     Row(
-        modifier.fillMaxWidth().pressScale(src, .98f).clip(RoundedCornerShape(14.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        modifier.fillMaxWidth().pressScale(src, .98f).clip(RoundedCornerShape(6.dp)).clickable(interactionSource = src, indication = ripple(), onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("$n", style = MaterialTheme.typography.titleSmall, color = Nx.Muted, modifier = Modifier.width(26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Art(g.iconUrl ?: g.coverUrl, Modifier.padding(start = 6.dp).size(56.dp).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)), RoundedCornerShape(14.dp))
+        Art(g.iconUrl ?: g.coverUrl, Modifier.padding(start = 6.dp).size(56.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(g.developer.displayName, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -298,7 +299,7 @@ fun ErrorBox(e: Throwable, modifier: Modifier = Modifier, onRetry: () -> Unit) {
         Icon(Ph.CloudOff, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
         Text(errorText(e), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
         Spacer(Modifier.height(16.dp))
-        FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        FilledTonalButton(shape = Pill, onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }
 }
 

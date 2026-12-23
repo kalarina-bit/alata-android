@@ -14,7 +14,6 @@
     <string name="nothing_found">Nichts gefunden</string>
     <string name="install">Installieren</string>
     <string name="update">Aktualisieren</string>
-    <string name="download">Herunterladen</string>
     <string name="downloading">Wird heruntergeladen…</string>
     <string name="cancel">Abbrechen</string>
     <string name="open">Öffnen</string>
@@ -112,7 +111,6 @@
     <string name="follow">Folgen</string>
     <string name="following">Folge ich</string>
     <string name="account">Konto</string>
-    <string name="all">Alle</string>
     <string name="error_too_fast">Zu schnell. Versuche es gleich noch einmal.</string>
     <string name="vt_clean">Virenfrei · %1$s</string>
     <string name="vt_flagged">Größtenteils sauber · %1$s</string>
@@ -411,4 +409,5 @@
     <string name="interests_go">Empfehlungen zeigen</string>
     <string name="hash_mismatch">Die Datei stimmt nicht mit der veröffentlichten überein und wurde gelöscht. Lade sie erneut herunter.</string>
     <plurals name="results_pl"><item quantity="one">%d Spiel</item><item quantity="other">%d Spiele</item></plurals>
+    <string name="new_for_you">Neu</string>
 </resources>

@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.components
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -84,7 +85,7 @@ class SocialActions(
 fun Avatar(url: String?, name: String, size: Dp = 36.dp) {
     Box(Modifier.size(size).clip(CircleShape).background(Nx.Rose.copy(alpha = .25f)), contentAlignment = Alignment.Center) {
         Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = Nx.RoseSoft)
-        if (!url.isNullOrBlank()) Art(url, Modifier.size(size), RoundedCornerShape(50))
+        if (!url.isNullOrBlank()) Art(url, Modifier.size(size), CircleShape)
     }
 }
 
@@ -106,7 +107,7 @@ fun LikeButton(liked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
 @Composable
 fun RateCard(s: SocialState, a: SocialActions, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
     ) {
         Text(stringResource(if (s.myRating > 0) R.string.your_rating else R.string.rate_game), style = MaterialTheme.typography.titleSmall)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -151,7 +152,7 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
                 OutlinedTextField(
                     value = text, onValueChange = { if (it.length <= 3000) text = it },
                     placeholder = { Text(stringResource(R.string.write_comment)) },
-                    minLines = 1, maxLines = 6, shape = RoundedCornerShape(18.dp),
+                    minLines = 1, maxLines = 6, shape = RoundedCornerShape(6.dp),
                     trailingIcon = {
                         IconButton(onClick = { a.comment(text.trim(), replyTo?.id); text = ""; replyTo = null }, enabled = text.trim().length >= 2) {
                             Icon(Ph.Send, stringResource(R.string.send), tint = if (text.trim().length >= 2) Nx.Rose2 else Nx.Dim)
@@ -163,7 +164,7 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
                 s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Nx.Warn, modifier = Modifier.padding(top = 6.dp)) }
             }
         } else {
-            OutlinedButton(onClick = a.login, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { Text(stringResource(R.string.sign_in_to_comment), color = Nx.Text) }
+            OutlinedButton(shape = Pill, onClick = a.login, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { Text(stringResource(R.string.sign_in_to_comment), color = Nx.Text) }
         }
         if (s.comments.isEmpty() && !s.commentsLoading) Text(stringResource(R.string.no_comments), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         s.comments.forEach { c ->
@@ -173,7 +174,7 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
         if (s.commentsLoading) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Nx.Rose2, strokeWidth = 2.dp, modifier = Modifier.size(22.dp)) }
         else if (s.comments.size < s.commentsTotal) Text(
             stringResource(R.string.show_more), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
-            modifier = Modifier.padding(horizontal = 12.dp).clip(CircleShape).clickable(onClick = a.moreComments).padding(8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp).clip(Pill).clickable(onClick = a.moreComments).padding(8.dp),
         )
     }
 }
@@ -187,7 +188,7 @@ private fun CommentItem(c: Comment, reply: Boolean, signedIn: Boolean, onReply: 
                 Text(c.user.displayName.ifBlank { c.user.username }, style = MaterialTheme.typography.titleSmall)
                 if (c.user.developer) Text(
                     stringResource(R.string.developer), style = MaterialTheme.typography.labelMedium, color = Nx.RoseSoft,
-                    modifier = Modifier.padding(start = 6.dp).clip(CircleShape).background(Nx.Rose.copy(alpha = .15f)).padding(horizontal = 7.dp, vertical = 1.dp),
+                    modifier = Modifier.padding(start = 6.dp).clip(Pill).background(Nx.Rose.copy(alpha = .15f)).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(ago(c.createdAt), style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
@@ -195,9 +196,9 @@ private fun CommentItem(c: Comment, reply: Boolean, signedIn: Boolean, onReply: 
             Text(c.body, style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .9f), modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 2.dp)) {
                 if (signedIn) Text(stringResource(R.string.reply), style = MaterialTheme.typography.labelMedium, color = Nx.Muted,
-                    modifier = Modifier.clip(CircleShape).clickable(onClick = onReply).padding(horizontal = 4.dp, vertical = 6.dp))
+                    modifier = Modifier.clip(Pill).clickable(onClick = onReply).padding(horizontal = 4.dp, vertical = 6.dp))
                 if (c.canDelete) Text(stringResource(R.string.remove), style = MaterialTheme.typography.labelMedium, color = Nx.Muted,
-                    modifier = Modifier.padding(start = 8.dp).clip(CircleShape).clickable(onClick = onDelete).padding(horizontal = 4.dp, vertical = 6.dp))
+                    modifier = Modifier.padding(start = 8.dp).clip(Pill).clickable(onClick = onDelete).padding(horizontal = 4.dp, vertical = 6.dp))
             }
         }
     }
@@ -213,10 +214,10 @@ fun LoginSheet(onDismiss: () -> Unit, onLogin: () -> Unit, onRegister: () -> Uni
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 14.dp))
             Text(stringResource(R.string.login_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(20.dp))
-            Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
+            Button(shape = Pill, onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
                 Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
             }
-            OutlinedButton(onClick = onRegister, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) {
+            OutlinedButton(shape = Pill, onClick = onRegister, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) {
                 Text(stringResource(R.string.create_account), color = Nx.Text)
             }
         }

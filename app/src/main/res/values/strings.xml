@@ -15,7 +15,6 @@
     <string name="nothing_found">Nothing found</string>
     <string name="install">Install</string>
     <string name="update">Update</string>
-    <string name="download">Download</string>
     <string name="downloading">Downloading…</string>
     <string name="cancel">Cancel</string>
     <string name="open">Open</string>
@@ -113,7 +112,6 @@
     <string name="follow">Follow</string>
     <string name="following">Following</string>
     <string name="account">Account</string>
-    <string name="all">All</string>
     <string name="error_too_fast">Too fast. Try again in a moment.</string>
     <string name="vt_clean">Virus-free · %1$s</string>
     <string name="vt_flagged">Mostly clean · %1$s</string>
@@ -413,4 +411,5 @@
     <string name="interests_go">Show picks</string>
     <string name="hash_mismatch">The file doesn’t match the published one and was deleted. Download it again.</string>
     <plurals name="results_pl"><item quantity="one">%d game</item><item quantity="other">%d games</item></plurals>
+    <string name="new_for_you">New</string>
 </resources>

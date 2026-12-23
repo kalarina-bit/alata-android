@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.components
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -60,7 +61,7 @@ fun RatingPill(rating: Double?, modifier: Modifier = Modifier) {
     if (rating == null) return
     Text(
         String.format(java.util.Locale.ROOT, "%.1f ★", rating), style = MaterialTheme.typography.labelMedium, color = Nx.Text,
-        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(Nx.Bg3).padding(horizontal = 7.dp, vertical = 3.dp),
+        modifier = modifier.clip(RoundedCornerShape(4.dp)).background(Nx.Bg3).padding(horizontal = 7.dp, vertical = 3.dp),
     )
 }
 
@@ -96,12 +97,12 @@ fun PlayListItem(g: Game, modifier: Modifier = Modifier, rank: Int? = null, onHi
     var menu by remember { mutableStateOf(false) }
     Box(modifier) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
                 .combinedClickable(onClick = onClick, onLongClick = onHide?.let { { menu = true } }).padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (rank != null) Text("$rank", style = MaterialTheme.typography.titleSmall, color = Nx.Muted, modifier = Modifier.width(28.dp))
-            Art(g.iconUrl ?: g.coverUrl, Modifier.size(56.dp).border(1.dp, Nx.Line, RoundedCornerShape(14.dp)), RoundedCornerShape(14.dp))
+            Art(g.iconUrl ?: g.coverUrl, Modifier.size(56.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(g.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(playSubtitle(g), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -137,10 +138,16 @@ fun PlayIconRow(list: List<Game>, open: (String) -> Unit, onHide: ((Game) -> Uni
             val src = remember { MutableInteractionSource() }
             Box(Modifier.animateItem()) {
                 Column(
-                    Modifier.width(96.dp).pressScale(src).clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 6.dp))
+                    Modifier.width(96.dp).pressScale(src).clip(RoundedCornerShape(6.dp, 6.dp, 4.dp, 4.dp))
                         .combinedClickable(interactionSource = src, indication = ripple(), onClick = { open(g.slug) }, onLongClick = onHide?.let { { menu = true } }),
                 ) {
-                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(96.dp).border(1.dp, Nx.Line, RoundedCornerShape(22.dp)), RoundedCornerShape(22.dp))
+                    Box {
+                        Art(g.iconUrl ?: g.coverUrl, Modifier.size(96.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
+                        if (g.explore) Text(
+                            stringResource(R.string.new_for_you), style = MaterialTheme.typography.labelSmall, color = Nx.OnRose, maxLines = 1,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).background(Nx.Info, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+                        )
+                    }
                     Text(g.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                     RatingPill(g.stats.rating, Modifier.padding(top = 4.dp, bottom = 4.dp))
                 }
@@ -158,27 +165,27 @@ fun PlayFeatureRow(list: List<Game>, open: (String) -> Unit, action: String) {
         items(list, key = { it.id }) { g ->
             val src = remember { MutableInteractionSource() }
             Column(
-                Modifier.width(w).pressScale(src, .985f).clip(RoundedCornerShape(22.dp)).background(Nx.Bg2)
+                Modifier.width(w).pressScale(src, .985f).clip(RoundedCornerShape(6.dp)).background(Nx.Bg2)
                     .clickable(interactionSource = src, indication = ripple()) { open(g.slug) },
             ) {
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 8.4f)) {
-                    Art(g.art, Modifier.fillMaxSize(), RoundedCornerShape(22.dp))
-                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(0f to Color.Transparent, .5f to Color.Transparent, 1f to Color(0xCC050505))))
+                    Art(g.art, Modifier.fillMaxSize(), RoundedCornerShape(6.dp))
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Brush.verticalGradient(0f to Color.Transparent, .5f to Color.Transparent, 1f to Color(0xCC050505))))
                     Text(
                         g.tagline.ifBlank { g.title }, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White,
                         modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp, vertical = 14.dp),
                     )
                 }
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(52.dp), RoundedCornerShape(13.dp))
+                    Art(g.iconUrl ?: g.coverUrl, Modifier.size(52.dp), RoundedCornerShape(6.dp))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(g.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(g.developer.displayName, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         RatingPill(g.stats.rating, Modifier.padding(top = 3.dp))
                     }
                     Text(
-                        action, style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
-                        modifier = Modifier.clip(CircleShape).background(Nx.Rose).padding(horizontal = 18.dp, vertical = 10.dp),
+                        action, style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
+                        modifier = Modifier.clip(Pill).background(Nx.Rose).padding(horizontal = 18.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -190,7 +197,7 @@ fun PlayFeatureRow(list: List<Game>, open: (String) -> Unit, action: String) {
 @Composable
 fun PlayChip(text: String, icon: ImageVector?, onClick: () -> Unit) {
     Row(
-        Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(20.dp))
+        Modifier.height(40.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -203,7 +210,7 @@ fun PlayChip(text: String, icon: ImageVector?, onClick: () -> Unit) {
 @Composable
 fun ExploreTile(text: String, icon: ImageVector, modifier: Modifier = Modifier, height: Dp = 64.dp, onClick: () -> Unit) {
     Row(
-        modifier.height(height).clip(RoundedCornerShape(14.dp)).background(Nx.Bg2).clickable(onClick = onClick).padding(start = 16.dp, end = 14.dp),
+        modifier.height(height).clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).clickable(onClick = onClick).padding(start = 16.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

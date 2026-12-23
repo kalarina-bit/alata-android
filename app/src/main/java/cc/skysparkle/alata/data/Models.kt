@@ -54,6 +54,8 @@ data class Game(
     @SerialName("coming_soon") val comingSoon: Boolean = false,
     @SerialName("release_date") val releaseDate: String? = null,
     val testing: String = "off",
+    /** «Новинка для вас»: свежая игра в подборке, похожая на то, что нравится */
+    val explore: Boolean = false,
     /** Текущая релизная сборка для Android (только в ответе /updates) */
     @SerialName("apk_file_id") val apkFileId: Int? = null,
     @SerialName("apk_version_code") val apkVersionCode: Long? = null,

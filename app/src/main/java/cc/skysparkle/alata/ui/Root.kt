@@ -319,7 +319,7 @@ private fun SideNav(selected: String, onSelect: (String) -> Unit) {
                     Modifier.width(80.dp).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }.padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(bg), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(6.dp)).background(bg), contentAlignment = Alignment.Center) {
                         Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
                     }
                     Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
@@ -351,8 +351,8 @@ private fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
     // стеклянная «таблетка» над низом экрана, только иконки (подписи — для TalkBack)
     Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Nx.Bg))).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp)).background(Nx.Bg3.copy(alpha = .94f))
-                .border(1.dp, Nx.Line2, RoundedCornerShape(32.dp)).padding(horizontal = 6.dp),
+            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg3.copy(alpha = .94f))
+                .border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TABS.forEach { t ->
@@ -361,7 +361,7 @@ private fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
                 val bar by animateColorAsState(if (on) Nx.Rose2 else Color.Transparent, label = "navbar")
                 val label = stringResource(t.label)
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(28.dp))
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(6.dp))
                         .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }
                         .semantics { contentDescription = label; this.selected = on },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,

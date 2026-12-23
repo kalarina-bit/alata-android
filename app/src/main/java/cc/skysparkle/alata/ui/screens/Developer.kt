@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.height
@@ -122,7 +123,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                     }
                 }
                 Row(Modifier.offset(y = (-36).dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
-                    Art(d.avatarUrl, Modifier.size(84.dp).border(3.dp, Nx.Bg, CircleShape), CircleShape.let { RoundedCornerShape(50) })
+                    Art(d.avatarUrl, Modifier.size(84.dp).border(3.dp, Nx.Bg, CircleShape), CircleShape)
                     Column(Modifier.padding(start = 14.dp, bottom = 4.dp)) {
                         Text(d.displayName.ifBlank { d.username }, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("@${d.username} · ${compact(d.followers)} ${stringResource(R.string.followers).lowercase()}", style = MaterialTheme.typography.bodySmall)
@@ -130,7 +131,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                 }
                 if (!own) {
                     val bg by animateColorAsState(if (following) Nx.Panel2 else Nx.Rose, label = "fol")
-                    Button(
+                    Button(shape = Pill, 
                         onClick = onFollow, colors = ButtonDefaults.buttonColors(containerColor = bg),
                         modifier = Modifier.offset(y = (-24).dp).padding(horizontal = 4.dp).fillMaxWidth().height(46.dp),
                     ) {
@@ -143,7 +144,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                     d.links.forEach { l ->
                         val b = brandOf(l.url)
                         Row(
-                            Modifier.clip(CircleShape).background(Nx.Bg2).border(1.dp, Nx.Line, CircleShape).clickable { ctx.openUrl(l.url) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            Modifier.clip(Pill).background(Nx.Bg2).border(1.dp, Nx.Line, Pill).clickable { ctx.openUrl(l.url) }.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(15.dp))

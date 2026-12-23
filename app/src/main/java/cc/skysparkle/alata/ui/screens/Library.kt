@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -169,7 +170,7 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
                 }
                 Text(
                     stringResource(R.string.turn_on_wifi_updates), style = MaterialTheme.typography.titleSmall, color = Nx.Text,
-                    modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = a.enableWifiUpdates).padding(vertical = 6.dp),
+                    modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = a.enableWifiUpdates).padding(vertical = 6.dp),
                 )
                 Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Nx.Line))
             }
@@ -196,7 +197,7 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
             item { SectionTitle(stringResource(R.string.downloading)) }
             items(running, key = { "d" + it.item.slug + it.item.fileId }) { r ->
                 AppRow(r, sub = progressText(r.progress), progress = r.progress, onClick = { a.open(r.item.slug) }) {
-                    TextButton(onClick = { a.cancel(r) }) { Text(stringResource(R.string.cancel), color = Nx.Muted) }
+                    TextButton(shape = Pill, onClick = { a.cancel(r) }) { Text(stringResource(R.string.cancel), color = Nx.Muted) }
                 }
             }
         }
@@ -235,7 +236,7 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.apps_and_games_n, list.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { byName = !byName }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(RoundedCornerShape(4.dp)).clickable { byName = !byName }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (byName) R.string.sort_name else R.string.sort_recent), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
                         Icon(Ph.Sort, null, tint = Nx.Muted, modifier = Modifier.padding(start = 6.dp).size(20.dp))
                     }
@@ -245,7 +246,7 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
                 val sub = listOfNotNull(bytes(r.item.size).ifBlank { null }, stringResource(R.string.added_on, fmt.format(Date(r.item.addedAt)))).joinToString(" • ")
                 AppRow(r, sub = sub, onClick = { a.open(r.item.slug) }) {
                     Checkbox(key(r) in selected, { on -> if (on) selected += key(r) else selected -= key(r) },
-                        colors = CheckboxDefaults.colors(checkedColor = Nx.Rose2, checkmarkColor = Nx.Bg, uncheckedColor = Nx.Muted))
+                        colors = CheckboxDefaults.colors(checkedColor = Nx.Rose2, checkmarkColor = Nx.OnRose, uncheckedColor = Nx.Muted))
                 }
             }
         }
@@ -266,7 +267,7 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
 private fun AppRow(r: LibraryRow, sub: String, progress: DownloadProgress? = null, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Art(r.item.iconUrl ?: r.item.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, RoundedCornerShape(13.dp)), RoundedCornerShape(13.dp))
+            Art(r.item.iconUrl ?: r.item.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 Text(r.item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -293,8 +294,8 @@ private fun SectionTitle(t: String) =
 @Composable
 fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) {
     Text(
-        text, style = MaterialTheme.typography.labelLarge, color = if (filled) Nx.Bg else Nx.Text,
-        modifier = Modifier.clip(CircleShape).then(if (filled) Modifier.background(Nx.Rose) else Modifier.border(1.dp, Nx.Line2, CircleShape))
+        text, style = MaterialTheme.typography.labelLarge, color = if (filled) Nx.OnRose else Nx.Text,
+        modifier = Modifier.clip(Pill).then(if (filled) Modifier.background(Nx.Rose) else Modifier.border(1.dp, Nx.Line2, Pill))
             .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
     )
 }

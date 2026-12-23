@@ -1,6 +1,8 @@
 package cc.skysparkle.alata.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,7 +65,7 @@ fun DevlogsContent(list: List<Devlog>, openDevlog: (Int) -> Unit) {
         item { Text(stringResource(R.string.devlogs), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
         if (list.isEmpty()) item { Empty(stringResource(R.string.empty_games)) }
         items(list, key = { it.id }) { d ->
-            Column(Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).clickable { openDevlog(d.id) }) {
+            Column(Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).clickable { openDevlog(d.id) }) {
                 Art(d.game.artUrl ?: d.game.coverUrl, Modifier.fillMaxWidth().aspectRatio(21f / 9f), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
                 Column(Modifier.padding(16.dp)) {
                     Text(listOfNotNull(d.game.title, d.version?.let { "v$it" }, ago(d.createdAt)).joinToString(" · ").uppercase(), style = MaterialTheme.typography.labelSmall, color = Nx.RoseSoft)
@@ -98,7 +100,7 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit) {
         item {
             Box {
                 Art(d.game.artUrl ?: d.game.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), RoundedCornerShape(0.dp))
-                IconButton(onClick = back, modifier = Modifier.statusBarsPadding().padding(8.dp).clip(RoundedCornerShape(50)).background(Nx.Bg.copy(alpha = .6f))) {
+                IconButton(onClick = back, modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Nx.Bg.copy(alpha = .6f))) {
                     Icon(Ph.ArrowBack, stringResource(R.string.back))
                 }
             }
@@ -108,7 +110,7 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit) {
                 Text(listOfNotNull(d.game.title, d.version?.let { "v$it" }, ago(d.createdAt)).joinToString(" · ").uppercase(), style = MaterialTheme.typography.labelSmall, color = Nx.RoseSoft)
                 Text(d.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 6.dp))
                 Text(body, style = MaterialTheme.typography.bodyLarge, color = Nx.Text.copy(alpha = .9f), modifier = Modifier.padding(top = 16.dp))
-                OutlinedButton(onClick = { openGame(d.game.slug) }, modifier = Modifier.padding(top = 20.dp)) { Text(stringResource(R.string.open_game), color = Nx.Text) }
+                OutlinedButton(shape = Pill, onClick = { openGame(d.game.slug) }, modifier = Modifier.padding(top = 20.dp)) { Text(stringResource(R.string.open_game), color = Nx.Text) }
             }
         }
     }

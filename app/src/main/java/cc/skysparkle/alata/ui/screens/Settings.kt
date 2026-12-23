@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -190,7 +191,7 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
             } else {
                 // кнопки во всю ширину: подписи не обрезаются
                 Text(
-                    stringResource(R.string.sign_in), style = MaterialTheme.typography.titleSmall, color = Nx.Bg, textAlign = TextAlign.Center,
+                    stringResource(R.string.sign_in), style = MaterialTheme.typography.titleSmall, color = Nx.OnRose, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Nx.Rose).clickable(onClick = a.login).padding(vertical = 16.dp),
                 )
                 Text(
@@ -216,7 +217,7 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
 @Composable
 private fun Pill(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(CircleShape).background(Nx.Bg).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().clip(Pill).background(Nx.Bg).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
@@ -230,7 +231,7 @@ private fun Pill(icon: ImageVector, title: String, sub: String, onClick: () -> U
 /** Группа пунктов: скруглённая сверху и снизу, пункты разделены тонкой щелью — как в меню аккаунта Play */
 @Composable
 private fun Group(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
 }
 
 @Composable
@@ -288,7 +289,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
         Section("storage", stringResource(R.string.storage), stringResource(R.string.storage_sub), open) {
             var bytes by remember { mutableStateOf(a.cacheBytes()) }
             Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg2).padding(18.dp),
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -296,8 +297,8 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                     Text(stringResource(R.string.downloads_size), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
                 }
                 Text(
-                    stringResource(R.string.clean_now), style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (bytes > 0) Nx.Rose2 else Nx.Line2).clickable(enabled = bytes > 0) { a.cleanup(); bytes = 0 }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    stringResource(R.string.clean_now), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
+                    modifier = Modifier.clip(Pill).background(if (bytes > 0) Nx.Rose2 else Nx.Line2).clickable(enabled = bytes > 0) { a.cleanup(); bytes = 0 }.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
             ToggleItem(stringResource(R.string.auto_cleanup), stringResource(R.string.auto_cleanup_desc), s.autoCleanup) { a.setAutoCleanup(it) }
@@ -342,7 +343,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                 Column {
                     opts.forEach { (v, label) ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable {
                                 if (which == "auto") a.setAutoUpdate(v) else a.setDownloadNetwork(v); choose = null
                             }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -353,7 +354,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { choose = null }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { TextButton(shape = Pill, onClick = { choose = null }) { Text(stringResource(R.string.cancel)) } },
             containerColor = Nx.Bg3,
         )
     }
@@ -361,8 +362,8 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
         onDismissRequest = { ask = false },
         title = { Text(stringResource(R.string.age_title)) },
         text = { Text(stringResource(R.string.age_text)) },
-        confirmButton = { TextButton(onClick = { ask = false; a.setMature(true) }) { Text(stringResource(R.string.age_yes), color = Nx.RoseSoft) } },
-        dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(shape = Pill, onClick = { ask = false; a.setMature(true) }) { Text(stringResource(R.string.age_yes), color = Nx.RoseSoft) } },
+        dismissButton = { TextButton(shape = Pill, onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -402,7 +403,7 @@ private fun ToggleItem(title: String, sub: String, checked: Boolean, onChange: (
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
         }
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.Bg, checkedBorderColor = Nx.Rose2))
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.OnRose, checkedBorderColor = Nx.Rose2))
     }
 }
 
@@ -427,11 +428,11 @@ private fun JunkItems(mode: String) {
             onDismissRequest = { confirm = null },
             title = { Text(stringResource(R.string.junk_delete_title)) },
             text = { Text(stringResource(if (k == cc.skysparkle.alata.data.Privileged.Junk.INSTALLERS) R.string.junk_installers_desc else R.string.junk_thumbs_desc)) },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { TextButton(shape = Pill, onClick = {
                 confirm = null
                 scope.launch { cc.skysparkle.alata.data.Privileged.clean(mode, k); sizes = sizes + (k to cc.skysparkle.alata.data.Privileged.scan(mode, k)) }
             }) { Text(stringResource(R.string.delete), color = Nx.Rose2) } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel), color = Nx.Muted) } },
+            dismissButton = { TextButton(shape = Pill, onClick = { confirm = null }) { Text(stringResource(R.string.cancel), color = Nx.Muted) } },
         )
     }
 }

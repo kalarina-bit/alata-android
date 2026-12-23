@@ -1,0 +1,3 @@
+• New look in the style of itch.io: dark theme, Lato font, red accent
+• "New for you" badge on fresh games picked for you
+• Better recommendations and search by meaning

@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -131,13 +132,13 @@ fun Modifier.glow(kind: String, color: Color, radius: Dp = 22.dp): Modifier {
 fun EventCard(e: GameEvent, width: Dp = 300.dp, onClick: () -> Unit) {
     val glowColor = remember(e.glowColor) { parseColor(e.glowColor) }
     Column(
-        Modifier.width(width).glow(e.glow, glowColor).clip(RoundedCornerShape(22.dp)).background(Nx.Bg2).clickable(onClick = onClick),
+        Modifier.width(width).glow(e.glow, glowColor).clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).clickable(onClick = onClick),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(22.dp))) {
-            Art(e.posterUrl ?: e.game.coverUrl, Modifier.fillMaxSize(), RoundedCornerShape(22.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(6.dp))) {
+            Art(e.posterUrl ?: e.game.coverUrl, Modifier.fillMaxSize(), RoundedCornerShape(6.dp))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Transparent, 1f to Color(0xD9000000))))
             Row(
-                Modifier.padding(10.dp).clip(CircleShape).background(Color(0xA6000000)).padding(horizontal = 10.dp, vertical = 5.dp),
+                Modifier.padding(10.dp).clip(Pill).background(Color(0xA6000000)).padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (e.live) Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
@@ -149,13 +150,13 @@ fun EventCard(e: GameEvent, width: Dp = 300.dp, onClick: () -> Unit) {
             }
         }
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art(e.game.iconUrl ?: e.game.coverUrl, Modifier.size(44.dp), RoundedCornerShape(12.dp))
+            Art(e.game.iconUrl ?: e.game.coverUrl, Modifier.size(44.dp), RoundedCornerShape(6.dp))
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(e.game.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 e.game.rating?.let { Text(String.format(java.util.Locale.ROOT, "%.1f ★", it), style = MaterialTheme.typography.labelSmall, color = Nx.Muted) }
             }
-            Text(stringResource(R.string.open), style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
-                modifier = Modifier.clip(CircleShape).background(Nx.Rose).padding(horizontal = 14.dp, vertical = 7.dp))
+            Text(stringResource(R.string.open), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
+                modifier = Modifier.clip(Pill).background(Nx.Rose).padding(horizontal = 14.dp, vertical = 7.dp))
         }
     }
 }
@@ -171,8 +172,8 @@ fun EventsRow(events: List<GameEvent>, open: (GameEvent) -> Unit) {
 @Composable
 fun EventBanner(e: GameEvent, modifier: Modifier = Modifier) {
     val glowColor = remember(e.glowColor) { parseColor(e.glowColor) }
-    Row(modifier.fillMaxWidth().glow(e.glow, glowColor, 18.dp).clip(RoundedCornerShape(18.dp)).background(Nx.Bg2).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        e.posterUrl?.let { Art(it, Modifier.width(110.dp).aspectRatio(2f), RoundedCornerShape(12.dp)) }
+    Row(modifier.fillMaxWidth().glow(e.glow, glowColor, 18.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        e.posterUrl?.let { Art(it, Modifier.width(110.dp).aspectRatio(2f), RoundedCornerShape(6.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text("${eventKind(e.kind)} · ${eventTimeLeft(e)}", style = MaterialTheme.typography.labelSmall, color = Nx.Muted)
             Text(e.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -186,7 +187,7 @@ fun EventBanner(e: GameEvent, modifier: Modifier = Modifier) {
 fun SponsoredLabel(modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.sponsored).uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = .6.sp, fontWeight = FontWeight.Bold),
-        color = Nx.Muted, modifier = modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
+        color = Nx.Muted, modifier = modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, Nx.Line2, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
     )
 }
 
@@ -197,7 +198,7 @@ fun WeekCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val info = @Composable { m: Modifier ->
         Row(m.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art(g.iconUrl ?: g.coverUrl, Modifier.size(52.dp), RoundedCornerShape(14.dp))
+            Art(g.iconUrl ?: g.coverUrl, Modifier.size(52.dp), RoundedCornerShape(6.dp))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(stringResource(if (g.kind == "app") R.string.app_of_week else R.string.game_of_week), style = MaterialTheme.typography.labelSmall, color = Nx.Muted)
                 Text(g.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -206,22 +207,22 @@ fun WeekCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) {
             SponsoredLabel()
         }
     }
-    val box = modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(22.dp)).clickable(onClick = onClick)
+    val box = modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).clickable(onClick = onClick)
     // на планшете — картинка слева, подпись справа, чтобы карточка не занимала весь экран
     if (wide) Row(box.height(220.dp), verticalAlignment = Alignment.CenterVertically) {
-        Art(g.coverUrl, Modifier.fillMaxHeight().aspectRatio(16f / 9f), RoundedCornerShape(22.dp))
+        Art(g.coverUrl, Modifier.fillMaxHeight().aspectRatio(16f / 9f), RoundedCornerShape(6.dp))
         info(Modifier.weight(1f))
     } else Column(box) {
-        Art(g.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), RoundedCornerShape(22.dp))
+        Art(g.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f), RoundedCornerShape(6.dp))
         info(Modifier)
     }
 }
 
 @Composable
 fun BannerCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)) {
-        Art(p.bannerUrl ?: p.game.coverUrl, Modifier.fillMaxWidth().aspectRatio(6f), RoundedCornerShape(16.dp))
-        SponsoredLabel(Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)))
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick)) {
+        Art(p.bannerUrl ?: p.game.coverUrl, Modifier.fillMaxWidth().aspectRatio(6f), RoundedCornerShape(6.dp))
+        SponsoredLabel(Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color(0x99000000), RoundedCornerShape(4.dp)))
     }
 }
 
@@ -229,9 +230,9 @@ fun BannerCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) 
 @Composable
 fun PreregBlock(g: GameDetail, me: Boolean, count: Int, toggle: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        if (me) OutlinedButton(onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        if (me) OutlinedButton(shape = Pill, onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Icon(Ph.Check, null, tint = Nx.Text, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregistered), color = Nx.Text)
-        } else Button(onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
+        } else Button(shape = Pill, onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
             Icon(Ph.NotificationsActive, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregister))
         }
         Text(
@@ -249,7 +250,7 @@ fun TestingCard(
     join: () -> Unit, leave: () -> Unit, switchBeta: (Boolean) -> Unit, login: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val t = g.testingInfo
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp)) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Ph.Science, null, tint = Nx.Text, modifier = Modifier.size(18.dp))
             Text(stringResource(if (t.mode == "open") R.string.open_testing else R.string.closed_testing), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 8.dp).weight(1f))
@@ -258,15 +259,15 @@ fun TestingCard(
         Text(t.note.ifBlank { stringResource(R.string.testing_hint) }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
-                !signedIn -> OutlinedButton(onClick = login) { Text(stringResource(R.string.sign_in_to_join), color = Nx.Text) }
+                !signedIn -> OutlinedButton(shape = Pill, onClick = login) { Text(stringResource(R.string.sign_in_to_join), color = Nx.Text) }
                 t.me == "active" -> {
-                    if (g.betaApk != null) Button(onClick = { switchBeta(!usingBeta) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
+                    if (g.betaApk != null) Button(shape = Pill, onClick = { switchBeta(!usingBeta) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
                         Text(stringResource(if (usingBeta) R.string.use_release else R.string.use_beta))
                     }
-                    OutlinedButton(onClick = leave) { Text(stringResource(R.string.leave_testing), color = Nx.Muted) }
+                    OutlinedButton(shape = Pill, onClick = leave) { Text(stringResource(R.string.leave_testing), color = Nx.Muted) }
                 }
                 t.me == "requested" -> Text(stringResource(R.string.request_pending), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
-                else -> Button(onClick = join, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) {
+                else -> Button(shape = Pill, onClick = join, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
                     Text(stringResource(if (t.mode == "open") R.string.join_beta else R.string.request_access))
                 }
             }
@@ -287,9 +288,9 @@ fun ArrowTitle(t: String, onClick: () -> Unit) {
 @Composable
 fun AboutDialog(g: GameDetail, extra: List<Pair<String, String>> = emptyList(), close: () -> Unit) {
     Dialog(onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(24.dp)).verticalScroll(rememberScrollState()).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                g.iconUrl?.let { Art(it, Modifier.size(40.dp), RoundedCornerShape(10.dp)) }
+                g.iconUrl?.let { Art(it, Modifier.size(40.dp), RoundedCornerShape(6.dp)) }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(g.title, style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(if (g.kind == "app") R.string.about_app else R.string.about_game), style = MaterialTheme.typography.bodySmall)
@@ -354,7 +355,7 @@ fun RatingsSection(
         rate()
         if (canWrite && myStars > 0) WriteReview(myStars, myText, post, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         else if (!signedIn) Text(stringResource(R.string.sign_in_to_review), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
-            modifier = Modifier.padding(horizontal = 12.dp).clip(CircleShape).clickable(onClick = login).padding(8.dp))
+            modifier = Modifier.padding(horizontal = 12.dp).clip(Pill).clickable(onClick = login).padding(8.dp))
         reviews.forEach { r -> ReviewCard(r, g.developer.displayName, signedIn, vote, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
     }
 }
@@ -374,12 +375,12 @@ private fun WriteReview(stars: Int, initial: String, post: (Int, String) -> Unit
         else {
             OutlinedTextField(
                 text, { text = it.take(2000) }, placeholder = { Text(stringResource(R.string.review_placeholder)) }, minLines = 3,
-                shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Rose2, cursorColor = Nx.Rose2),
             )
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Spacer(Modifier.weight(1f))
-                Button(onClick = { post(stars, text.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg)) { Text(stringResource(R.string.post)) }
+                Button(shape = Pill, onClick = { post(stars, text.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) { Text(stringResource(R.string.post)) }
             }
         }
     }
@@ -404,7 +405,7 @@ fun ReviewCard(r: Review, devName: String, signedIn: Boolean, vote: (Review, Boo
             VotePill(stringResource(R.string.no), r.myVote == false) { vote(r, if (r.myVote == false) null else false) }
         }
         r.reply?.let { rp ->
-            Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Nx.Panel2).padding(12.dp)) {
+            Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Panel2).padding(12.dp)) {
                 Text("$devName · ${shortDate(rp.date)}", style = MaterialTheme.typography.labelMedium)
                 Text(rp.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
             }
@@ -414,6 +415,6 @@ fun ReviewCard(r: Review, devName: String, signedIn: Boolean, vote: (Review, Boo
 
 @Composable
 private fun VotePill(t: String, on: Boolean, click: () -> Unit) {
-    Text(t, style = MaterialTheme.typography.labelMedium, color = if (on) Nx.Bg else Nx.Text,
-        modifier = Modifier.clip(CircleShape).background(if (on) Nx.Rose else Color.Transparent).border(1.dp, if (on) Nx.Rose else Nx.Line2, CircleShape).clickable(onClick = click).padding(horizontal = 14.dp, vertical = 4.dp))
+    Text(t, style = MaterialTheme.typography.labelMedium, color = if (on) Nx.OnRose else Nx.Text,
+        modifier = Modifier.clip(Pill).background(if (on) Nx.Rose else Color.Transparent).border(1.dp, if (on) Nx.Rose else Nx.Line2, Pill).clickable(onClick = click).padding(horizontal = 14.dp, vertical = 4.dp))
 }

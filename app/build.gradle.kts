@@ -16,8 +16,8 @@ android {
         applicationId = "cc.skysparkle.alata"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.11.0"
+        versionCode = 18
+        versionName = "1.12.0"
         // Адрес сервера по умолчанию; в настройках можно указать свой (свой экземпляр Nocturna)
         buildConfigField("String", "DEFAULT_SERVER", "\"https://alata.skysparkle.cc\"")
     }

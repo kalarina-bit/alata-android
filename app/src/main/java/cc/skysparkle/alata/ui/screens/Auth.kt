@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -162,7 +163,7 @@ private fun LoginForm(app: AlataApp?, done: () -> Unit) {
         SubmitButton(stringResource(R.string.sign_in), busy, enabled = login.isNotBlank() && password.isNotEmpty(), onClick = ::submit)
         Text(
             stringResource(R.string.forgot_password), style = MaterialTheme.typography.labelLarge, color = Nx.Muted,
-            modifier = Modifier.clip(CircleShape).clickable { app?.let { ctx.openUrl(it.api.server + "/forgot") } }.padding(horizontal = 4.dp, vertical = 8.dp),
+            modifier = Modifier.clip(Pill).clickable { app?.let { ctx.openUrl(it.api.server + "/forgot") } }.padding(horizontal = 4.dp, vertical = 8.dp),
         )
     }
 }
@@ -209,7 +210,7 @@ fun VerifyForm(app: AlataApp?, email: String, back: () -> Unit, done: () -> Unit
             textStyle = MaterialTheme.typography.headlineMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            shape = RoundedCornerShape(16.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(6.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
         )
         if (error != null) Text(error!!, color = Nx.Err, style = MaterialTheme.typography.bodySmall)
         if (info != null) Text(info!!, color = Nx.Muted, style = MaterialTheme.typography.bodySmall)
@@ -225,7 +226,7 @@ fun VerifyForm(app: AlataApp?, email: String, back: () -> Unit, done: () -> Unit
                 }.padding(horizontal = 4.dp, vertical = 8.dp),
             )
             Text(stringResource(R.string.change_email), style = MaterialTheme.typography.labelLarge, color = Nx.Muted,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = back).padding(horizontal = 4.dp, vertical = 8.dp))
+                modifier = Modifier.clip(Pill).clickable(onClick = back).padding(horizontal = 4.dp, vertical = 8.dp))
         }
         Text(stringResource(R.string.verify_spam), style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
     }
@@ -279,8 +280,8 @@ private fun RegisterFields(app: AlataApp?, done: () -> Unit, verify: (String) ->
             support = errFor("email"), isError = errFor("email") != null)
         PasswordField(password, { password = it; fieldError = null }, stringResource(R.string.password),
             support = errFor("password") ?: stringResource(R.string.password_hint), isError = errFor("password") != null, done = ::submit)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { terms = !terms }.padding(end = 8.dp)) {
-            Checkbox(terms, { terms = it }, colors = CheckboxDefaults.colors(checkedColor = Nx.Rose2, checkmarkColor = Nx.Bg, uncheckedColor = Nx.Muted))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { terms = !terms }.padding(end = 8.dp)) {
+            Checkbox(terms, { terms = it }, colors = CheckboxDefaults.colors(checkedColor = Nx.Rose2, checkmarkColor = Nx.OnRose, uncheckedColor = Nx.Muted))
             Column {
                 Text(stringResource(R.string.accept_terms), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -330,7 +331,7 @@ private fun Segmented(items: List<String>, selected: Int, modifier: Modifier = M
             Box(
                 Modifier.weight(1f).height(40.dp).clip(CircleShape).background(if (on) Nx.Rose else Nx.Bg2).clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
-            ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Bg else Nx.Muted) }
+            ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.OnRose else Nx.Muted) }
         }
     }
 }
@@ -350,7 +351,7 @@ private fun Field(
         value, onChange, label = { Text(label) }, singleLine = true, isError = isError,
         supportingText = support?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-        shape = RoundedCornerShape(16.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(6.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -368,7 +369,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { done() }),
-        shape = RoundedCornerShape(16.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(6.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -376,7 +377,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
 private fun SubmitButton(text: String, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.Bg, disabledContainerColor = Nx.Bg3, disabledContentColor = Nx.Dim),
+        colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose, disabledContainerColor = Nx.Bg3, disabledContentColor = Nx.Dim),
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Nx.Muted)
         Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = if (busy) 10.dp else 0.dp))

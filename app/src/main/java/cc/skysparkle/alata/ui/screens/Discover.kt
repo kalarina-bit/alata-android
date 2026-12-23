@@ -1,6 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
 import cc.skysparkle.alata.ui.theme.Ph
+import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -210,8 +211,8 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
     val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val picked = remember { mutableStateListOf<String>() }
     Column(
-        Modifier.padding(horizontal = 16.dp).padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(20.dp)).padding(16.dp),
+        Modifier.padding(horizontal = 16.dp).padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
     ) {
         Text(stringResource(R.string.interests_title), style = MaterialTheme.typography.titleMedium)
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -221,7 +222,7 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
         }
         Text(
             stringResource(R.string.interests_go), style = MaterialTheme.typography.labelLarge, color = if (picked.isEmpty()) Nx.Muted else Nx.Bg,
-            modifier = Modifier.padding(top = 14.dp).clip(CircleShape).background(if (picked.isEmpty()) Nx.Bg3 else Nx.Rose)
+            modifier = Modifier.padding(top = 14.dp).clip(Pill).background(if (picked.isEmpty()) Nx.Bg3 else Nx.Rose)
                 .clickable(enabled = picked.isNotEmpty()) { done(picked.toList()) }.padding(horizontal = 18.dp, vertical = 10.dp),
         )
     }
@@ -230,8 +231,8 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
 @Composable
 private fun RecsPrompt(enable: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(18.dp)).padding(16.dp),
+        Modifier.padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
+            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Ph.AutoAwesome, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
@@ -240,8 +241,8 @@ private fun RecsPrompt(enable: () -> Unit) {
             Text(stringResource(R.string.recs_prompt_text), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
         }
         Text(
-            stringResource(R.string.turn_on), style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
-            modifier = Modifier.clip(CircleShape).background(Nx.Rose).clickable(onClick = enable).padding(horizontal = 14.dp, vertical = 8.dp),
+            stringResource(R.string.turn_on), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
+            modifier = Modifier.clip(Pill).background(Nx.Rose).clickable(onClick = enable).padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
@@ -263,8 +264,8 @@ private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: 
         }
         // поиск — сразу под логотипом, как в макете
         Row(
-            Modifier.padding(top = 14.dp, end = 8.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(Nx.Bg3)
-                .border(1.dp, Nx.Line, RoundedCornerShape(24.dp)).clickable(onClick = a.openSearch).padding(horizontal = 16.dp),
+            Modifier.padding(top = 14.dp, end = 8.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg3)
+                .border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).clickable(onClick = a.openSearch).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Ph.Search, null, tint = Nx.Muted, modifier = Modifier.size(20.dp))
@@ -292,13 +293,13 @@ private fun UpdatesCard() {
     }
     if (outdated.isEmpty()) return
     Row(
-        Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Nx.Bg3)
-            .border(1.dp, Nx.Line2, RoundedCornerShape(22.dp)).padding(12.dp),
+        Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg3)
+            .border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width((40 + 18 * (outdated.size.coerceAtMost(3) - 1)).dp).height(40.dp)) {
             outdated.take(3).forEachIndexed { i, it ->
-                Art(it.iconUrl?.ifBlank { null } ?: it.coverUrl, Modifier.padding(start = (18 * i).dp).size(40.dp).border(2.dp, Nx.Bg3, RoundedCornerShape(12.dp)), RoundedCornerShape(12.dp))
+                Art(it.iconUrl?.ifBlank { null } ?: it.coverUrl, Modifier.padding(start = (18 * i).dp).size(40.dp).border(2.dp, Nx.Bg3, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
             }
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -306,7 +307,7 @@ private fun UpdatesCard() {
             Text(outdated.take(2).joinToString { it.title } + if (outdated.size > 2) " +${outdated.size - 2}" else "", style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
         }
         Text(
-            stringResource(R.string.update_all), style = MaterialTheme.typography.labelLarge, color = Nx.Bg,
+            stringResource(R.string.update_all), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
             modifier = Modifier.clip(CircleShape).background(Nx.Rose2).clickable {
                 val list = outdated; outdated = emptyList()
                 scope.launch { list.forEach { runCatching { cc.skysparkle.alata.data.Updates.update(app, it) } } }
@@ -329,10 +330,10 @@ private fun Devlogs(logs: List<Devlog>, a: DiscoverActions) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             logs.take(3).forEach { l ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { a.openDevlog(l.id) }.padding(vertical = 8.dp, horizontal = 4.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { a.openDevlog(l.id) }.padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Art(l.game.coverUrl, Modifier.size(64.dp), RoundedCornerShape(16.dp))
+                    Art(l.game.coverUrl, Modifier.size(64.dp), RoundedCornerShape(6.dp))
                     Column(Modifier.padding(start = 14.dp)) {
                         Text(l.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(listOfNotNull(l.game.title, l.version?.let { "v$it" }, ago(l.createdAt)).joinToString(" • "), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1)

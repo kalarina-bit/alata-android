@@ -14,7 +14,6 @@
     <string name="nothing_found">Ничего не найдено</string>
     <string name="install">Установить</string>
     <string name="update">Обновить</string>
-    <string name="download">Скачать</string>
     <string name="downloading">Загрузка…</string>
     <string name="cancel">Отмена</string>
     <string name="open">Открыть</string>
@@ -114,7 +113,6 @@
     <string name="follow">Подписаться</string>
     <string name="following">Вы подписаны</string>
     <string name="account">Аккаунт</string>
-    <string name="all">Все</string>
     <string name="error_too_fast">Слишком часто. Попробуйте чуть позже.</string>
     <string name="vt_clean">Вирусов нет · %1$s</string>
     <string name="vt_flagged">Почти чисто · %1$s</string>
@@ -420,4 +418,5 @@
     <string name="interests_go">Подобрать</string>
     <string name="hash_mismatch">Файл не совпал с опубликованным и удалён. Скачайте заново.</string>
     <plurals name="results_pl"><item quantity="one">%d игра</item><item quantity="few">%d игры</item><item quantity="many">%d игр</item><item quantity="other">%d игры</item></plurals>
+    <string name="new_for_you">Новинка</string>
 </resources>
