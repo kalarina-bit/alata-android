@@ -1,12 +1,13 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.IconShape
+import cc.skysparkle.alata.ui.theme.TagShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,7 +142,7 @@ fun LibraryContent(rows: List<LibraryRow>, checking: Boolean, checked: Boolean, 
             listOf(R.string.tab_overview, R.string.tab_manage).forEachIndexed { i, t ->
                 Column(Modifier.clickable { tab = i }.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(t), style = MaterialTheme.typography.titleMedium, color = if (tab == i) Nx.Text else Nx.Muted, modifier = Modifier.padding(vertical = 12.dp))
-                    Box(Modifier.height(3.dp).width(56.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) Nx.Text else androidx.compose.ui.graphics.Color.Transparent))
+                    Box(Modifier.height(3.dp).width(56.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) Nx.Accent else androidx.compose.ui.graphics.Color.Transparent))
                 }
             }
         }
@@ -168,11 +169,11 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
                         Text(stringResource(R.string.apps_can_stop), style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.apps_can_stop_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 8.dp))
                     }
-                    Icon(Ph.SystemUpdate, null, tint = Nx.Text, modifier = Modifier.padding(start = 12.dp).size(48.dp))
+                    Icon(Ph.SystemUpdate, null, tint = Nx.AccentText, modifier = Modifier.padding(start = 12.dp).size(48.dp))
                 }
                 Text(
-                    stringResource(R.string.turn_on_wifi_updates), style = MaterialTheme.typography.titleSmall, color = Nx.Text,
-                    modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = a.enableWifiUpdates).padding(vertical = 6.dp),
+                    stringResource(R.string.turn_on_wifi_updates), style = MaterialTheme.typography.titleSmall, color = Nx.AccentText,
+                    modifier = Modifier.padding(top = 12.dp).clip(TagShape).clickable(onClick = a.enableWifiUpdates).padding(vertical = 6.dp),
                 )
                 Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Nx.Line))
             }
@@ -238,7 +239,7 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.apps_and_games_n, list.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Row(Modifier.clip(RoundedCornerShape(4.dp)).clickable { byName = !byName }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clip(TagShape).clickable { byName = !byName }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(if (byName) R.string.sort_name else R.string.sort_recent), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
                         Icon(Ph.Sort, null, tint = Nx.Muted, modifier = Modifier.padding(start = 6.dp).size(20.dp))
                     }
@@ -248,13 +249,13 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
                 val sub = listOfNotNull(bytes(r.item.size).ifBlank { null }, stringResource(R.string.added_on, fmt.format(Date(r.item.addedAt)))).joinToString(" • ")
                 AppRow(r, sub = sub, onClick = { a.open(r.item.slug) }) {
                     Checkbox(key(r) in selected, { on -> if (on) selected += key(r) else selected -= key(r) },
-                        colors = CheckboxDefaults.colors(checkedColor = Nx.Rose2, checkmarkColor = Nx.OnRose, uncheckedColor = Nx.Muted))
+                        colors = CheckboxDefaults.colors(checkedColor = Nx.Accent, checkmarkColor = Nx.OnAccent, uncheckedColor = Nx.Muted))
                 }
             }
         }
         // панель действий для выбранного
         if (selected.isNotEmpty()) Row(
-            Modifier.fillMaxWidth().background(Nx.Bg2).padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(Nx.Panel).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.selected_n, selected.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -269,7 +270,7 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
 private fun AppRow(r: LibraryRow, sub: String, progress: DownloadProgress? = null, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Art(r.item.iconUrl ?: r.item.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
+            Art(r.item.iconUrl ?: r.item.coverUrl, Modifier.size(52.dp), IconShape)
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 Text(r.item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -279,8 +280,8 @@ private fun AppRow(r: LibraryRow, sub: String, progress: DownloadProgress? = nul
         if (progress?.running == true) {
             val f = progress.fraction
             val pa by animateFloatAsState(f ?: 0f, tween(450), label = "p")
-            if (f != null) LinearProgressIndicator(progress = { pa }, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = Nx.Rose2, trackColor = Nx.Panel2)
-            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = Nx.Rose2, trackColor = Nx.Panel2)
+            if (f != null) LinearProgressIndicator(progress = { pa }, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = Nx.Accent, trackColor = Nx.Soft)
+            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = Nx.Accent, trackColor = Nx.Soft)
         }
     }
 }
@@ -292,12 +293,12 @@ private fun progressText(p: DownloadProgress?): String =
 private fun SectionTitle(t: String) =
     Text(t, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp))
 
-/** Кнопка-«таблетка»: залитая («Обновить всё») или с обводкой («Обновить») */
+/** Кнопка: главная («Обновить всё») или спокойная («Обновить») */
 @Composable
 fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) {
     Text(
-        text, style = MaterialTheme.typography.labelLarge, color = if (filled) Nx.OnRose else Nx.Text,
-        modifier = Modifier.clip(Pill).then(if (filled) Modifier.background(Nx.Rose) else Modifier.border(1.dp, Nx.Line2, Pill))
+        text, style = MaterialTheme.typography.labelLarge, color = if (filled) Nx.OnAccent else Nx.Text,
+        modifier = Modifier.clip(Pill).then(if (filled) Modifier.background(Nx.Accent) else Modifier.background(Nx.Soft))
             .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
     )
 }
@@ -305,7 +306,7 @@ fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun EmptyLibrary() {
     Column(Modifier.fillMaxWidth().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Ph.Inventory2, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.feather), null, Modifier.height(84.dp))
         Text(stringResource(R.string.library_empty), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 12.dp))
     }
 }

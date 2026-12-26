@@ -1,5 +1,6 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.CardShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.BorderStroke
@@ -38,7 +39,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,7 +65,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -168,7 +167,7 @@ fun BrowseContent(
     LaunchedEffect(grid) { snapshotFlow { nearEnd }.distinctUntilChanged().collect { if (it) loadMore() } }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(160.dp), state = grid, modifier = Modifier.fillMaxSize(),
+        columns = GridCells.Adaptive(148.dp), state = grid, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -192,8 +191,8 @@ fun BrowseContent(
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onSearched(text); onQuery(query.copy(q = text)) }),
-                    shape = CircleShape,
-                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Rose2),
+                    shape = Pill,
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Accent),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 // понятый запрос: одно нажатие — и фильтры стоят
@@ -217,11 +216,11 @@ fun BrowseContent(
                                 kind = intent.kind ?: query.kind, without = if (intent.noAds) query.without + "ads" else query.without,
                             ))
                         },
-                        shape = RoundedCornerShape(6.dp), color = Nx.Panel2, border = BorderStroke(1.dp, Nx.Line),
+                        shape = Pill, color = Nx.AccentSoft, border = BorderStroke(1.dp, Nx.Line),
                         modifier = Modifier.padding(top = 10.dp).fillMaxWidth(),
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Ph.AutoAwesome, null, Modifier.size(18.dp), tint = Nx.Rose)
+                            Icon(Ph.AutoAwesome, null, Modifier.size(18.dp), tint = Nx.Accent)
                             Spacer(Modifier.width(8.dp))
                             val prefix = stringResource(R.string.understood_as)
                             Text(
@@ -266,10 +265,10 @@ fun BrowseContent(
                 item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.recent_searches), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)) }
                 items(recent.take(6), key = { "r-$it" }, span = { GridItemSpan(maxLineSpan) }) { r ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { text = r; kb?.hide(); onSearched(r); onQuery(query.copy(q = r)) }.padding(vertical = 6.dp),
+                        Modifier.fillMaxWidth().clip(CardShape).clickable { text = r; kb?.hide(); onSearched(r); onQuery(query.copy(q = r)) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Bg3), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Soft), contentAlignment = Alignment.Center) {
                             Icon(Ph.History, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
                         }
                         Text(r, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 16.dp))
@@ -299,7 +298,7 @@ fun BrowseContent(
                 Column(Modifier.padding(top = 18.dp)) {
                     Text(stringResource(R.string.all_tags), style = MaterialTheme.typography.titleLarge)
                     tagGroups.forEach { grp ->
-                        Text(grp.name.pick(lang).uppercase(), style = MaterialTheme.typography.labelMedium, color = Nx.Muted, modifier = Modifier.padding(top = 14.dp))
+                        Text(grp.name.pick(lang), style = MaterialTheme.typography.titleSmall, color = Nx.Muted, modifier = Modifier.padding(top = 14.dp))
                         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             grp.tags.forEach { t -> FilterPill(t.name.pick(lang), false) { onQuery(query.copy(tags = setOf(t.key))) } }
                         }
@@ -320,7 +319,7 @@ fun BrowseContent(
         }
     }
 
-    if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }, containerColor = Nx.Bg2) {
+    if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }, containerColor = Nx.Bg) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text(stringResource(R.string.sort), style = MaterialTheme.typography.titleMedium)
             FlowRow(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -349,7 +348,7 @@ fun BrowseContent(
                     }
                 }
             }
-            TextButton(shape = Pill, onClick = { onQuery(Api.Query(q = query.q)) }) { Text(stringResource(R.string.clear), color = Nx.RoseSoft) }
+            TextButton(shape = Pill, onClick = { onQuery(Api.Query(q = query.q)) }) { Text(stringResource(R.string.clear), color = Nx.AccentText) }
         }
     }
 }
@@ -365,13 +364,13 @@ private fun sorts() = listOf(
 @Composable
 fun FilterPill(text: String, on: Boolean, icon: Int? = null, onClick: () -> Unit) {
     Row(
-        Modifier.clip(CircleShape)
-            .background(if (on) Nx.Rose.copy(alpha = .18f) else Color.Transparent)
-            .border(1.dp, if (on) Nx.Rose2.copy(alpha = .5f) else Nx.Line2, Pill)
+        Modifier.clip(Pill)
+            .background(if (on) Nx.AccentSoft else Nx.Panel)
+            .border(1.dp, if (on) Nx.Accent else Nx.Line, Pill)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(painterResource(icon), null, tint = if (on) Nx.Text else Nx.Muted, modifier = Modifier.size(14.dp).padding(end = 0.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Text else Nx.Muted, modifier = Modifier.padding(start = if (icon != null) 6.dp else 0.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.AccentText else Nx.Text, modifier = Modifier.padding(start = if (icon != null) 6.dp else 0.dp))
     }
 }

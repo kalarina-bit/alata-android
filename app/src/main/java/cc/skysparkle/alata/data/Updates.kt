@@ -128,7 +128,7 @@ object Updates {
         if (!canNotify(ctx)) return
         createChannel(ctx)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_moon)
+            .setSmallIcon(R.drawable.ic_sign)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

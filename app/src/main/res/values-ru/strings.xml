@@ -182,6 +182,11 @@
     <string name="my_profile">Мой профиль на сайте</string>
     <string name="not_signed_in">Вы не вошли</string>
     <string name="help_feedback">Справка и отзывы</string>
+    <string name="theme">Тема</string>
+    <string name="theme_system">Как в телефоне</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="wing_label">Крыло из обложек: нажмите на перо, чтобы открыть игру</string>
     <string name="general">Общие</string>
     <string name="general_sub">Аккаунт, уведомления, интересы</string>
     <string name="about_sub">Версия, исходный код</string>

@@ -181,6 +181,11 @@
     <string name="my_profile">Your profile on the site</string>
     <string name="not_signed_in">Not signed in</string>
     <string name="help_feedback">Help &amp; feedback</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="wing_label">Wing of game covers: tap a feather to open a game</string>
     <string name="general">General</string>
     <string name="general_sub">Account, notifications, interests</string>
     <string name="about_sub">Version, source code</string>

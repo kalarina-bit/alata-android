@@ -72,6 +72,8 @@ import java.net.URL
 @Config(sdk = [35], qualifiers = "w400dp-h890dp-xxhdpi", application = android.app.Application::class)
 class ScreensTest {
     @get:Rule val rule = createComposeRule()
+    /** ALATA_TEST_NIGHT=1 — те же снимки в тёмной теме */
+    private val night = System.getenv("ALATA_TEST_NIGHT") == "1"
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
@@ -98,11 +100,12 @@ class ScreensTest {
                     })
                 }.build()
             SingletonImageLoader.setUnsafe(loader)
+            cc.skysparkle.alata.ui.components.wingDispatcher = Dispatchers.Unconfined
         }
     }
 
     private fun shot(name: String, content: @Composable () -> Unit) {
-        rule.setContent { AlataTheme { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { Box(Modifier.fillMaxSize().statusBarsPadding()) { content() } } } }
+        rule.setContent { AlataTheme(night) { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { Box(Modifier.fillMaxSize().statusBarsPadding()) { content() } } } }
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
@@ -111,6 +114,13 @@ class ScreensTest {
     private val labels by lazy { fixture("labels", ListSerializer(Label.serializer())) }
 
     @Test fun discover() = shot("01_discover") { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) }
+
+    /** Главная вместе с нижней панелью */
+    @Test fun homeWithNav() = shot("00_home") {
+        androidx.compose.material3.Scaffold(containerColor = cc.skysparkle.alata.ui.theme.Nx.Bg, bottomBar = { cc.skysparkle.alata.ui.FloatingNav("discover") {} }) { pad ->
+            Box(Modifier.padding(pad)) { DiscoverContent(fixture("home_v8", Home.serializer()), noop, avatar = null, name = "Alex", signedIn = true) }
+        }
+    }
 
     @Test fun explore() = shot("20_search_explore") {
         BrowseContent(Api.Query(), {}, emptyList(), null, false, null,
@@ -129,7 +139,7 @@ class ScreensTest {
     @Test fun signUp() = shot("23_sign_up") { cc.skysparkle.alata.ui.screens.AuthScreen(register = true) {} }
 
     @Test fun discoverScrolled() {
-        rule.setContent { AlataTheme { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) } } }
+        rule.setContent { AlataTheme(night) { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { DiscoverContent(fixture("home_mature_1", Home.serializer()), noop) } } }
         rule.waitForIdle()
         rule.scrollListTo(4)
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/02_discover_lower.png")
@@ -149,7 +159,7 @@ class ScreensTest {
 
     @Test fun gameSimilar() {
         val similar = fixture("similar_moonlit", ListSerializer(Game.serializer()))
-        rule.setContent { AlataTheme { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) {
+        rule.setContent { AlataTheme(night) { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) {
             GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga, similar = similar)
         } } }
         rule.waitForIdle()
@@ -160,7 +170,7 @@ class ScreensTest {
     @Test fun gameDownloading() = shot("04_game_downloading") { GameContent(moonlitWithApk(), labels, InstallState.Downloading(.42f), ia, ga) }
 
     @Test fun gameLower() {
-        rule.setContent { AlataTheme { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { GameContent(moonlitWithApk(), labels, InstallState.Ready(installed = true, outdated = false), ia, ga) } } }
+        rule.setContent { AlataTheme(night) { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { GameContent(moonlitWithApk(), labels, InstallState.Ready(installed = true, outdated = false), ia, ga) } } }
         rule.waitForIdle()
         rule.scrollListTo(7)
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/05_game_lower.png")
@@ -168,7 +178,7 @@ class ScreensTest {
 
     /** Слегка прокрученная страница: фото шапки уходит в фон плавно, без резкой границы над заголовком */
     @Test fun gameHeaderScrolled() {
-        rule.setContent { AlataTheme { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga) } } }
+        rule.setContent { AlataTheme(night) { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) { GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga) } } }
         rule.waitForIdle()
         rule.onRoot().performTouchInput { swipeUp(startY = centerY, endY = centerY - 260f, durationMillis = 400) }
         rule.mainClock.advanceTimeBy(1500)
@@ -255,7 +265,7 @@ class ScreensTest {
             cc.skysparkle.alata.data.Comment(3, body = "Saves from 0.6 load fine for me.", createdAt = "2026-12-15T20:00:00Z", user = cc.skysparkle.alata.data.CommentUser("ren", "Ren")),
         )
         val social = cc.skysparkle.alata.ui.components.SocialState(signedIn = true, liked = true, likes = 182, myRating = 4, comments = comments, commentsTotal = 2)
-        rule.setContent { AlataTheme { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) {
+        rule.setContent { AlataTheme(night) { androidx.compose.material3.Surface(color = cc.skysparkle.alata.ui.theme.Nx.Bg) {
             GameContent(moonlitWithApk(), labels, InstallState.Idle, ia, ga, social, cc.skysparkle.alata.ui.components.SocialActions())
         } } }
         rule.waitForIdle()

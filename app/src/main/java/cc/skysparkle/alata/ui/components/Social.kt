@@ -1,5 +1,6 @@
 package cc.skysparkle.alata.ui.components
 
+import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -8,7 +9,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -83,8 +81,8 @@ class SocialActions(
 
 @Composable
 fun Avatar(url: String?, name: String, size: Dp = 36.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(Nx.Rose.copy(alpha = .25f)), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = Nx.RoseSoft)
+    Box(Modifier.size(size).clip(CircleShape).background(Nx.AccentSoft), contentAlignment = Alignment.Center) {
+        Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = Nx.AccentText)
         if (!url.isNullOrBlank()) Art(url, Modifier.size(size), CircleShape)
     }
 }
@@ -95,10 +93,10 @@ fun LikeButton(liked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
     val scale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(liked) { if (liked) { scale.snapTo(.7f); scale.animateTo(1f, spring(dampingRatio = .35f, stiffness = Spring.StiffnessMedium)) } }
-    IconButton(onClick = { scope.launch { onClick() } }, modifier = modifier.clip(CircleShape).background(Color(0x99050505))) {
+    IconButton(onClick = { scope.launch { onClick() } }, modifier = modifier, colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(containerColor = Nx.Scrim)) {
         Icon(
             if (liked) Ph.Favorite else Ph.FavoriteBorder, stringResource(R.string.like),
-            tint = if (liked) Nx.Rose2 else Nx.Text, modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+            tint = if (liked) Color(0xFFFF6B84) else Color.White, modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         )
     }
 }
@@ -107,7 +105,7 @@ fun LikeButton(liked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
 @Composable
 fun RateCard(s: SocialState, a: SocialActions, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
+        modifier.fillMaxWidth().clip(CardShape).background(Nx.Panel).padding(16.dp),
     ) {
         Text(stringResource(if (s.myRating > 0) R.string.your_rating else R.string.rate_game), style = MaterialTheme.typography.titleSmall)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -145,20 +143,20 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
             Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
                 replyTo?.let { r ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.reply_to, r.user.displayName.ifBlank { r.user.username }), style = MaterialTheme.typography.bodySmall, color = Nx.RoseSoft, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.reply_to, r.user.displayName.ifBlank { r.user.username }), style = MaterialTheme.typography.bodySmall, color = Nx.AccentText, modifier = Modifier.weight(1f))
                         IconButton(onClick = { replyTo = null }, modifier = Modifier.size(28.dp)) { Icon(Ph.Close, stringResource(R.string.cancel), modifier = Modifier.size(16.dp)) }
                     }
                 }
                 OutlinedTextField(
                     value = text, onValueChange = { if (it.length <= 3000) text = it },
                     placeholder = { Text(stringResource(R.string.write_comment)) },
-                    minLines = 1, maxLines = 6, shape = RoundedCornerShape(6.dp),
+                    minLines = 1, maxLines = 6, shape = Pill,
                     trailingIcon = {
                         IconButton(onClick = { a.comment(text.trim(), replyTo?.id); text = ""; replyTo = null }, enabled = text.trim().length >= 2) {
-                            Icon(Ph.Send, stringResource(R.string.send), tint = if (text.trim().length >= 2) Nx.Rose2 else Nx.Dim)
+                            Icon(Ph.Send, stringResource(R.string.send), tint = if (text.trim().length >= 2) Nx.Accent else Nx.Dim)
                         }
                     },
-                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Rose2),
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Accent),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Nx.Warn, modifier = Modifier.padding(top = 6.dp)) }
@@ -171,9 +169,9 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
             CommentItem(c, false, s.signedIn, onReply = { replyTo = c }, onDelete = { a.delete(c.id) })
             c.replies.forEach { r -> CommentItem(r, true, s.signedIn, onReply = { replyTo = c }, onDelete = { a.delete(r.id) }) }
         }
-        if (s.commentsLoading) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Nx.Rose2, strokeWidth = 2.dp, modifier = Modifier.size(22.dp)) }
+        if (s.commentsLoading) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Nx.Accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp)) }
         else if (s.comments.size < s.commentsTotal) Text(
-            stringResource(R.string.show_more), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
+            stringResource(R.string.show_more), style = MaterialTheme.typography.labelLarge, color = Nx.AccentText,
             modifier = Modifier.padding(horizontal = 12.dp).clip(Pill).clickable(onClick = a.moreComments).padding(8.dp),
         )
     }
@@ -187,8 +185,8 @@ private fun CommentItem(c: Comment, reply: Boolean, signedIn: Boolean, onReply: 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(c.user.displayName.ifBlank { c.user.username }, style = MaterialTheme.typography.titleSmall)
                 if (c.user.developer) Text(
-                    stringResource(R.string.developer), style = MaterialTheme.typography.labelMedium, color = Nx.RoseSoft,
-                    modifier = Modifier.padding(start = 6.dp).clip(Pill).background(Nx.Rose.copy(alpha = .15f)).padding(horizontal = 7.dp, vertical = 1.dp),
+                    stringResource(R.string.developer), style = MaterialTheme.typography.labelMedium, color = Nx.AccentText,
+                    modifier = Modifier.padding(start = 6.dp).clip(Pill).background(Nx.AccentSoft).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(ago(c.createdAt), style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
@@ -208,13 +206,13 @@ private fun CommentItem(c: Comment, reply: Boolean, signedIn: Boolean, onReply: 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginSheet(onDismiss: () -> Unit, onLogin: () -> Unit, onRegister: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Nx.Bg2) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Nx.Panel) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(40.dp))
+            Sign(44.dp)
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 14.dp))
             Text(stringResource(R.string.login_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(20.dp))
-            Button(shape = Pill, onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
+            Button(shape = Pill, onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
                 Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
             }
             OutlinedButton(shape = Pill, onClick = onRegister, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) {

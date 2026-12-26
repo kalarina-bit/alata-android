@@ -180,6 +180,11 @@
     <string name="my_profile">Dein Profil auf der Website</string>
     <string name="not_signed_in">Nicht angemeldet</string>
     <string name="help_feedback">Hilfe &amp; Feedback</string>
+    <string name="theme">Design</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="wing_label">Flügel aus Spielcovern: Feder antippen, um ein Spiel zu öffnen</string>
     <string name="general">Allgemein</string>
     <string name="general_sub">Konto, Benachrichtigungen, Interessen</string>
     <string name="about_sub">Version, Quellcode</string>

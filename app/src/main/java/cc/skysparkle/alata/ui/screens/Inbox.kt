@@ -1,5 +1,8 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.CardShape
+import cc.skysparkle.alata.ui.theme.IconShape
+import cc.skysparkle.alata.ui.theme.TagShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -129,10 +132,10 @@ fun NotificationsContent(
         TopTitle(stringResource(R.string.notifications_title), back)
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             if (showBanner) item {
-                Column(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg3).padding(20.dp)) {
+                Column(Modifier.padding(16.dp).fillMaxWidth().clip(CardShape).background(Nx.Soft).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
-                        Box(Modifier.size(48.dp).clip(CircleShape).background(Nx.Rose), contentAlignment = Alignment.Center) {
-                            Icon(Ph.Notifications, null, tint = Nx.OnRose, modifier = Modifier.size(24.dp))
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(Nx.Accent), contentAlignment = Alignment.Center) {
+                            Icon(Ph.Notifications, null, tint = Nx.OnAccent, modifier = Modifier.size(24.dp))
                         }
                         Column(Modifier.padding(start = 16.dp)) {
                             Text(stringResource(R.string.get_updates_faster), style = MaterialTheme.typography.titleLarge)
@@ -151,18 +154,18 @@ fun NotificationsContent(
                 else -> items(notices) { n ->
                     when (n) {
                         is Notice.UpdatesReady -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg3), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(44.dp).clip(CardShape).background(Nx.Soft), contentAlignment = Alignment.Center) {
                                 Icon(Ph.SystemUpdate, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
                             }
                             Column(Modifier.padding(start = 16.dp).weight(1f)) {
                                 Text(pluralStringResource(R.plurals.updates_available, n.count, n.count), style = MaterialTheme.typography.titleMedium)
                                 Text(n.titles.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(stringResource(R.string.update_all), style = MaterialTheme.typography.titleSmall, color = Nx.Text,
-                                    modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = updateAll).padding(vertical = 6.dp))
+                                    modifier = Modifier.padding(top = 8.dp).clip(TagShape).clickable(onClick = updateAll).padding(vertical = 6.dp))
                             }
                         }
                         is Notice.News -> Row(Modifier.fillMaxWidth().clickable { openDevlog(n.devlog.id) }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
-                            Art(n.devlog.game.coverUrl, Modifier.size(44.dp), RoundedCornerShape(6.dp))
+                            Art(n.devlog.game.coverUrl, Modifier.size(44.dp), IconShape)
                             Column(Modifier.padding(start = 16.dp).weight(1f)) {
                                 Text(stringResource(R.string.new_in, n.devlog.game.title), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(n.devlog.title, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -217,7 +220,7 @@ fun ReviewsContent(
             listOf(R.string.tab_unreviewed, R.string.tab_posted).forEachIndexed { i, t ->
                 Column(Modifier.clickable { tab = i }.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(t), style = MaterialTheme.typography.titleMedium, color = if (tab == i) Nx.Text else Nx.Muted, modifier = Modifier.padding(vertical = 12.dp))
-                    Box(Modifier.height(3.dp).width(64.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) Nx.Text else Color.Transparent))
+                    Box(Modifier.height(3.dp).width(64.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) Nx.Accent else Color.Transparent))
                 }
             }
         }
@@ -235,7 +238,7 @@ fun ReviewsContent(
                 items(unreviewed, key = { "u" + it.slug }) { i ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
                         Row(Modifier.clickable { openGame(i.slug) }, verticalAlignment = Alignment.CenterVertically) {
-                            Art(i.iconUrl ?: i.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
+                            Art(i.iconUrl ?: i.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, IconShape), IconShape)
                             Column(Modifier.padding(start = 16.dp)) {
                                 Text(i.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${stringResource(R.string.public_review)} • ${stringResource(R.string.from_library)}", style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
@@ -249,7 +252,7 @@ fun ReviewsContent(
                             }
                         }
                         Text(stringResource(R.string.write_review), style = MaterialTheme.typography.titleSmall, color = Nx.Text,
-                            modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(4.dp)).clickable { openGame(i.slug) }.padding(vertical = 6.dp))
+                            modifier = Modifier.padding(top = 6.dp).clip(TagShape).clickable { openGame(i.slug) }.padding(vertical = 6.dp))
                     }
                 }
             } else {
@@ -259,7 +262,7 @@ fun ReviewsContent(
                     else -> items(posted, key = { "p" + it.game.id }) { r ->
                         Column(Modifier.fillMaxWidth().clickable { openGame(r.game.slug) }.padding(horizontal = 20.dp, vertical = 14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Art(r.game.iconUrl ?: r.game.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
+                                Art(r.game.iconUrl ?: r.game.coverUrl, Modifier.size(52.dp).border(1.dp, Nx.Line, IconShape), IconShape)
                                 Column(Modifier.padding(start = 16.dp)) {
                                     Text(r.game.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(stringResource(R.string.public_review), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)

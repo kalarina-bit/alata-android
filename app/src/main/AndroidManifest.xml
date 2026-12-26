@@ -47,12 +47,12 @@
         </activity>
 
         <!-- плитки в шторке: автообновление и проверка обновлений -->
-        <service android:name=".data.AutoUpdateTile" android:exported="true" android:icon="@drawable/ic_moon" android:label="@string/auto_update_apps"
+        <service android:name=".data.AutoUpdateTile" android:exported="true" android:icon="@drawable/ic_sign" android:label="@string/auto_update_apps"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
-        <service android:name=".data.CheckUpdatesTile" android:exported="true" android:icon="@drawable/ic_moon" android:label="@string/check_updates_now"
+        <service android:name=".data.CheckUpdatesTile" android:exported="true" android:icon="@drawable/ic_sign" android:label="@string/check_updates_now"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>

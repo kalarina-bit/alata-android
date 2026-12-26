@@ -41,6 +41,8 @@ data class UserSettings(
     val currentUserOnly: Boolean = true,
     /** как часто проверять обновления в фоне, часов */
     val checkHours: Int = 6,
+    /** оформление: system — как в телефоне, light, dark */
+    val theme: String = "system",
     /** недавние поисковые запросы, новые сверху */
     val searches: List<String> = emptyList(),
 ) {
@@ -65,6 +67,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     private val kInstall = stringPreferencesKey("install_mode")
     private val kCurUser = booleanPreferencesKey("current_user_only")
     private val kCheckH = androidx.datastore.preferences.core.intPreferencesKey("check_hours")
+    private val kTheme = stringPreferencesKey("theme")
     private val kPending = stringPreferencesKey("auto_install_ids")
     private val kAskedNotif = booleanPreferencesKey("asked_notifications")
 
@@ -86,6 +89,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
             installMode = it[kInstall]?.takeIf { v -> v in setOf("system", "shizuku", "root") } ?: "system",
             currentUserOnly = it[kCurUser] ?: true,
             checkHours = it[kCheckH]?.takeIf { h -> h in setOf(3, 6, 12, 24) } ?: 6,
+            theme = it[kTheme]?.takeIf { v -> v in setOf("system", "light", "dark") } ?: "system",
             searches = it[kSearches]?.split('\n')?.filter(String::isNotBlank) ?: emptyList(),
         )
     }.stateIn(scope, SharingStarted.Eagerly, UserSettings())
@@ -106,6 +110,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
     suspend fun setAutoCleanup(v: Boolean) = ctx.prefs.edit { it[kCleanup] = v }
     suspend fun setInstallMode(v: String) = ctx.prefs.edit { it[kInstall] = v }
     suspend fun setCurrentUserOnly(v: Boolean) = ctx.prefs.edit { it[kCurUser] = v }
+    suspend fun setTheme(v: String) = ctx.prefs.edit { it[kTheme] = v }
     suspend fun setCheckHours(v: Int) = ctx.prefs.edit { it[kCheckH] = v }
 
     /** История поиска: последние 10 запросов, без повторов */

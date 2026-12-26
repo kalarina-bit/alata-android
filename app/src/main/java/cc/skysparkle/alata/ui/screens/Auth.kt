@@ -1,5 +1,13 @@
 package cc.skysparkle.alata.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.IconButtonDefaults
+import cc.skysparkle.alata.ui.theme.CoverShape
+import cc.skysparkle.alata.ui.theme.IconShape
+import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -10,7 +18,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -114,11 +120,13 @@ fun AuthScreen(register: Boolean, done: () -> Unit) {
     var reg by rememberSaveable { mutableStateOf(register) }
     BackHandler(onBack = done)
     Column(Modifier.fillMaxSize().background(Nx.Bg).statusBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = done) { Icon(Ph.Close, stringResource(R.string.close)) }
-        }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(40.dp))
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp)) {
+            // богиня с венком — старый знак Alata, теперь объёмный
+            Box {
+                Image(painterResource(R.drawable.statue), null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.72f), modifier = Modifier.fillMaxWidth().height(208.dp).clip(CardShape))
+                IconButton(onClick = done, modifier = Modifier.padding(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Nx.Scrim, contentColor = Color.White)) { Icon(Ph.Close, stringResource(R.string.close)) }
+            }
+            Column(Modifier.padding(horizontal = 8.dp)) {
             AnimatedContent(reg, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "authTitle") { r ->
                 Text(stringResource(if (r) R.string.auth_title_register else R.string.auth_title_login), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 18.dp))
             }
@@ -128,6 +136,7 @@ fun AuthScreen(register: Boolean, done: () -> Unit) {
             ) { reg = it == 1 }
             Spacer(Modifier.height(18.dp))
             if (reg) RegisterForm(app, done) else LoginForm(app, done)
+            }
         }
     }
 }
@@ -210,7 +219,7 @@ fun VerifyForm(app: AlataApp?, email: String, back: () -> Unit, done: () -> Unit
             textStyle = MaterialTheme.typography.headlineMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            shape = RoundedCornerShape(6.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+            shape = Pill, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
         )
         if (error != null) Text(error!!, color = Nx.Err, style = MaterialTheme.typography.bodySmall)
         if (info != null) Text(info!!, color = Nx.Muted, style = MaterialTheme.typography.bodySmall)
@@ -228,7 +237,7 @@ fun VerifyForm(app: AlataApp?, email: String, back: () -> Unit, done: () -> Unit
             Text(stringResource(R.string.change_email), style = MaterialTheme.typography.labelLarge, color = Nx.Muted,
                 modifier = Modifier.clip(Pill).clickable(onClick = back).padding(horizontal = 4.dp, vertical = 8.dp))
         }
-        Text(stringResource(R.string.verify_spam), style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
+        Text(stringResource(R.string.verify_spam), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
     }
 }
 
@@ -280,8 +289,8 @@ private fun RegisterFields(app: AlataApp?, done: () -> Unit, verify: (String) ->
             support = errFor("email"), isError = errFor("email") != null)
         PasswordField(password, { password = it; fieldError = null }, stringResource(R.string.password),
             support = errFor("password") ?: stringResource(R.string.password_hint), isError = errFor("password") != null, done = ::submit)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { terms = !terms }.padding(end = 8.dp)) {
-            Checkbox(terms, { terms = it }, colors = CheckboxDefaults.colors(checkedColor = Nx.Rose2, checkmarkColor = Nx.OnRose, uncheckedColor = Nx.Muted))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(CardShape).clickable { terms = !terms }.padding(end = 8.dp)) {
+            Checkbox(terms, { terms = it }, colors = CheckboxDefaults.colors(checkedColor = Nx.Accent, checkmarkColor = Nx.OnAccent, uncheckedColor = Nx.Muted))
             Column {
                 Text(stringResource(R.string.accept_terms), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -325,21 +334,21 @@ private fun errorText(): (Exception) -> String {
 
 @Composable
 private fun Segmented(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    Row(modifier.fillMaxWidth().clip(CircleShape).background(Nx.Bg2).border(1.dp, Nx.Line, CircleShape).padding(4.dp)) {
+    Row(modifier.fillMaxWidth().clip(CoverShape).background(Nx.Soft).padding(4.dp)) {
         items.forEachIndexed { i, t ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).height(40.dp).clip(CircleShape).background(if (on) Nx.Rose else Nx.Bg2).clickable { onSelect(i) },
+                Modifier.weight(1f).height(40.dp).clip(IconShape).background(if (on) Nx.Panel else Color.Transparent).clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
-            ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.OnRose else Nx.Muted) }
+            ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Text else Nx.Muted) }
         }
     }
 }
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Rose2,
-    focusedLabelColor = Nx.Text, cursorColor = Nx.Rose2,
+    unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Accent,
+    focusedLabelColor = Nx.Text, cursorColor = Nx.Accent,
 )
 
 @Composable
@@ -351,7 +360,7 @@ private fun Field(
         value, onChange, label = { Text(label) }, singleLine = true, isError = isError,
         supportingText = support?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-        shape = RoundedCornerShape(6.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        shape = Pill, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -369,15 +378,15 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { done() }),
-        shape = RoundedCornerShape(6.dp), colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        shape = Pill, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
     )
 }
 
 @Composable
 private fun SubmitButton(text: String, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Button(
-        onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose, disabledContainerColor = Nx.Bg3, disabledContentColor = Nx.Dim),
+        onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = Pill,
+        colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent, disabledContainerColor = Nx.Soft, disabledContentColor = Nx.Muted),
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Nx.Muted)
         Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = if (busy) 10.dp else 0.dp))
