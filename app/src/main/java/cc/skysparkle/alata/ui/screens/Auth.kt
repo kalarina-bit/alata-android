@@ -121,9 +121,9 @@ fun AuthScreen(register: Boolean, done: () -> Unit) {
     BackHandler(onBack = done)
     Column(Modifier.fillMaxSize().background(Nx.Bg).statusBarsPadding().imePadding()) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp)) {
-            // богиня с венком — старый знак Alata, теперь объёмный
+            // богиня с венком — старый знак Alata, отчеканенный на золотой медали
             Box {
-                Image(painterResource(R.drawable.statue), null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.72f), modifier = Modifier.fillMaxWidth().height(208.dp).clip(CardShape))
+                Image(painterResource(R.drawable.statue), null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.6f), modifier = Modifier.fillMaxWidth().height(224.dp).clip(CardShape))
                 IconButton(onClick = done, modifier = Modifier.padding(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Nx.Scrim, contentColor = Color.White)) { Icon(Ph.Close, stringResource(R.string.close)) }
             }
             Column(Modifier.padding(horizontal = 8.dp)) {
