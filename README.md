@@ -30,6 +30,8 @@
 
 ## Features
 
+- **A wing of games** — the home screen opens with a wing whose feathers are game covers: tap one to open the game.
+- **Light and dark theme** — follows the phone or set in *Settings → General*.
 - **Store** — Games and Search tabs: editors' choice, recommendations, top charts, new and updated games, explore by genre.
 - **Recommendations** — on by default, can be turned off. Long-press a card for *Not interested*.
 - **Genres and tags** — one genre and up to ten tags per game.
@@ -102,7 +104,7 @@ keyPassword=…
 ./gradlew testDebugUnitTest -Proborazzi.test.record=true
 ```
 
-Robolectric renders every screen without an emulator; screenshots land in `app/build/outputs/roborazzi`. `ApiTest` and `RootTest` run against a live server (`ALATA_TEST_SERVER`, default `http://localhost:3000`) and are skipped when it isn't running.
+Robolectric renders every screen without an emulator; screenshots land in `app/build/outputs/roborazzi`. Add `ALATA_TEST_NIGHT=1` for the dark theme. `ApiTest` and `RootTest` run against a live server (`ALATA_TEST_SERVER`, default `http://localhost:3000`) and are skipped when it isn't running.
 
 </details>
 
@@ -120,4 +122,4 @@ Icons: [Phosphor Icons](https://phosphoricons.com) (MIT).
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Manrope font — SIL OFL 1.1 ([fonts-OFL.txt](fonts-OFL.txt)). Platform logos — [Simple Icons](https://simpleicons.org) (CC0).
+[GPL-3.0-or-later](LICENSE). Commissioner font — SIL OFL 1.1 ([fonts-OFL.txt](fonts-OFL.txt)). Platform logos — [Simple Icons](https://simpleicons.org) (CC0).

@@ -1,5 +1,7 @@
 package cc.skysparkle.alata.ui
 
+import cc.skysparkle.alata.ui.theme.CardShape
+import cc.skysparkle.alata.ui.theme.Pill
 import cc.skysparkle.alata.ui.theme.Ph
 
 import cc.skysparkle.alata.ui.screens.AuthScreen
@@ -11,7 +13,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -320,19 +322,19 @@ private fun Readable(max: Int = 760, content: @Composable () -> Unit) {
 private fun SideNav(selected: String, onSelect: (String) -> Unit) {
     Row(Modifier.fillMaxHeight()) {
         Column(
-            Modifier.fillMaxHeight().width(96.dp).background(Nx.Bg2).statusBarsPadding().navigationBarsPadding().padding(vertical = 16.dp),
+            Modifier.fillMaxHeight().width(96.dp).background(Nx.Panel).statusBarsPadding().navigationBarsPadding().padding(vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Spacer(Modifier.height(48.dp))
             TABS.forEach { t ->
                 val on = selected == t.route
-                val bg by animateColorAsState(if (on) Nx.Rose.copy(alpha = .2f) else Color.Transparent, label = "railbg")
-                val tint by animateColorAsState(if (on) Nx.Text else Nx.Muted, label = "railtint")
+                val bg by animateColorAsState(if (on) Nx.AccentSoft else Color.Transparent, label = "railbg")
+                val tint by animateColorAsState(if (on) Nx.AccentText else Nx.Muted, label = "railtint")
                 Column(
                     Modifier.width(80.dp).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }.padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(6.dp)).background(bg), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(width = 56.dp, height = 32.dp).clip(Pill).background(bg), contentAlignment = Alignment.Center) {
                         Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
                     }
                     Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
@@ -358,29 +360,28 @@ private fun NavHostController.switchTab(route: String) {
     }
 }
 
-/** Нижняя панель как в Google Play: у всех вкладок значок и подпись, у активной — подложка под значком */
+/** Нижняя панель: у выбранной вкладки — подложка и подпись, у остальных только значок (подписи — для TalkBack) */
 @Composable
-private fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
-    // стеклянная «таблетка» над низом экрана, только иконки (подписи — для TalkBack)
+internal fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
     Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Nx.Bg))).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg3.copy(alpha = .94f))
-                .border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().height(64.dp).clip(CardShape).background(Nx.Panel).border(1.dp, Nx.Line, CardShape).padding(horizontal = 7.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             TABS.forEach { t ->
                 val on = selected == t.route
-                val tint by animateColorAsState(if (on) Nx.Rose2 else Nx.Muted, label = "navtint")
-                val bar by animateColorAsState(if (on) Nx.Rose2 else Color.Transparent, label = "navbar")
+                val bg by animateColorAsState(if (on) Nx.AccentSoft else Color.Transparent, label = "navbg")
+                val tint by animateColorAsState(if (on) Nx.AccentText else Nx.Muted, label = "navtint")
                 val label = stringResource(t.label)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(6.dp))
+                Row(
+                    (if (on) Modifier.weight(1f, fill = false) else Modifier.width(46.dp)).height(48.dp).clip(Pill).background(bg)
                         .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }
-                        .semantics { contentDescription = label; this.selected = on },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                        .semantics { contentDescription = label; this.selected = on }.padding(horizontal = if (on) 11.dp else 0.dp).animateContentSize(spring(stiffness = 500f)),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                 ) {
                     Icon(t.icon, null, tint = tint, modifier = Modifier.size(25.dp))
-                    Box(Modifier.padding(top = 6.dp).size(width = 18.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(bar))
+                    // размер подписи не растёт вместе со шрифтом системы, чтобы влезали все четыре вкладки
+                    if (on) Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = with(LocalDensity.current) { 13.5.dp.toSp() }), color = tint, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 7.dp))
                 }
             }
         }

@@ -1,5 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.CardShape
+import cc.skysparkle.alata.ui.theme.CoverShape
 import androidx.compose.foundation.shape.CircleShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,17 +96,16 @@ fun DevlogsContent(list: List<Devlog>, openDevlog: (Int) -> Unit, following: Boo
 @Composable
 private fun TabPill(t: String, on: Boolean, click: () -> Unit) {
     Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Text else Nx.Muted,
-        modifier = Modifier.clip(Pill).background(if (on) Nx.Bg3 else androidx.compose.ui.graphics.Color.Transparent)
+        modifier = Modifier.clip(Pill).background(if (on) Nx.Soft else androidx.compose.ui.graphics.Color.Transparent)
             .border(1.dp, if (on) Nx.Line2 else androidx.compose.ui.graphics.Color.Transparent, Pill).clickable(onClick = click).padding(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun DevlogRow(d: Devlog, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(4.dp)).background(Nx.Bg2)
-            .border(1.dp, Nx.Line, RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(12.dp),
+        modifier.fillMaxWidth().padding(vertical = 6.dp).clip(CardShape).background(Nx.Panel).clickable(onClick = onClick).padding(12.dp),
     ) {
-        Art(d.game.artUrl ?: d.game.coverUrl, Modifier.width(112.dp).aspectRatio(315f / 250f).border(1.dp, Nx.Line, RoundedCornerShape(3.dp)), RoundedCornerShape(3.dp))
+        Art(d.game.artUrl ?: d.game.coverUrl, Modifier.width(112.dp).aspectRatio(315f / 250f), CoverShape)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(d.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(byLine(d), style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
@@ -122,8 +122,8 @@ private fun byLine(d: Devlog): AnnotatedString {
     val by = stringResource(R.string.devlog_by)
     return androidx.compose.ui.text.buildAnnotatedString {
         append("$forGame ")
-        pushStyle(SpanStyle(color = Nx.Rose, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(d.game.title); pop()
-        d.author?.let { a -> append(" $by "); pushStyle(SpanStyle(color = Nx.Rose, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(a.displayName.ifBlank { a.username }); pop() }
+        pushStyle(SpanStyle(color = Nx.AccentText, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(d.game.title); pop()
+        d.author?.let { a -> append(" $by "); pushStyle(SpanStyle(color = Nx.AccentText, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(a.displayName.ifBlank { a.username }); pop() }
         append(" · " + ago(d.createdAt))
         d.version?.let { append(" · v$it") }
     }
@@ -143,13 +143,13 @@ fun DevlogScreen(id: Int, back: () -> Unit, openGame: (String) -> Unit, openDevl
 /** Запись девлога как на itch.io: заголовок, автор и дата, текст, «Скачать игру», предыдущая/следующая, другие записи */
 @Composable
 fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit, openDevlog: (Int) -> Unit = {}) {
-    val body = remember(d.bodyHtml) { AnnotatedString.fromHtml(d.bodyHtml.orEmpty(), linkStyles = TextLinkStyles(SpanStyle(color = Nx.Rose))) }
+    val body = remember(d.bodyHtml, Nx.isDark) { AnnotatedString.fromHtml(d.bodyHtml.orEmpty(), linkStyles = TextLinkStyles(SpanStyle(color = Nx.AccentText))) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
                 Text(
-                    d.game.title, style = MaterialTheme.typography.titleMedium, color = Nx.Rose, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    d.game.title, style = MaterialTheme.typography.titleMedium, color = Nx.AccentText, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).clip(Pill).clickable { openGame(d.game.slug) }.padding(horizontal = 6.dp, vertical = 8.dp),
                 )
                 Text(stringResource(R.string.devlogs), style = MaterialTheme.typography.labelLarge, color = Nx.Muted, modifier = Modifier.padding(end = 12.dp))
@@ -168,16 +168,15 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit, openD
         // «Скачать игру» — как блок «Get Game» под записью на itch.io
         item {
             Row(
-                Modifier.padding(horizontal = 20.dp).padding(top = 24.dp).fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Nx.Bg2)
-                    .border(1.dp, Nx.Line, RoundedCornerShape(4.dp)).clickable { openGame(d.game.slug) }.padding(12.dp),
+                Modifier.padding(horizontal = 20.dp).padding(top = 24.dp).fillMaxWidth().clip(CardShape).background(Nx.Panel).clickable { openGame(d.game.slug) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Art(d.game.coverUrl, Modifier.width(84.dp).aspectRatio(315f / 250f), RoundedCornerShape(3.dp))
+                Art(d.game.coverUrl, Modifier.width(84.dp).aspectRatio(315f / 250f), CoverShape)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(stringResource(R.string.get_game, d.game.title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (d.game.tagline.isNotBlank()) Text(d.game.tagline, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Button(shape = Pill, onClick = { openGame(d.game.slug) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
+                Button(shape = Pill, onClick = { openGame(d.game.slug) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
                     Text(stringResource(R.string.open))
                 }
             }
@@ -193,7 +192,7 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit, openD
             item { Text(stringResource(R.string.more_posts), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 4.dp)) }
             items(others, key = { "m" + it.id }) { r ->
                 Row(Modifier.fillMaxWidth().clickable { openDevlog(r.id) }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(r.title, style = MaterialTheme.typography.bodyLarge, color = Nx.Rose, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(r.title, style = MaterialTheme.typography.bodyLarge, color = Nx.AccentText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(ago(r.createdAt), style = MaterialTheme.typography.bodySmall, color = Nx.Muted, modifier = Modifier.padding(start = 12.dp))
                 }
             }
@@ -205,10 +204,10 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit, openD
 private fun NeighbourCard(r: cc.skysparkle.alata.data.DevlogRef?, label: String, end: Boolean, modifier: Modifier, open: (Int) -> Unit) {
     if (r == null) { Spacer(modifier); return }
     Column(
-        modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, Nx.Line, RoundedCornerShape(4.dp)).clickable { open(r.id) }.padding(12.dp),
+        modifier.clip(CoverShape).background(Nx.Panel).clickable { open(r.id) }.padding(12.dp),
         horizontalAlignment = if (end) Alignment.End else Alignment.Start,
     ) {
         Text(if (end) "$label →" else "← $label", style = MaterialTheme.typography.labelMedium, color = Nx.Muted)
-        Text(r.title, style = MaterialTheme.typography.titleSmall, color = Nx.Rose, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        Text(r.title, style = MaterialTheme.typography.titleSmall, color = Nx.AccentText, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
     }
 }

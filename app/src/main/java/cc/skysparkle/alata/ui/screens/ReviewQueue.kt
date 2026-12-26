@@ -1,5 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.CardShape
+import cc.skysparkle.alata.ui.theme.IconShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -96,7 +97,7 @@ fun SubmissionsContent(list: List<Submission>?, error: Throwable?, retry: () -> 
             item {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.review_intro), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
-                    Text(stringResource(R.string.review_guide), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
+                    Text(stringResource(R.string.review_guide), style = MaterialTheme.typography.labelLarge, color = Nx.AccentText,
                         modifier = Modifier.padding(top = 4.dp).clip(CircleShape).clickable { ctx.openUrl(docs()) }.padding(vertical = 6.dp))
                 }
             }
@@ -113,7 +114,7 @@ fun SubmissionsContent(list: List<Submission>?, error: Throwable?, retry: () -> 
 @Composable
 private fun SubmissionRow(s: Submission, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Art(s.game.iconUrl ?: s.game.coverUrl, Modifier.size(56.dp), RoundedCornerShape(6.dp))
+        Art(s.game.iconUrl ?: s.game.coverUrl, Modifier.size(56.dp), IconShape)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(s.game.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${s.game.developer.displayName} · ${ago(s.game.updatedAt)}", style = MaterialTheme.typography.bodySmall, maxLines = 1)
@@ -190,12 +191,12 @@ fun SubmissionContent(
     var works by remember(s.myTest) { mutableStateOf(s.myTest?.verdict != "issues") }
     var device by remember(s.myTest) { mutableStateOf(s.myTest?.device?.ifBlank { null } ?: "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}") }
     var note by remember(s.myTest) { mutableStateOf(s.myTest?.body.orEmpty()) }
-    val fieldColors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Bg2, focusedContainerColor = Nx.Bg2, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Rose2, cursorColor = Nx.Rose2)
+    val fieldColors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Accent, cursorColor = Nx.Accent)
     LazyColumn(Modifier.fillMaxSize().background(Nx.Bg).statusBarsPadding(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { Top(stringResource(R.string.review_title), back) }
         item {
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Art(s.game.iconUrl ?: s.game.coverUrl, Modifier.size(64.dp), RoundedCornerShape(6.dp))
+                Art(s.game.iconUrl ?: s.game.coverUrl, Modifier.size(64.dp), IconShape)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(s.game.title, style = MaterialTheme.typography.titleLarge)
                     Text(s.game.developer.displayName, style = MaterialTheme.typography.bodySmall)
@@ -203,7 +204,7 @@ fun SubmissionContent(
                 }
             }
             if (s.game.tagline.isNotBlank()) Text(s.game.tagline, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            if (s.note.isNotBlank()) Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).padding(14.dp)) {
+            if (s.note.isNotBlank()) Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().clip(CardShape).background(Nx.Panel).padding(14.dp)) {
                 Text(stringResource(R.string.author_note), style = MaterialTheme.typography.labelMedium)
                 Text(s.note, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
             }
@@ -223,7 +224,7 @@ fun SubmissionContent(
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
+            Column(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).fillMaxWidth().clip(CardShape).background(Nx.Panel).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.i_tried_it), style = MaterialTheme.typography.titleMedium)
                 if (!signedIn) {
@@ -235,10 +236,10 @@ fun SubmissionContent(
                         Choice(stringResource(R.string.works), Ph.ThumbUp, works, Modifier.weight(1f)) { works = true }
                         Choice(stringResource(R.string.has_problems), Ph.BugReport, !works, Modifier.weight(1f)) { works = false }
                     }
-                    OutlinedTextField(device, { device = it.take(80) }, label = { Text(stringResource(R.string.device_os)) }, singleLine = true, shape = RoundedCornerShape(6.dp), colors = fieldColors, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(if (works) R.string.what_checked else R.string.what_wrong)) }, minLines = 2, shape = RoundedCornerShape(6.dp), colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(device, { device = it.take(80) }, label = { Text(stringResource(R.string.device_os)) }, singleLine = true, shape = CardShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(if (works) R.string.what_checked else R.string.what_wrong)) }, minLines = 2, shape = CardShape, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                     Button(shape = Pill, onClick = { submit(works, device.trim(), note.trim()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Nx.Rose, contentColor = Nx.OnRose)) {
+                        colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
                         Text(stringResource(if (s.myTest != null) R.string.update else R.string.confirm))
                     }
                 }
@@ -266,7 +267,7 @@ fun SubmissionContent(
             }
         }
         item {
-            Text(stringResource(R.string.open_discussion), style = MaterialTheme.typography.labelLarge, color = Nx.RoseSoft,
+            Text(stringResource(R.string.open_discussion), style = MaterialTheme.typography.labelLarge, color = Nx.AccentText,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp).clip(Pill).clickable(onClick = openWeb).padding(8.dp))
         }
     }
@@ -275,7 +276,7 @@ fun SubmissionContent(
 @Composable
 private fun Choice(t: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, modifier: Modifier, click: () -> Unit) {
     Row(
-        modifier.height(46.dp).clip(RoundedCornerShape(6.dp)).background(if (on) Nx.Panel2 else Nx.Bg2).border(1.dp, if (on) Nx.Rose2 else Nx.Line2, RoundedCornerShape(6.dp)).clickable(onClick = click),
+        modifier.height(46.dp).clip(Pill).background(if (on) Nx.AccentSoft else Nx.Panel).border(1.dp, if (on) Nx.Accent else Nx.Line2, Pill).clickable(onClick = click),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = if (on) Nx.Text else Nx.Muted, modifier = Modifier.size(18.dp))

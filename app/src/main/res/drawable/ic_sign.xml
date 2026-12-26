@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- знак Alata одним цветом: значок уведомлений -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
+  <path android:fillColor="#FFFFFFFF" android:pathData="M53 5C59 5 63 8 65.5 14L98 94L78 94L48.5 19C46 12 47 5 53 5Z M47.5 12.0C54.8 57.0 31.7 96.2 2.0 95.0Q18.6 50.1 47.5 12.0ZM56.0 38.0C65.6 69.1 51.7 96.0 29.0 95.0Q37.1 63.9 56.0 38.0ZM65.5 61.0C76.3 79.0 70.0 95.1 54.0 95.0Q56.1 76.8 65.5 61.0Z"/>
+</vector>

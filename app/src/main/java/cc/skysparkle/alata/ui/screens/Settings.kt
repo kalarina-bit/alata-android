@@ -1,5 +1,6 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -10,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +19,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -83,6 +80,7 @@ class SettingsActions(
     val setAutoCleanup: (Boolean) -> Unit = {}, val setCheckHours: (Int) -> Unit = {},
     val cleanup: () -> Unit = {}, val cacheBytes: () -> Long = { 0L },
     val setInstallMode: (String) -> Unit = {}, val setCurrentUserOnly: (Boolean) -> Unit = {}, val trimCaches: () -> Unit = {},
+    val setTheme: (String) -> Unit = {},
 )
 
 /** Общие действия для меню аккаунта и настроек */
@@ -102,6 +100,7 @@ private fun rememberSettingsActions(back: () -> Unit, login: () -> Unit, registe
             setDownloadNetwork = { v -> scope.launch { app.settings.setDownloadNetwork(v) } },
             setUpdateNotify = { v -> scope.launch { app.settings.setUpdateNotify(v) } },
             setAutoCleanup = { v -> scope.launch { app.settings.setAutoCleanup(v) } },
+            setTheme = { v -> scope.launch { app.settings.setTheme(v) } },
             setCheckHours = { v -> scope.launch { app.settings.setCheckHours(v); cc.skysparkle.alata.data.Updates.schedule(app, app.settings.state.value) } },
             cacheBytes = { app.library.cacheBytes() },
             setCurrentUserOnly = { v -> scope.launch { app.settings.setCurrentUserOnly(v) } },
@@ -172,7 +171,7 @@ fun AccountScreen(
 @Composable
 fun AccountContent(s: UserSettings, a: AccountActions) {
     val ctx = LocalContext.current
-    Column(Modifier.fillMaxSize().background(Nx.Bg3).verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
+    Column(Modifier.fillMaxSize().background(Nx.Bg).verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 32.dp)) {
         // шапка: аккаунт по центру, крестик справа
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
             Row(Modifier.align(Alignment.Center).padding(horizontal = 56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -191,19 +190,17 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
             } else {
                 // кнопки во всю ширину: подписи не обрезаются
                 Text(
-                    stringResource(R.string.sign_in), style = MaterialTheme.typography.titleSmall, color = Nx.OnRose, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Nx.Rose).clickable(onClick = a.login).padding(vertical = 16.dp),
+                    stringResource(R.string.sign_in), style = MaterialTheme.typography.titleSmall, color = Nx.OnAccent, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(Pill).background(Nx.Accent).clickable(onClick = a.login).padding(vertical = 16.dp),
                 )
                 Text(
                     stringResource(R.string.create_account), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clip(CircleShape).border(1.dp, Nx.Line2, CircleShape).clickable(onClick = a.register).padding(vertical = 16.dp),
+                    modifier = Modifier.fillMaxWidth().clip(Pill).background(Nx.Panel).clickable(onClick = a.register).padding(vertical = 16.dp),
                 )
             }
             Group {
                 MenuRow(Ph.Notifications, stringResource(R.string.notifications_title), onClick = a.notifications)
                 MenuRow(Ph.RateReview, stringResource(R.string.reviews), onClick = a.reviews)
-            }
-            Group {
             }
             Group {
                 MenuRow(Ph.Settings, stringResource(R.string.settings), onClick = a.settings)
@@ -217,10 +214,10 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
 @Composable
 private fun Pill(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(Pill).background(Nx.Bg).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().clip(CardShape).background(Nx.Panel).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
+        Icon(icon, null, tint = Nx.AccentText, modifier = Modifier.size(24.dp))
         Column(Modifier.padding(start = 16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
@@ -231,16 +228,16 @@ private fun Pill(icon: ImageVector, title: String, sub: String, onClick: () -> U
 /** Группа пунктов: скруглённая сверху и снизу, пункты разделены тонкой щелью — как в меню аккаунта Play */
 @Composable
 private fun Group(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    Column(Modifier.fillMaxWidth().clip(CardShape), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
 }
 
 @Composable
 private fun MenuRow(icon: ImageVector, title: String, value: String? = null, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Nx.Bg).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 20.dp),
+        Modifier.fillMaxWidth().background(Nx.Panel).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Nx.Text, modifier = Modifier.size(24.dp))
+        Icon(icon, null, tint = Nx.AccentText, modifier = Modifier.size(24.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 18.dp).weight(1f))
         if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
     }
@@ -273,6 +270,11 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                 Item(stringResource(R.string.sign_in), "") { a.login() }
                 Item(stringResource(R.string.create_account), "") { a.register() }
             }
+            // светлая, тёмная или как в телефоне
+            Text(stringResource(R.string.theme), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark).forEach { (k, l) -> FilterPill(stringResource(l), s.theme == k) { a.setTheme(k) } }
+            }
             ToggleItem(stringResource(R.string.notifications), stringResource(R.string.notif_updates_desc), s.updateNotify) { a.setUpdateNotify(it) }
             ToggleItem(stringResource(R.string.interests), stringResource(R.string.recs_desc), s.personalized) { a.setPersonalized(it) }
             if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
@@ -289,7 +291,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
         Section("storage", stringResource(R.string.storage), stringResource(R.string.storage_sub), open) {
             var bytes by remember { mutableStateOf(a.cacheBytes()) }
             Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg2).padding(18.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -297,8 +299,8 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                     Text(stringResource(R.string.downloads_size), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
                 }
                 Text(
-                    stringResource(R.string.clean_now), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
-                    modifier = Modifier.clip(Pill).background(if (bytes > 0) Nx.Rose2 else Nx.Line2).clickable(enabled = bytes > 0) { a.cleanup(); bytes = 0 }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    stringResource(R.string.clean_now), style = MaterialTheme.typography.labelLarge, color = if (bytes > 0) Nx.OnAccent else Nx.Muted,
+                    modifier = Modifier.clip(Pill).background(if (bytes > 0) Nx.Accent else Nx.Soft).clickable(enabled = bytes > 0) { a.cleanup(); bytes = 0 }.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
             ToggleItem(stringResource(R.string.auto_cleanup), stringResource(R.string.auto_cleanup_desc), s.autoCleanup) { a.setAutoCleanup(it) }
@@ -310,8 +312,8 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
         Section("install", stringResource(R.string.install_section), stringResource(R.string.install_section_sub), open) {
             // чем ставить: системный установщик, Shizuku или root (как в Orion)
             listOf("system" to R.string.installer_system, "shizuku" to R.string.installer_shizuku, "root" to R.string.installer_root).forEach { (k, label) ->
-                Row(Modifier.fillMaxWidth().clickable { a.setInstallMode(k) }.padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(s.installMode == k, { a.setInstallMode(k) }, colors = RadioButtonDefaults.colors(selectedColor = Nx.Rose2))
+                Row(Modifier.fillMaxWidth().clickable { a.setInstallMode(k) }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(s.installMode == k, { a.setInstallMode(k) }, colors = RadioButtonDefaults.colors(selectedColor = Nx.Accent))
                     Column(Modifier.padding(start = 10.dp)) {
                         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
                         Text(stringResource(when (k) { "shizuku" -> R.string.installer_shizuku_desc; "root" -> R.string.installer_root_desc; else -> R.string.installer_system_desc }),
@@ -343,40 +345,40 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                 Column {
                     opts.forEach { (v, label) ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable {
+                            Modifier.fillMaxWidth().clip(Pill).clickable {
                                 if (which == "auto") a.setAutoUpdate(v) else a.setDownloadNetwork(v); choose = null
                             }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(cur == v, null, colors = RadioButtonDefaults.colors(selectedColor = Nx.Rose2))
+                            RadioButton(cur == v, null, colors = RadioButtonDefaults.colors(selectedColor = Nx.Accent))
                             Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
                         }
                     }
                 }
             },
             confirmButton = { TextButton(shape = Pill, onClick = { choose = null }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = Nx.Bg3,
+            containerColor = Nx.Panel,
         )
     }
     if (ask) AlertDialog(
         onDismissRequest = { ask = false },
         title = { Text(stringResource(R.string.age_title)) },
         text = { Text(stringResource(R.string.age_text)) },
-        confirmButton = { TextButton(shape = Pill, onClick = { ask = false; a.setMature(true) }) { Text(stringResource(R.string.age_yes), color = Nx.RoseSoft) } },
+        confirmButton = { TextButton(shape = Pill, onClick = { ask = false; a.setMature(true) }) { Text(stringResource(R.string.age_yes), color = Nx.AccentText) } },
         dismissButton = { TextButton(shape = Pill, onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Rose2, focusedLabelColor = Nx.Text, cursorColor = Nx.Rose2)
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Accent, focusedLabelColor = Nx.Text, cursorColor = Nx.Accent)
 
 /** Раздел с подписью и стрелкой; нажатие раскрывает пункты */
 @Composable
 private fun Section(key: String, title: String, sub: String, open: Set<String>, content: @Composable () -> Unit) {
     var expanded by rememberSaveable(key) { mutableStateOf(key in open) }
     val rot by animateFloatAsState(if (expanded) 180f else 0f, label = "chev")
-    Column {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 24.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(CardShape).background(Nx.Panel)) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
@@ -384,13 +386,12 @@ private fun Section(key: String, title: String, sub: String, open: Set<String>, 
             Icon(Ph.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
         }
         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(Modifier.padding(bottom = 8.dp)) { content() } }
-        Box(Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(1.dp).background(Nx.Line))
     }
 }
 
 @Composable
 private fun Item(title: String, sub: String, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
     }
@@ -398,12 +399,12 @@ private fun Item(title: String, sub: String, onClick: () -> Unit) {
 
 @Composable
 private fun ToggleItem(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
         }
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Nx.Rose2, checkedThumbColor = Nx.OnRose, checkedBorderColor = Nx.Rose2))
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Nx.Accent, checkedThumbColor = Nx.OnAccent, checkedBorderColor = Nx.Accent, uncheckedTrackColor = Nx.Soft, uncheckedThumbColor = Nx.Dim, uncheckedBorderColor = Nx.Line2))
     }
 }
 
@@ -431,7 +432,7 @@ private fun JunkItems(mode: String) {
             confirmButton = { TextButton(shape = Pill, onClick = {
                 confirm = null
                 scope.launch { cc.skysparkle.alata.data.Privileged.clean(mode, k); sizes = sizes + (k to cc.skysparkle.alata.data.Privileged.scan(mode, k)) }
-            }) { Text(stringResource(R.string.delete), color = Nx.Rose2) } },
+            }) { Text(stringResource(R.string.delete), color = Nx.Err) } },
             dismissButton = { TextButton(shape = Pill, onClick = { confirm = null }) { Text(stringResource(R.string.cancel), color = Nx.Muted) } },
         )
     }

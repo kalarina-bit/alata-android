@@ -109,20 +109,20 @@ private fun plain(md: String?) = md.orEmpty().lines().joinToString("\n") { it.re
 fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit, following: Boolean = false, own: Boolean = false, onFollow: () -> Unit = {}) {
     val ctx = LocalContext.current
     LazyVerticalGrid(
-        GridCells.Adaptive(160.dp), Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        GridCells.Adaptive(148.dp), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                Box(Modifier.fullBleed(16.dp)) {
+                Box(Modifier.fullBleed(20.dp)) {
                     Art(d.bannerUrl, Modifier.fillMaxWidth().aspectRatio(16f / 7f), RoundedCornerShape(0.dp))
                     Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Nx.Bg))))
-                    IconButton(onClick = back, modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Nx.Bg.copy(alpha = .6f))) {
-                        Icon(Ph.ArrowBack, stringResource(R.string.back))
+                    IconButton(onClick = back, modifier = Modifier.statusBarsPadding().padding(8.dp).clip(CircleShape).background(Nx.Scrim)) {
+                        Icon(Ph.ArrowBack, stringResource(R.string.back), tint = Color.White)
                     }
                 }
-                Row(Modifier.offset(y = (-36).dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.Bottom) {
+                Row(Modifier.offset(y = (-36).dp), verticalAlignment = Alignment.Bottom) {
                     Art(d.avatarUrl, Modifier.size(84.dp).border(3.dp, Nx.Bg, CircleShape), CircleShape)
                     Column(Modifier.padding(start = 14.dp, bottom = 4.dp)) {
                         Text(d.displayName.ifBlank { d.username }, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -130,21 +130,22 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                     }
                 }
                 if (!own) {
-                    val bg by animateColorAsState(if (following) Nx.Panel2 else Nx.Rose, label = "fol")
+                    val bg by animateColorAsState(if (following) Nx.Soft else Nx.Accent, label = "fol")
+                    val fg = if (following) Nx.Text else Nx.OnAccent
                     Button(shape = Pill, 
-                        onClick = onFollow, colors = ButtonDefaults.buttonColors(containerColor = bg),
-                        modifier = Modifier.offset(y = (-24).dp).padding(horizontal = 4.dp).fillMaxWidth().height(46.dp),
+                        onClick = onFollow, colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
+                        modifier = Modifier.offset(y = (-24).dp).fillMaxWidth().height(46.dp),
                     ) {
                         Icon(if (following) Ph.Check else Ph.PersonAdd, null, modifier = Modifier.size(18.dp))
                         Text("  " + stringResource(if (following) R.string.following else R.string.follow))
                     }
                 }
-                if (!d.bio.isNullOrBlank()) Text(plain(d.bio), style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .85f), modifier = Modifier.offset(y = (-20).dp).padding(horizontal = 4.dp))
-                if (d.links.isNotEmpty()) FlowRow(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!d.bio.isNullOrBlank()) Text(plain(d.bio), style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .85f), modifier = Modifier.offset(y = (-12).dp))
+                if (d.links.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     d.links.forEach { l ->
                         val b = brandOf(l.url)
                         Row(
-                            Modifier.clip(Pill).background(Nx.Bg2).border(1.dp, Nx.Line, Pill).clickable { ctx.openUrl(l.url) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            Modifier.clip(Pill).background(Nx.Panel).clickable { ctx.openUrl(l.url) }.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(15.dp))
@@ -153,7 +154,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                         }
                     }
                 }
-                Text(stringResource(R.string.games), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp, start = 4.dp))
+                Text(stringResource(R.string.games), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 22.dp, bottom = 4.dp))
             }
         }
         items(d.games, key = { it.id }) { g -> GameCard(g) { openGame(g.slug) } }

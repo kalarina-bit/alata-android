@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- словесный знак ALATA -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="82.4dp" android:height="14dp" android:viewportWidth="412" android:viewportHeight="70">
-  <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineJoin="miter" android:strokeMiterLimit="10" android:pathData="M0 70L31 3L62 70M96.5 0V65.5H140M170 70L201 3L232 70M262 4.5H320M291 4.5V70M350 70L381 3L412 70"/>
-</vector>

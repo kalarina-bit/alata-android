@@ -1,5 +1,7 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.theme.CardShape
+import cc.skysparkle.alata.ui.theme.IconShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
@@ -14,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -32,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +58,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.alata.R
@@ -77,7 +80,9 @@ import cc.skysparkle.alata.ui.components.genreName
 import cc.skysparkle.alata.ui.rememberLoad
 import cc.skysparkle.alata.ui.theme.Nx
 import kotlinx.coroutines.launch
+import cc.skysparkle.alata.ui.components.Logo
 import cc.skysparkle.alata.ui.components.PlayChip
+import cc.skysparkle.alata.ui.components.Wing
 import cc.skysparkle.alata.ui.components.ItchRow
 import cc.skysparkle.alata.ui.components.PlayFeatureRow
 import cc.skysparkle.alata.ui.components.PlayHeader
@@ -115,7 +120,7 @@ fun DiscoverScreen(a: DiscoverActions, kind: String = "game") {
     val load = rememberLoad(st.mature, st.token, st.personalized, kind) { app.api.home(kind) }
     val scope = rememberCoroutineScope()
     when (val s = load.state) {
-        Load.Loading -> Column { TopBar(a, st.avatarUrl.ifBlank { null }, st.displayName.ifBlank { st.username }, st.signedIn); cc.skysparkle.alata.ui.components.SkeletonDiscover() }
+        Load.Loading -> Column { TopBar(a, st.avatarUrl.ifBlank { null }, st.displayName.ifBlank { st.username }, st.signedIn, kind); cc.skysparkle.alata.ui.components.SkeletonDiscover() }
         is Load.Err -> ErrorBox(s.error) { load.reload() }
         is Load.Ok -> DiscoverContent(
             s.value, a, onHide = { g -> scope.launch { app.api.event(g.slug, "hide") } },
@@ -134,8 +139,10 @@ fun DiscoverContent(
 ) {
     val hidden = remember(h) { mutableStateListOf<Int>() }
     val open = a.openGame
+    // на крыле — сначала игра недели и выбор редакции, затем подборка, популярное и новинки
+    val wing = remember(h) { (listOfNotNull(h.gameOfWeek?.game) + h.featured + h.forYou + h.topCharts + h.fresh + h.updated).distinctBy { it.id } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "top") { TopBar(a, avatar, name, signedIn, kind) }
+        item(key = "top") { TopBar(a, avatar, name, signedIn, kind, wing) }
         item(key = "chips") { ShortcutChips(h.genres, a) }
         item(key = "updates") { UpdatesCard() }
         if (h.featured.isEmpty() && h.fresh.isEmpty()) {
@@ -192,7 +199,7 @@ private fun Section(title: String, subtitle: String? = null, more: (() -> Unit)?
 /** Ряд чипов под шапкой: топ-чарты, новинки, обновлённые, Android и жанры */
 @Composable
 private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item { PlayChip(stringResource(R.string.top_charts), Ph.Leaderboard, a.openTop) }
         item { PlayChip(stringResource(R.string.review_queue), Ph.VerifiedUser, a.openReview) }
         items(genres.filter { it.key != "other" }, key = { it.key }) { g -> PlayChip(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
@@ -207,8 +214,8 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
     val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val picked = remember { mutableStateListOf<String>() }
     Column(
-        Modifier.padding(horizontal = 16.dp).padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
+        Modifier.padding(horizontal = 20.dp).padding(top = 14.dp).fillMaxWidth().clip(CardShape)
+            .background(Nx.Panel).padding(16.dp),
     ) {
         Text(stringResource(R.string.interests_title), style = MaterialTheme.typography.titleMedium)
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,8 +224,8 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
             }
         }
         Text(
-            stringResource(R.string.interests_go), style = MaterialTheme.typography.labelLarge, color = if (picked.isEmpty()) Nx.Muted else Nx.Bg,
-            modifier = Modifier.padding(top = 14.dp).clip(Pill).background(if (picked.isEmpty()) Nx.Bg3 else Nx.Rose)
+            stringResource(R.string.interests_go), style = MaterialTheme.typography.labelLarge, color = if (picked.isEmpty()) Nx.Muted else Nx.OnAccent,
+            modifier = Modifier.padding(top = 14.dp).clip(Pill).background(if (picked.isEmpty()) Nx.Soft else Nx.Accent)
                 .clickable(enabled = picked.isNotEmpty()) { done(picked.toList()) }.padding(horizontal = 18.dp, vertical = 10.dp),
         )
     }
@@ -227,8 +234,8 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
 @Composable
 private fun RecsPrompt(enable: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
-            .background(Nx.Bg2).border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).padding(16.dp),
+        Modifier.padding(horizontal = 20.dp).padding(top = 10.dp).fillMaxWidth().clip(CardShape)
+            .background(Nx.Panel).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Ph.AutoAwesome, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
@@ -237,39 +244,57 @@ private fun RecsPrompt(enable: () -> Unit) {
             Text(stringResource(R.string.recs_prompt_text), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
         }
         Text(
-            stringResource(R.string.turn_on), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
-            modifier = Modifier.clip(Pill).background(Nx.Rose).clickable(onClick = enable).padding(horizontal = 14.dp, vertical = 8.dp),
+            stringResource(R.string.turn_on), style = MaterialTheme.typography.labelLarge, color = Nx.OnAccent,
+            modifier = Modifier.clip(Pill).background(Nx.Accent).clickable(onClick = enable).padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
 
 @Composable
-private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean, kind: String = "game") {
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp)) {
+private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean, kind: String = "game", wing: List<Game> = emptyList()) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_moon), null, tint = Nx.Rose2, modifier = Modifier.size(34.dp))
-            Icon(painterResource(R.drawable.ic_wordmark), stringResource(R.string.app_name), tint = Nx.Rose2, modifier = Modifier.padding(start = 2.dp).height(13.dp))
+            Logo()
             Spacer(Modifier.weight(1f))
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Nx.Panel2).border(1.dp, if (signedIn) Nx.Rose2 else Nx.Line2, CircleShape).clickable(onClick = a.openAccount),
+                Modifier.size(40.dp).clip(CircleShape).background(Nx.Panel).then(if (signedIn) Modifier.border(1.5.dp, Nx.Accent, CircleShape) else Modifier).clickable(onClick = a.openAccount),
                 contentAlignment = Alignment.Center,
             ) {
                 if (signedIn) cc.skysparkle.alata.ui.components.Avatar(avatar, name, 36.dp)
-                else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Muted, modifier = Modifier.size(20.dp))
+                else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Text, modifier = Modifier.size(20.dp))
             }
         }
-        // поиск — сразу под логотипом, как в макете
+        Hero(greeting(name.takeIf { signedIn }), stringResource(if (kind == "app") R.string.hello_apps else R.string.hello_games), wing, a.openGame)
         Row(
-            Modifier.padding(top = 14.dp, end = 8.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(6.dp)).background(Nx.Bg3)
-                .border(1.dp, Nx.Line, RoundedCornerShape(6.dp)).clickable(onClick = a.openSearch).padding(horizontal = 16.dp),
+            Modifier.padding(top = 10.dp).fillMaxWidth().height(50.dp).clip(Pill).background(Nx.Panel)
+                .border(1.dp, Nx.Line, Pill).clickable(onClick = a.openSearch).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Ph.Search, null, tint = Nx.Muted, modifier = Modifier.size(20.dp))
             Text(stringResource(R.string.search_hint), color = Nx.Muted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 10.dp))
         }
-        Text(greeting(name.takeIf { signedIn }), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
-            modifier = Modifier.padding(top = 18.dp))
-        Text(stringResource(if (kind == "app") R.string.hello_apps else R.string.hello_games), color = Nx.Muted, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Приветствие и крыло: каждое перо — игра, нажатие открывает её */
+@Composable
+private fun Hero(title: String, sub: String, wing: List<Game>, open: (String) -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val big = MaterialTheme.typography.headlineMedium
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 560.dp
+        val wingW = if (wide) 250.dp else (maxWidth * .54f).coerceAtMost(200.dp)
+        // самое длинное слово должно поместиться целиком — иначе уменьшаем заголовок
+        val room = with(LocalDensity.current) { (maxWidth - wingW).toPx() }
+        val word = remember(title, big) { title.split(' ').maxOf { measurer.measure(it, big, softWrap = false).size.width } }
+        val k = (room / (word + 1)).coerceIn(.55f, 1f)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 48.dp else 0.dp)) {
+            Column(Modifier.weight(1f, fill = !wide)) {
+                Text(title, style = big.copy(fontSize = big.fontSize * k, lineHeight = big.lineHeight * k), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Text(sub, color = Nx.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+            }
+            Wing(wing, open, Modifier.width(wingW))
+        }
     }
 }
 
@@ -289,13 +314,12 @@ private fun UpdatesCard() {
     }
     if (outdated.isEmpty()) return
     Row(
-        Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Nx.Bg3)
-            .border(1.dp, Nx.Line2, RoundedCornerShape(6.dp)).padding(12.dp),
+        Modifier.padding(horizontal = 20.dp).padding(top = 16.dp).fillMaxWidth().clip(CardShape).background(Nx.Panel).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width((40 + 18 * (outdated.size.coerceAtMost(3) - 1)).dp).height(40.dp)) {
             outdated.take(3).forEachIndexed { i, it ->
-                Art(it.iconUrl?.ifBlank { null } ?: it.coverUrl, Modifier.padding(start = (18 * i).dp).size(40.dp).border(2.dp, Nx.Bg3, RoundedCornerShape(6.dp)), RoundedCornerShape(6.dp))
+                Art(it.iconUrl?.ifBlank { null } ?: it.coverUrl, Modifier.padding(start = (18 * i).dp).size(40.dp).border(2.dp, Nx.Panel, IconShape), IconShape)
             }
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -303,8 +327,8 @@ private fun UpdatesCard() {
             Text(outdated.take(2).joinToString { it.title } + if (outdated.size > 2) " +${outdated.size - 2}" else "", style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
         }
         Text(
-            stringResource(R.string.update_all), style = MaterialTheme.typography.labelLarge, color = Nx.OnRose,
-            modifier = Modifier.clip(CircleShape).background(Nx.Rose2).clickable {
+            stringResource(R.string.update_all), style = MaterialTheme.typography.labelLarge, color = Nx.OnAccent,
+            modifier = Modifier.clip(Pill).background(Nx.Accent).clickable {
                 val list = outdated; outdated = emptyList()
                 scope.launch { list.forEach { runCatching { cc.skysparkle.alata.data.Updates.update(app, it) } } }
             }.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -326,10 +350,10 @@ private fun Devlogs(logs: List<Devlog>, a: DiscoverActions) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             logs.take(3).forEach { l ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { a.openDevlog(l.id) }.padding(vertical = 8.dp, horizontal = 4.dp),
+                    Modifier.fillMaxWidth().clip(CardShape).clickable { a.openDevlog(l.id) }.padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Art(l.game.coverUrl, Modifier.size(64.dp), RoundedCornerShape(6.dp))
+                    Art(l.game.coverUrl, Modifier.size(64.dp), IconShape)
                     Column(Modifier.padding(start = 14.dp)) {
                         Text(l.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(listOfNotNull(l.game.title, l.version?.let { "v$it" }, ago(l.createdAt)).joinToString(" • "), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, maxLines = 1)
