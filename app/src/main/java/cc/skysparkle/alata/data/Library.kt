@@ -56,7 +56,11 @@ data class DownloadProgress(val status: Int, val done: Long, val total: Long) {
     val running get() = status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_PAUSED
     val ok get() = status == DownloadManager.STATUS_SUCCESSFUL
     val failed get() = status == DownloadManager.STATUS_FAILED
+    /** Файла на телефоне нет (его убрала уборка или пользователь): ставить нечего, нужно скачать заново */
+    val gone get() = status == GONE
     val fraction get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
+
+    companion object { const val GONE = -1 }
 }
 
 /**
@@ -87,6 +91,9 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
 
     fun fileOf(item: LibraryItem): File = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), localName(item.slug.replace(':', '_'), item.fileId, item.filename))
 
+    /** Скачанный файл на месте. Запись в библиотеке остаётся и после уборки, а сам файл — нет */
+    fun hasFile(item: LibraryItem): Boolean = fileOf(item).exists()
+
     private fun localName(slug: String, fileId: Int, filename: String) =
         "$slug-$fileId-" + filename.replace(Regex("[^A-Za-z0-9._-]"), "_").takeLast(80)
 
@@ -109,6 +116,8 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
         if (file.isApk) req.setMimeType(if (SplitInstall.isBundle(name)) "application/octet-stream" else APK_MIME)
         val old = all().filter { it.slug == game.slug && it.fileId == file.id }
         old.forEach { runCatching { dm.remove(it.downloadId) }; fileOf(it).delete() }
+        // если имя занято, система сохранит загрузку под другим, и мы её не найдём
+        File(downloadsDir(), localName(game.slug, file.id, name)).delete()
         val id = dm.enqueue(req)
         val item = LibraryItem(game.slug, game.title, game.coverUrl, game.version, file.id, file.label, name, file.platform, id, file.size,
             packageName = file.apk?.packageName, iconUrl = game.iconUrl, kind = game.kind, sha256 = file.sha256)
@@ -119,14 +128,18 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
 
     fun progress(item: LibraryItem): Flow<DownloadProgress> = flow {
         while (true) {
-            val p = query(item.downloadId) ?: run {
-                val f = fileOf(item)
-                if (f.exists()) DownloadProgress(DownloadManager.STATUS_SUCCESSFUL, f.length(), f.length()) else DownloadProgress(DownloadManager.STATUS_FAILED, 0, 0)
-            }
+            val p = actual(query(item.downloadId), fileOf(item))
             emit(p)
             if (!p.running) break
             delay(500)
         }
+    }
+
+    /** Система помнит загрузку как успешную и после удаления файла, поэтому сверяемся с самим файлом */
+    internal fun actual(p: DownloadProgress?, f: File): DownloadProgress = when {
+        p != null && !p.ok -> p
+        !f.exists() -> DownloadProgress(DownloadProgress.GONE, 0, 0)
+        else -> p ?: DownloadProgress(DownloadManager.STATUS_SUCCESSFUL, f.length(), f.length())
     }
 
     /** Загрузка действительно завершилась успешно (а не просто пришло сообщение о ней) */
@@ -202,6 +215,7 @@ class Library(private val ctx: Context, scope: CoroutineScope, private val setti
      * и потом может обновлять его без лишних вопросов (Android 12+). silent — для автообновления.
      */
     suspend fun installBundle(item: LibraryItem, silent: Boolean = false): Int {
+        if (!hasFile(item)) throw java.io.FileNotFoundException(ctx.getString(cc.skysparkle.alata.R.string.file_gone))
         // файл должен совпасть с тем, что опубликовано: иначе удаляем и не ставим
         if (!verify(item)) {
             fileOf(item).delete()

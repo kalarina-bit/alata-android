@@ -84,8 +84,9 @@ fun LibraryScreen(openGame: (String) -> Unit) {
     // установили или удалили приложение — сразу пересчитываем «Открыть / Установить»
     val pkgTick = cc.skysparkle.alata.ui.components.rememberPackageTick()
     val rows = items.sortedByDescending { it.addedAt }.map { it ->
-        val p = app.library.progress(it).collectAsState(initial = null).value
-        LibraryRow(it, p, p?.ok == true && pkgTick >= 0 && app.library.isInstalled(it), updates[it.slug]?.takeIf { g -> cc.skysparkle.alata.data.Updates.isOutdated(app, it, g) }?.let { g -> g.apkVersionName ?: g.version ?: "" })
+        val p = androidx.compose.runtime.key(it.downloadId) { remember(pkgTick) { app.library.progress(it) }.collectAsState(initial = null).value }
+        // файл установленного приложения уборка удаляет, но само приложение на месте
+        LibraryRow(it, p, (p?.ok == true || p?.gone == true) && pkgTick >= 0 && app.library.isInstalled(it), updates[it.slug]?.takeIf { g -> cc.skysparkle.alata.data.Updates.isOutdated(app, it, g) }?.let { g -> g.apkVersionName ?: g.version ?: "" })
     }
     fun check() = scope.launch {
         if (checking || items.isEmpty()) return@launch
@@ -103,7 +104,9 @@ fun LibraryScreen(openGame: (String) -> Unit) {
             check = { check() },
             open = openGame,
             install = { r ->
-                if (!needPermission()) scope.launch {
+                // файла уже нет — на странице приложения его можно скачать заново
+                if (!app.library.hasFile(r.item)) openGame(r.item.slug)
+                else if (!needPermission()) scope.launch {
                     runCatching { app.library.installBundle(r.item) }.onFailure { e ->
                         android.widget.Toast.makeText(ctx, ctx.getString(R.string.install_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
                     }

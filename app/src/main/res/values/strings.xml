@@ -414,6 +414,7 @@
     <string name="interests_title">What do you like?</string>
     <string name="interests_go">Show picks</string>
     <string name="hash_mismatch">The file doesn’t match the published one and was deleted. Download it again.</string>
+    <string name="file_gone">The downloaded file is no longer on the phone. Download it again.</string>
     <plurals name="results_pl"><item quantity="one">%d game</item><item quantity="other">%d games</item></plurals>
     <string name="new_for_you">New</string>
     <string name="collapse">Collapse</string>

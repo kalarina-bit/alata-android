@@ -412,6 +412,7 @@
     <string name="interests_title">Was magst du?</string>
     <string name="interests_go">Empfehlungen zeigen</string>
     <string name="hash_mismatch">Die Datei stimmt nicht mit der veröffentlichten überein und wurde gelöscht. Lade sie erneut herunter.</string>
+    <string name="file_gone">Die heruntergeladene Datei ist nicht mehr auf dem Gerät. Lade sie erneut herunter.</string>
     <plurals name="results_pl"><item quantity="one">%d Spiel</item><item quantity="other">%d Spiele</item></plurals>
     <string name="new_for_you">Neu</string>
     <string name="collapse">Einklappen</string>

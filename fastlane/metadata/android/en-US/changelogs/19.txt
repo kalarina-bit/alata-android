@@ -1,0 +1,3 @@
+• Fixed "Could not install" when you remove an app and install it again
+• Fixed an update that could try to install the old file
+• New look: a wing of game covers on the home screen, light and dark theme

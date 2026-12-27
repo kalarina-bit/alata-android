@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import cc.skysparkle.alata.data.ApiException
 import cc.skysparkle.alata.ui.components.CommentsSection
 import cc.skysparkle.alata.ui.components.RateCard
@@ -192,7 +193,8 @@ fun GameScreen(slug: String, a: GameActions) {
             val item: LibraryItem? = apk?.let { f -> items.firstOrNull { it.slug == g.slug && it.fileId == f.id } }
             // один поток прогресса на загрузку (раньше он пересоздавался при каждой перерисовке)
             val progressFlow = remember(item?.downloadId) { item?.let { app.library.progress(it) } }
-            val progress: DownloadProgress? = progressFlow?.collectAsState(initial = null)?.value
+            // key: иначе на миг остаётся «готово» от прошлой загрузки, и установщик берёт файл, которого ещё нет
+            val progress: DownloadProgress? = androidx.compose.runtime.key(item?.downloadId) { progressFlow?.collectAsState(initial = null)?.value }
             var askPermission by remember { mutableStateOf(false) }
             // после возврата из установщика и по системному событию «пакет установлен/удалён» — заново проверяем
             val resumes = cc.skysparkle.alata.ui.components.rememberPackageTick()
@@ -203,7 +205,10 @@ fun GameScreen(slug: String, a: GameActions) {
             // есть ли на сервере версия новее установленной (без versionCode — сравниваем номер версии загрузки)
             val newer = sysInfo != null && (apk?.apk?.versionCode?.let { it > androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(sysInfo) }
                 ?: (item != null && item.version != g.version))
-            val updateReady = newer && item != null && progress?.ok == true && item.version == g.version
+            // файл могла убрать уборка, пока страница открыта
+            var fileCheck by remember(slug) { mutableIntStateOf(0) }
+            val hasFile = remember(item, progress, resumes, fileCheck) { item != null && progress?.ok == true && app.library.hasFile(item) }
+            val updateReady = newer && item != null && hasFile && item.version == g.version
             val state = when {
                 apk == null -> if (sysInfo != null) InstallState.Ready(installed = true, outdated = false) else InstallState.NoApk
                 item != null && progress != null && progress.running -> InstallState.Downloading(progress.fraction)
@@ -211,6 +216,7 @@ fun GameScreen(slug: String, a: GameActions) {
                 item == null -> InstallState.Idle
                 progress == null || progress.running -> InstallState.Downloading(progress?.fraction)
                 progress.failed -> InstallState.Failed
+                !hasFile -> InstallState.Idle
                 else -> { resumes; InstallState.Ready(installed = app.library.isInstalled(item), outdated = false) }
             }
             val curItem by rememberUpdatedState(item)
@@ -229,17 +235,27 @@ fun GameScreen(slug: String, a: GameActions) {
                 if (app.library.canInstall()) startInstaller()
             }
             fun installNow() { if (!app.library.canInstall()) askPermission = true else startInstaller() }
-            // нажали «Установить» — после скачивания установщик откроется сам, как в магазине
-            var autoInstall by remember(slug) { mutableStateOf(false) }
-            LaunchedEffect(state, autoInstall) {
-                if (autoInstall && state is InstallState.Ready) { autoInstall = false; if (!state.installed || state.outdated) installNow() }
-                if (state is InstallState.Failed) autoInstall = false
+            // нажали «Установить» — после скачивания установщик откроется сам, как в магазине.
+            // Помним номер именно этой загрузки: по прошлой ставить нельзя, её файла может уже не быть
+            var autoInstall by remember(slug) { mutableLongStateOf(-1L) }
+            LaunchedEffect(autoInstall, item?.downloadId, progress?.status) {
+                if (autoInstall < 0 || item?.downloadId != autoInstall || progress == null || progress.running) return@LaunchedEffect
+                autoInstall = -1L
+                if (progress.ok && (sysInfo == null || newer)) installNow()
+            }
+            fun fetch() {
+                val f = apk ?: return
+                scope.launch {
+                    runCatching { app.library.download(g, f) }.onSuccess { autoInstall = it.downloadId; app.api.event(g.slug, "install") }.onFailure { e ->
+                        android.widget.Toast.makeText(ctx, ctx.getString(R.string.install_failed, e.message.orEmpty()), android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
             }
             val install = InstallActions(
                 // «Обновить»: новая версия уже скачана — сразу ставим, иначе скачиваем
-                download = { if (updateReady) installNow() else { autoInstall = true; scope.launch { app.library.download(g, apk!!); app.api.event(g.slug, "install") } } },
-                cancel = { autoInstall = false; item?.let { scope.launch { app.library.cancel(it) } } },
-                install = { installNow() },
+                download = { if (updateReady && app.library.hasFile(item!!)) installNow() else fetch() },
+                cancel = { autoInstall = -1L; item?.let { scope.launch { app.library.cancel(it) } } },
+                install = { if (item != null && app.library.hasFile(item)) installNow() else { fileCheck++; fetch() } },
                 launch = { pkg?.let { p -> ctx.packageManager.getLaunchIntentForPackage(p) }?.let { runCatching { ctx.startActivity(it) } } },
                 // удаление — системным окном Android
                 uninstall = { pkg?.let { p -> runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:$p"))) } } },

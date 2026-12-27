@@ -421,6 +421,7 @@
     <string name="interests_title">Что вам нравится?</string>
     <string name="interests_go">Подобрать</string>
     <string name="hash_mismatch">Файл не совпал с опубликованным и удалён. Скачайте заново.</string>
+    <string name="file_gone">Скачанного файла уже нет на телефоне. Скачайте заново.</string>
     <plurals name="results_pl"><item quantity="one">%d игра</item><item quantity="few">%d игры</item><item quantity="many">%d игр</item><item quantity="other">%d игры</item></plurals>
     <string name="new_for_you">Новинка</string>
     <string name="collapse">Свернуть</string>
