@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="https://alata.skysparkle.cc/g/alata"><img src="assets/badge_alata.png" height="52" alt="Get it on Alata"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/alata-android"><img src="assets/badge_obtainium.png" height="52" alt="Get it on Obtainium"></a>
-  <a href="https://github.com/kalarina-bit/alata-android/releases/latest"><img src="assets/badge_github.png" height="52" alt="Get it on GitHub"></a>
+  <a href="https://alata.skysparkle.cc/g/alata"><img src="assets/badge_alata.png" height="60" alt="Get it on Alata"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/alata-android"><img src="assets/badge_obtainium.png" height="60" alt="Get it on Obtainium"></a>
+  <a href="https://github.com/kalarina-bit/alata-android/releases/latest"><img src="assets/badge_github.png" height="60" alt="Get it on GitHub"></a>
 </p>
 
 <p align="center">
