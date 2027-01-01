@@ -16,17 +16,21 @@
 </p>
 
 <p align="center">
-  <a href="https://alata.skysparkle.cc/g/alata"><img src="assets/badge_alata.png" height="60" alt="Get it on Alata"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/alata-android"><img src="assets/badge_obtainium.png" height="60" alt="Get it on Obtainium"></a>
-  <a href="https://github.com/kalarina-bit/alata-android/releases/latest"><img src="assets/badge_github.png" height="60" alt="Get it on GitHub"></a>
+  <a href="https://alata.skysparkle.cc/g/alata"><img src="assets/badge_alata.png" height="60" align="middle" alt="Get it on Alata"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/alata-android"><img src="assets/badge_obtainium.png" height="60" align="middle" alt="Get it on Obtainium"></a>
+  <a href="https://github.com/kalarina-bit/alata-android/releases/latest"><img src="assets/badge_github.png" height="60" align="middle" alt="Get it on GitHub"></a>
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/1-discover.png" width="160" alt="For you">
-  <img src="assets/screenshots/2-install.png" width="160" alt="One tap install">
-  <img src="assets/screenshots/3-search.png" width="160" alt="Explore games">
-  <img src="assets/screenshots/4-manage.png" width="160" alt="Manage apps">
+  <img src="assets/screenshots/1-home-for-indie-games.png" width="160" alt="A home for indie games">
+  <img src="assets/screenshots/2-find-your-next-game.png" width="160" alt="Find your next game">
+  <img src="assets/screenshots/3-install-in-one-tap.png" width="160" alt="Install in one tap">
+  <img src="assets/screenshots/4-always-up-to-date.png" width="160" alt="Always up to date">
 </p>
+
+## Install
+
+Get Alata from [alata.skysparkle.cc](https://alata.skysparkle.cc/g/alata), [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/kalarina-bit/alata-android) or [GitHub releases](https://github.com/kalarina-bit/alata-android/releases/latest).
 
 ## Features
 
@@ -38,7 +42,7 @@
 - **Community** — ratings, reviews with developer replies, comments, devlogs and following creators, with direct links to support them.
 - **Testing** — join open or closed tests, pre-register for upcoming games. New games go live after players confirm a build and a moderator approves it.
 - **Private** — no third-party analytics, no Google Play Services; you can use your own Alata server. Paid placements are always marked *Sponsored*.
-- **Light and dark theme**, English and Russian. Android 8.0 or newer.
+- **Light and dark theme**, English, Russian and German. Android 8.0 or newer.
 
 ## How it works
 
