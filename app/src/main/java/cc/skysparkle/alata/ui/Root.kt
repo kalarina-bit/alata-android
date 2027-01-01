@@ -1,14 +1,16 @@
 package cc.skysparkle.alata.ui
 
-import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.Pill
+import cc.skysparkle.alata.ui.theme.springFast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import cc.skysparkle.alata.ui.theme.Ph
 
 import cc.skysparkle.alata.ui.screens.AuthScreen
 import cc.skysparkle.alata.ui.components.LoginSheet
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
@@ -20,15 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
@@ -47,27 +42,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.first
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -150,7 +138,7 @@ fun AlataRoot(deepLink: Uri?, startTab: String? = null) {
         containerColor = Nx.Bg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         // нажатие на подсвеченную вкладку (в т.ч. со страницы игры) возвращает к её началу
-        bottomBar = { if (showNav && !wideNav) FloatingNav(tabRoute, onTab) },
+        bottomBar = { if (showNav && !wideNav) BottomNav(tabRoute, onTab) },
     ) { pad ->
       Row(Modifier.fillMaxSize().padding(pad)) {
         // планшет: вкладки слева, как в Google Play
@@ -320,28 +308,12 @@ private fun Readable(max: Int = 760, content: @Composable () -> Unit) {
 /** Боковая панель вкладок для планшетов */
 @Composable
 private fun SideNav(selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxHeight()) {
-        Column(
-            Modifier.fillMaxHeight().width(96.dp).background(Nx.Panel).statusBarsPadding().navigationBarsPadding().padding(vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Spacer(Modifier.height(48.dp))
-            TABS.forEach { t ->
-                val on = selected == t.route
-                val bg by animateColorAsState(if (on) Nx.AccentSoft else Color.Transparent, label = "railbg")
-                val tint by animateColorAsState(if (on) Nx.AccentText else Nx.Muted, label = "railtint")
-                Column(
-                    Modifier.width(80.dp).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }.padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(width = 56.dp, height = 32.dp).clip(Pill).background(bg), contentAlignment = Alignment.Center) {
-                        Icon(t.icon, stringResource(t.label), tint = tint, modifier = Modifier.size(22.dp))
-                    }
-                    Text(stringResource(t.label), style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-        }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Nx.Line))
+    Column(
+        Modifier.fillMaxHeight().width(96.dp).background(Nx.Hi).statusBarsPadding().navigationBarsPadding().selectableGroup().padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Spacer(Modifier.height(40.dp))
+        TABS.forEach { t -> NavItem(t, selected == t.route, Modifier.width(88.dp).height(64.dp)) { onSelect(t.route) } }
     }
 }
 
@@ -360,30 +332,29 @@ private fun NavHostController.switchTab(route: String) {
     }
 }
 
-/** Нижняя панель: у выбранной вкладки — подложка и подпись, у остальных только значок (подписи — для TalkBack) */
+/** Нижняя панель, как на сайте: значок в пилюле и подпись у каждой вкладки */
 @Composable
-internal fun FloatingNav(selected: String, onSelect: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Nx.Bg))).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(64.dp).clip(CardShape).background(Nx.Panel).border(1.dp, Nx.Line, CardShape).padding(horizontal = 7.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            TABS.forEach { t ->
-                val on = selected == t.route
-                val bg by animateColorAsState(if (on) Nx.AccentSoft else Color.Transparent, label = "navbg")
-                val tint by animateColorAsState(if (on) Nx.AccentText else Nx.Muted, label = "navtint")
-                val label = stringResource(t.label)
-                Row(
-                    (if (on) Modifier.weight(1f, fill = false) else Modifier.width(46.dp)).height(48.dp).clip(Pill).background(bg)
-                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onSelect(t.route) }
-                        .semantics { contentDescription = label; this.selected = on }.padding(horizontal = if (on) 11.dp else 0.dp).animateContentSize(spring(stiffness = 500f)),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(t.icon, null, tint = tint, modifier = Modifier.size(25.dp))
-                    // размер подписи не растёт вместе со шрифтом системы, чтобы влезали все четыре вкладки
-                    if (on) Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = with(LocalDensity.current) { 13.5.dp.toSp() }), color = tint, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 7.dp))
-                }
-            }
-        }
+internal fun BottomNav(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Nx.Hi).navigationBarsPadding().height(76.dp).selectableGroup().padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { TABS.forEach { t -> NavItem(t, selected == t.route, Modifier.weight(1f).fillMaxHeight()) { onSelect(t.route) } } }
+}
+
+@Composable
+private fun NavItem(t: Tab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val w by animateFloatAsState(if (on) 60f else 36f, springFast(), label = "navw")
+    val bg by animateColorAsState(if (on) Nx.Sec else Nx.Sec.copy(alpha = 0f), label = "navbg")
+    val tint by animateColorAsState(if (on) Nx.OnSec else Nx.Text, label = "navtint")
+    Column(
+        modifier.selectable(on, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(width = w.dp, height = 32.dp).clip(Pill).background(bg), contentAlignment = Alignment.Center) { Icon(t.icon, null, tint = tint, modifier = Modifier.size(24.dp)) }
+        // размер подписи не растёт вместе со шрифтом системы, чтобы влезали все четыре вкладки
+        Text(
+            stringResource(t.label), color = Nx.Text, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = with(LocalDensity.current) { 12.5.dp.toSp() }, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium),
+        )
     }
 }

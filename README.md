@@ -30,7 +30,7 @@
 
 ## Features
 
-- **Store** — a home screen where the feathers of a wing are game covers, editors' choice, top charts, new and updated games, genres and tags.
+- **Store** — a home screen with search, editors' choice, top charts, new and updated games, genres and tags.
 - **Search** with filters by sort, platform, genre and tags. 18+ stays hidden until you turn it on.
 - **One-tap install** — APK, and split packages (APKS, XAPK) with only the parts your phone needs.
 - **Auto-update** over Wi-Fi or any network; Android 12+ updates apps installed by Alata without extra prompts.
@@ -94,8 +94,8 @@ apksigner verify --print-certs Alata-v<version>.apk
 ```
 
 ```
-56:0A:D8:71:B7:9C:50:93:66:4F:FC:83:65:80:52:2C
-38:F0:D1:D4:B0:63:80:1F:35:A5:50:10:1F:7C:19:81
+EF:51:3F:37:F2:57:F6:20:AA:83:98:EB:EB:7D:77:FA
+4A:9F:4F:EF:58:F4:7E:F6:22:96:E8:ED:3B:A6:7C:16
 ```
 
 On Android, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) with app ID `cc.skysparkle.alata`. The same fingerprint is published on the app's page at Alata.
@@ -116,4 +116,4 @@ Icons: [Phosphor Icons](https://phosphoricons.com) (MIT).
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Commissioner font — SIL OFL 1.1 ([fonts-OFL.txt](fonts-OFL.txt)). Platform logos — [Simple Icons](https://simpleicons.org) (CC0).
+[GPL-3.0-or-later](LICENSE). Google Sans and Commissioner fonts — SIL OFL 1.1 ([fonts-OFL.txt](fonts-OFL.txt)). Platform logos — [Simple Icons](https://simpleicons.org) (CC0).

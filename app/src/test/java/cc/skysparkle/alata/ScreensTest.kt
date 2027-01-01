@@ -53,7 +53,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,7 +99,6 @@ class ScreensTest {
                     })
                 }.build()
             SingletonImageLoader.setUnsafe(loader)
-            cc.skysparkle.alata.ui.components.wingDispatcher = Dispatchers.Unconfined
         }
     }
 
@@ -117,7 +115,7 @@ class ScreensTest {
 
     /** Главная вместе с нижней панелью */
     @Test fun homeWithNav() = shot("00_home") {
-        androidx.compose.material3.Scaffold(containerColor = cc.skysparkle.alata.ui.theme.Nx.Bg, bottomBar = { cc.skysparkle.alata.ui.FloatingNav("discover") {} }) { pad ->
+        androidx.compose.material3.Scaffold(containerColor = cc.skysparkle.alata.ui.theme.Nx.Bg, bottomBar = { cc.skysparkle.alata.ui.BottomNav("discover") {} }) { pad ->
             Box(Modifier.padding(pad)) { DiscoverContent(fixture("home_v8", Home.serializer()), noop, avatar = null, name = "Alex", signedIn = true) }
         }
     }
@@ -313,4 +311,32 @@ class ScreensTest {
             cc.skysparkle.alata.ui.components.ItchRow((h.fresh + h.android).distinctBy { it.id }, {}, ranked = true)
         }
     }
+
+    /* ---- 1.13.0: маленький экран, крупный шрифт, планшет ---- */
+    @Composable private fun home(tab: String = "discover") = androidx.compose.material3.Scaffold(containerColor = cc.skysparkle.alata.ui.theme.Nx.Bg, bottomBar = { cc.skysparkle.alata.ui.BottomNav(tab) {} }) { pad ->
+        Box(Modifier.padding(pad)) { DiscoverContent(fixture("home_v8", Home.serializer()), noop, name = "Александра", signedIn = true) }
+    }
+
+    @Test @Config(qualifiers = "ru-w320dp-h568dp-xhdpi")
+    fun homeSmall() = shot("40_home_small_ru") { home() }
+
+    @Test @Config(qualifiers = "ru-w360dp-h720dp-xhdpi")
+    fun homeBigFont() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); shot("41_home_big_font_ru") { home() } }
+
+    @Test @Config(qualifiers = "ru-w1000dp-h700dp-land-hdpi")
+    fun homeTablet() = shot("42_home_tablet_ru") { DiscoverContent(fixture("home_v8", Home.serializer()), noop, name = "Александра", signedIn = true) }
+
+    @Test @Config(qualifiers = "ru-w320dp-h568dp-xhdpi")
+    fun gameSmall() = shot("43_game_small_ru") { GameContent(moonlitWithApk(), labels, InstallState.Ready(installed = true, outdated = true), ia, ga) }
+
+    @Test @Config(qualifiers = "ru-w320dp-h568dp-xhdpi")
+    fun librarySmall() = shot("44_library_small_ru") { LibraryContent(libRows(), checking = false, checked = true, autoUpdateOff = true, a = cc.skysparkle.alata.ui.screens.LibraryActions()) }
+
+    @Test @Config(qualifiers = "de-w320dp-h568dp-xhdpi")
+    fun signUpSmall() = shot("45_sign_up_small_de") { cc.skysparkle.alata.ui.screens.AuthScreen(register = true) {} }
+
+    @Test @Config(qualifiers = "ru-w360dp-h720dp-xhdpi")
+    fun settingsGeneral() = shot("46_settings_general_ru") { SettingsContent(UserSettings(), SettingsActions({}, {}, {}, {}), open = setOf("general", "storage", "install")) }
+
+    @Test fun loader() = shot("47_loader") { cc.skysparkle.alata.ui.components.Loading() }
 }

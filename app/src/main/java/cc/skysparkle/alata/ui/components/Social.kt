@@ -21,17 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.alata.R
@@ -81,8 +75,8 @@ class SocialActions(
 
 @Composable
 fun Avatar(url: String?, name: String, size: Dp = 36.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(Nx.AccentSoft), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = Nx.AccentText)
+    Box(Modifier.size(size).clip(CircleShape).background(Nx.Pri), contentAlignment = Alignment.Center) {
+        Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = Nx.OnPri)
         if (!url.isNullOrBlank()) Art(url, Modifier.size(size), CircleShape)
     }
 }
@@ -150,26 +144,26 @@ fun CommentsSection(s: SocialState, a: SocialActions, modifier: Modifier = Modif
                 OutlinedTextField(
                     value = text, onValueChange = { if (it.length <= 3000) text = it },
                     placeholder = { Text(stringResource(R.string.write_comment)) },
-                    minLines = 1, maxLines = 6, shape = Pill,
+                    minLines = 1, maxLines = 6, shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
                     trailingIcon = {
                         IconButton(onClick = { a.comment(text.trim(), replyTo?.id); text = ""; replyTo = null }, enabled = text.trim().length >= 2) {
                             Icon(Ph.Send, stringResource(R.string.send), tint = if (text.trim().length >= 2) Nx.Accent else Nx.Dim)
                         }
                     },
-                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Accent),
+                    colors = fieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 s.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Nx.Warn, modifier = Modifier.padding(top = 6.dp)) }
             }
         } else {
-            OutlinedButton(shape = Pill, onClick = a.login, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { Text(stringResource(R.string.sign_in_to_comment), color = Nx.Text) }
+            Btn(tone = Tone.Tonal, onClick = a.login, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { Text(stringResource(R.string.sign_in_to_comment)) }
         }
         if (s.comments.isEmpty() && !s.commentsLoading) Text(stringResource(R.string.no_comments), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         s.comments.forEach { c ->
             CommentItem(c, false, s.signedIn, onReply = { replyTo = c }, onDelete = { a.delete(c.id) })
             c.replies.forEach { r -> CommentItem(r, true, s.signedIn, onReply = { replyTo = c }, onDelete = { a.delete(r.id) }) }
         }
-        if (s.commentsLoading) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Nx.Accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp)) }
+        if (s.commentsLoading) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { ShapeLoader(size = 32.dp) }
         else if (s.comments.size < s.commentsTotal) Text(
             stringResource(R.string.show_more), style = MaterialTheme.typography.labelLarge, color = Nx.AccentText,
             modifier = Modifier.padding(horizontal = 12.dp).clip(Pill).clickable(onClick = a.moreComments).padding(8.dp),
@@ -186,7 +180,7 @@ private fun CommentItem(c: Comment, reply: Boolean, signedIn: Boolean, onReply: 
                 Text(c.user.displayName.ifBlank { c.user.username }, style = MaterialTheme.typography.titleSmall)
                 if (c.user.developer) Text(
                     stringResource(R.string.developer), style = MaterialTheme.typography.labelMedium, color = Nx.AccentText,
-                    modifier = Modifier.padding(start = 6.dp).clip(Pill).background(Nx.AccentSoft).padding(horizontal = 7.dp, vertical = 1.dp),
+                    modifier = Modifier.padding(start = 6.dp).clip(cc.skysparkle.alata.ui.theme.TagShape).background(Nx.Pri).padding(horizontal = 7.dp, vertical = 2.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(ago(c.createdAt), style = MaterialTheme.typography.bodySmall, color = Nx.Dim)
@@ -212,10 +206,10 @@ fun LoginSheet(onDismiss: () -> Unit, onLogin: () -> Unit, onRegister: () -> Uni
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 14.dp))
             Text(stringResource(R.string.login_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(20.dp))
-            Button(shape = Pill, onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
-                Text(stringResource(R.string.sign_in), fontWeight = FontWeight.Bold)
+            Btn(onClick = onLogin, modifier = Modifier.fillMaxWidth(), height = 56.dp) {
+                Text(stringResource(R.string.sign_in))
             }
-            OutlinedButton(shape = Pill, onClick = onRegister, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) {
+            Btn(tone = Tone.Tonal, onClick = onRegister, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), height = 56.dp) {
                 Text(stringResource(R.string.create_account), color = Nx.Text)
             }
         }

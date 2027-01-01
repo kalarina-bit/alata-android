@@ -1,7 +1,6 @@
 package cc.skysparkle.alata.ui.components
 
 import cc.skysparkle.alata.ui.theme.CardShape
-import cc.skysparkle.alata.ui.theme.CoverShape
 import cc.skysparkle.alata.ui.theme.IconShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
@@ -83,11 +82,11 @@ fun PlayHeader(title: String, subtitle: String? = null, onMore: (() -> Unit)? = 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, lineHeight = 29.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
         }
-        if (onMore != null) Box(Modifier.padding(start = 12.dp).size(38.dp).clip(Pill).background(Nx.Panel), contentAlignment = Alignment.Center) {
-            Icon(Ph.ArrowForward, stringResource(R.string.see_all), tint = Nx.Text, modifier = Modifier.size(20.dp))
+        if (onMore != null) Box(Modifier.padding(start = 12.dp).size(40.dp).clip(Pill).background(Nx.Sec), contentAlignment = Alignment.Center) {
+            Icon(Ph.ArrowForward, stringResource(R.string.see_all), tint = Nx.OnSec, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -148,8 +147,8 @@ fun PlayFeatureRow(list: List<Game>, open: (String) -> Unit, action: String) {
                         RatingPill(g.stats.rating, Modifier.padding(top = 3.dp))
                     }
                     Text(
-                        action, style = MaterialTheme.typography.labelLarge, color = Nx.Text,
-                        modifier = Modifier.clip(Pill).background(Nx.Soft).padding(horizontal = 18.dp, vertical = 10.dp),
+                        action, style = MaterialTheme.typography.labelLarge, color = Nx.OnSec,
+                        modifier = Modifier.clip(Pill).background(Nx.Sec).padding(horizontal = 18.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -161,8 +160,7 @@ fun PlayFeatureRow(list: List<Game>, open: (String) -> Unit, action: String) {
 @Composable
 fun PlayChip(text: String, icon: ImageVector?, onClick: () -> Unit) {
     Row(
-        Modifier.height(40.dp).clip(Pill).background(Nx.Panel)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.height(40.dp).tap(Nx.Panel, rest = 12.dp, pressed = 20.dp, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, tint = Nx.AccentText, modifier = Modifier.padding(end = 8.dp).size(18.dp))
@@ -174,7 +172,7 @@ fun PlayChip(text: String, icon: ImageVector?, onClick: () -> Unit) {
 @Composable
 fun ExploreTile(text: String, icon: ImageVector, modifier: Modifier = Modifier, height: Dp = 64.dp, onClick: () -> Unit) {
     Row(
-        modifier.height(height).clip(CoverShape).background(Nx.Panel).clickable(onClick = onClick).padding(start = 14.dp, end = 12.dp),
+        modifier.height(height).tap(Nx.Panel, rest = 20.dp, pressed = 32.dp, onClick = onClick).padding(start = 16.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

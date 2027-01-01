@@ -1,0 +1,4 @@
+• New look, the same as on the site: cover and greeting with search on the home screen, Material You 3 shapes and colors, Google Sans
+• Bottom bar with labels, clearer game page, library and settings
+• Wavy download progress, buttons that react to touch
+• Fits small screens and large system font

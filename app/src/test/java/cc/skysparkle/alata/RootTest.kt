@@ -36,6 +36,9 @@ class RootTest {
     private val server = System.getenv("ALATA_TEST_SERVER") ?: "http://localhost:3000"
     private val up = runCatching { java.net.URL("$server/healthz").openStream().close(); true }.getOrDefault(false)
 
+    /** Вкладка нижней или боковой панели: у каждой видна подпись */
+    private fun navTab(name: String) = hasText(name) and androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)
+
     @Test fun bottomBarOnGamePage() {
         assumeTrue(up)
         val app = ApplicationProvider.getApplicationContext<AlataApp>()
@@ -48,10 +51,10 @@ class RootTest {
         rule.mainClock.advanceTimeBy(1000)
         rule.waitForIdle()
         // нижнее меню на месте
-        rule.onAllNodes(hasContentDescription("Library")).fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no bottom bar on game page" } }
+        rule.onAllNodes(navTab("Library")).fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no bottom bar on game page" } }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/12_game_with_nav.png")
         // переход во вкладку прямо со страницы игры
-        rule.onAllNodes(hasContentDescription("Search"))[0].performClick()
+        rule.onAllNodes(navTab("Search"))[0].performClick()
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("Explore games")).fetchSemanticsNodes().isNotEmpty() }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/13_tab_from_game.png")
     }
@@ -67,7 +70,7 @@ class RootTest {
         }
         fun waitText(t: String) = rule.waitUntil(20_000) { rule.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
         fun gone(t: String) = rule.onAllNodes(hasText(t)).fetchSemanticsNodes().isEmpty()
-        fun tab(name: String) { rule.onAllNodes(hasContentDescription(name))[0].performClick(); rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
+        fun tab(name: String) { rule.onAllNodes(navTab(name))[0].performClick(); rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
         // 1. Игры → игра → «Поиск»: страница игры закрывается
         tab("Games")
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() }
@@ -114,10 +117,10 @@ class RootTest {
         rule.waitUntil(20_000) { rule.onAllNodes(hasText("devalice")).fetchSemanticsNodes().isNotEmpty() }
         rule.mainClock.advanceTimeBy(1500)
         rule.waitForIdle()
-        rule.onAllNodes(hasContentDescription("Library")).fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no side nav" } }
+        rule.onAllNodes(navTab("Library")).fetchSemanticsNodes().let { check(it.isNotEmpty()) { "no side nav" } }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/40_tablet_game.png")
-        rule.onAllNodes(hasText("Games"))[0].performClick()
-        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Star Courier")).fetchSemanticsNodes().size >= 1 && rule.onAllNodes(hasContentDescription("Back")).fetchSemanticsNodes().isEmpty() }
+        rule.onAllNodes(navTab("Games"))[0].performClick()
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Top charts")).fetchSemanticsNodes().isNotEmpty() && rule.onAllNodes(hasContentDescription("Back")).fetchSemanticsNodes().isEmpty() }
         rule.mainClock.advanceTimeBy(1000)
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/41_tablet_home.png")

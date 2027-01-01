@@ -442,4 +442,8 @@
     <string name="without_x">без «%1$s»</string>
     <string name="completed_only">завершённые</string>
     <string name="no_ads">без рекламы</string>
+    <string name="no_ratings">Нет оценок</string>
+    <string name="downloads_label">Скачиваний</string>
+    <string name="size_label">Размер</string>
+    <string name="adults_label">Для взрослых</string>
 </resources>

@@ -1,5 +1,16 @@
 package cc.skysparkle.alata.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import cc.skysparkle.alata.ui.components.Btn
+import cc.skysparkle.alata.ui.components.Choice
+import cc.skysparkle.alata.ui.components.TextBtn
+import cc.skysparkle.alata.ui.components.Tone
+import cc.skysparkle.alata.ui.components.tap
+import cc.skysparkle.alata.ui.theme.Figures
+import cc.skysparkle.alata.ui.theme.MorphShape
+import cc.skysparkle.alata.ui.theme.groupShape
+import cc.skysparkle.alata.ui.theme.springMove
 import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
@@ -16,27 +27,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,14 +60,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.alata.BuildConfig
 import cc.skysparkle.alata.R
-import cc.skysparkle.alata.data.SettingsRepo
 import cc.skysparkle.alata.data.UserSettings
 import cc.skysparkle.alata.ui.LocalApp
 import cc.skysparkle.alata.ui.components.Avatar
@@ -189,14 +191,8 @@ fun AccountContent(s: UserSettings, a: AccountActions) {
                 Pill(Ph.AccountCircle, stringResource(R.string.my_profile), "@${s.username}") { ctx.openUrl("${s.server}/u/${s.username}") }
             } else {
                 // кнопки во всю ширину: подписи не обрезаются
-                Text(
-                    stringResource(R.string.sign_in), style = MaterialTheme.typography.titleSmall, color = Nx.OnAccent, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clip(Pill).background(Nx.Accent).clickable(onClick = a.login).padding(vertical = 16.dp),
-                )
-                Text(
-                    stringResource(R.string.create_account), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clip(Pill).background(Nx.Panel).clickable(onClick = a.register).padding(vertical = 16.dp),
-                )
+                TextBtn(stringResource(R.string.sign_in), Modifier.fillMaxWidth(), Tone.Accent, height = 56.dp, onClick = a.login)
+                TextBtn(stringResource(R.string.create_account), Modifier.fillMaxWidth(), Tone.Tonal, height = 56.dp, onClick = a.register)
             }
             Group {
                 MenuRow(Ph.Notifications, stringResource(R.string.notifications_title), onClick = a.notifications)
@@ -228,13 +224,13 @@ private fun Pill(icon: ImageVector, title: String, sub: String, onClick: () -> U
 /** Группа пунктов: скруглённая сверху и снизу, пункты разделены тонкой щелью — как в меню аккаунта Play */
 @Composable
 private fun Group(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(CardShape), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    Column(Modifier.fillMaxWidth().clip(CardShape), verticalArrangement = Arrangement.spacedBy(3.dp)) { content() }
 }
 
 @Composable
 private fun MenuRow(icon: ImageVector, title: String, value: String? = null, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Nx.Panel).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 18.dp),
+        Modifier.fillMaxWidth().tap(Nx.Panel, rest = 6.dp, pressed = 20.dp, onClick = onClick).padding(horizontal = 20.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = Nx.AccentText, modifier = Modifier.size(24.dp))
@@ -262,7 +258,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
             IconButton(onClick = a.back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 6.dp))
         }
-        Section("general", stringResource(R.string.general), stringResource(R.string.general_sub), open) {
+        Section("general", Ph.Person, 0, stringResource(R.string.general), stringResource(R.string.general_sub), open) {
             if (s.signedIn) {
                 Item(s.displayName.ifBlank { s.username }, "@${s.username}") { ctx.openUrl("${s.server}/u/${s.username}") }
                 Item(stringResource(R.string.sign_out), "") { a.signOut() }
@@ -272,15 +268,16 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
             }
             // светлая, тёмная или как в телефоне
             Text(stringResource(R.string.theme), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark).forEach { (k, l) -> FilterPill(stringResource(l), s.theme == k) { a.setTheme(k) } }
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark).forEach { (k, l) -> Choice(stringResource(l), s.theme == k, onPanel = true) { a.setTheme(k) } }
             }
             ToggleItem(stringResource(R.string.notifications), stringResource(R.string.notif_updates_desc), s.updateNotify) { a.setUpdateNotify(it) }
             ToggleItem(stringResource(R.string.interests), stringResource(R.string.recs_desc), s.personalized) { a.setPersonalized(it) }
             if (s.personalized) Item(stringResource(R.string.recs_clear), "") { a.clearHistory() }
             if (s.searches.isNotEmpty()) Item(stringResource(R.string.clear_search_history), "") { a.clearSearches() }
         }
-        Section("network", stringResource(R.string.network_prefs), stringResource(R.string.network_sub), open) {
+        Section("network", Ph.Download, 1, stringResource(R.string.network_prefs), stringResource(R.string.network_sub), open) {
             ToggleItem(stringResource(R.string.wifi_only), stringResource(R.string.wifi_only_desc), s.downloadNetwork == "wifi") { a.setDownloadNetwork(if (it) "wifi" else "any") }
             ToggleItem(stringResource(R.string.auto_update_apps), stringResource(R.string.auto_update_desc), s.autoUpdate != "off") { a.setAutoUpdate(if (it) "wifi" else "off") }
             if (s.autoUpdate != "off") ToggleItem(stringResource(R.string.auto_wifi), stringResource(R.string.auto_wifi_desc), s.autoUpdate == "wifi") { a.setAutoUpdate(if (it) "wifi" else "any") }
@@ -288,7 +285,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                 val next = listOf(3, 6, 12, 24); a.setCheckHours(next[(next.indexOf(s.checkHours) + 1) % next.size])
             }
         }
-        Section("storage", stringResource(R.string.storage), stringResource(R.string.storage_sub), open) {
+        Section("storage", Ph.Database, 2, stringResource(R.string.storage), stringResource(R.string.storage_sub), open) {
             var bytes by remember { mutableStateOf(a.cacheBytes()) }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -298,10 +295,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                     Text(android.text.format.Formatter.formatShortFileSize(ctx, bytes), style = MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.downloads_size), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
                 }
-                Text(
-                    stringResource(R.string.clean_now), style = MaterialTheme.typography.labelLarge, color = if (bytes > 0) Nx.OnAccent else Nx.Muted,
-                    modifier = Modifier.clip(Pill).background(if (bytes > 0) Nx.Accent else Nx.Soft).clickable(enabled = bytes > 0) { a.cleanup(); bytes = 0 }.padding(horizontal = 16.dp, vertical = 10.dp),
-                )
+                TextBtn(stringResource(R.string.clean_now), tone = Tone.Accent, enabled = bytes > 0) { a.cleanup(); bytes = 0 }
             }
             ToggleItem(stringResource(R.string.auto_cleanup), stringResource(R.string.auto_cleanup_desc), s.autoCleanup) { a.setAutoCleanup(it) }
             if (s.installMode != "system") {
@@ -309,7 +303,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                 JunkItems(s.installMode)
             }
         }
-        Section("install", stringResource(R.string.install_section), stringResource(R.string.install_section_sub), open) {
+        Section("install", Ph.Package, 3, stringResource(R.string.install_section), stringResource(R.string.install_section_sub), open) {
             // чем ставить: системный установщик, Shizuku или root (как в Orion)
             listOf("system" to R.string.installer_system, "shizuku" to R.string.installer_shizuku, "root" to R.string.installer_root).forEach { (k, label) ->
                 Row(Modifier.fillMaxWidth().clickable { a.setInstallMode(k) }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -323,10 +317,10 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
             }
             if (s.installMode != "system") ToggleItem(stringResource(R.string.current_user_only), stringResource(R.string.current_user_only_desc), s.currentUserOnly) { a.setCurrentUserOnly(it) }
         }
-        Section("content", stringResource(R.string.age_content), stringResource(R.string.age_content_sub), open) {
+        Section("content", Ph.Shield, 4, stringResource(R.string.age_content), stringResource(R.string.age_content_sub), open) {
             ToggleItem(stringResource(R.string.show_mature), stringResource(R.string.show_mature_desc), s.mature) { if (it) ask = true else a.setMature(false) }
         }
-        Section("about", stringResource(R.string.about), stringResource(R.string.about_sub), open) {
+        Section("about", Ph.Notes, 5, stringResource(R.string.about), stringResource(R.string.about_sub), open) {
             Item(stringResource(R.string.version), stringResource(R.string.app_name) + " ${BuildConfig.VERSION_NAME}") {}
             Item(stringResource(R.string.source_code), SOURCE_URL.removePrefix("https://")) { ctx.openUrl(SOURCE_URL) }
             Item(stringResource(R.string.license), "GPL-3.0-or-later") { ctx.openUrl("$SOURCE_URL/blob/main/LICENSE") }
@@ -356,7 +350,7 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
                     }
                 }
             },
-            confirmButton = { TextButton(shape = Pill, onClick = { choose = null }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { Btn(tone = Tone.Plain, onClick = { choose = null }) { Text(stringResource(R.string.cancel)) } },
             containerColor = Nx.Panel,
         )
     }
@@ -364,24 +358,27 @@ fun SettingsContent(s: UserSettings, a: SettingsActions, open: Set<String> = emp
         onDismissRequest = { ask = false },
         title = { Text(stringResource(R.string.age_title)) },
         text = { Text(stringResource(R.string.age_text)) },
-        confirmButton = { TextButton(shape = Pill, onClick = { ask = false; a.setMature(true) }) { Text(stringResource(R.string.age_yes), color = Nx.AccentText) } },
-        dismissButton = { TextButton(shape = Pill, onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { Btn(tone = Tone.Plain, onClick = { ask = false; a.setMature(true) }) { Text(stringResource(R.string.age_yes)) } },
+        dismissButton = { Btn(tone = Tone.Plain, onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
-@Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Accent, focusedLabelColor = Nx.Text, cursorColor = Nx.Accent)
+private const val SECTIONS = 6
 
 /** Раздел с подписью и стрелкой; нажатие раскрывает пункты */
 @Composable
-private fun Section(key: String, title: String, sub: String, open: Set<String>, content: @Composable () -> Unit) {
+private fun Section(key: String, icon: ImageVector, n: Int, title: String, sub: String, open: Set<String>, content: @Composable () -> Unit) {
     var expanded by rememberSaveable(key) { mutableStateOf(key in open) }
-    val rot by animateFloatAsState(if (expanded) 180f else 0f, label = "chev")
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(CardShape).background(Nx.Panel)) {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+    val rot by animateFloatAsState(if (expanded) 180f else 0f, springMove(), label = "chev")
+    val k by animateFloatAsState(if (expanded) 1f else 0f, springMove(), label = "figure")
+    val (bg, fg) = when (n % 3) { 0 -> Nx.Sec to Nx.OnSec; 1 -> Nx.Ter to Nx.OnTer; else -> Nx.Pri to Nx.OnPri }
+    // разделы — одна группа: большие углы только у первого и последнего
+    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 3.dp).clip(groupShape(n == 0, n == SECTIONS - 1)).background(Nx.Panel)) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(MorphShape(Figures.Circle, Figures.Cookie9, k)).background(bg), contentAlignment = Alignment.Center) { Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp)) }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
+                Text(sub, style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 1.dp))
             }
             Icon(Ph.ExpandMore, null, tint = Nx.Muted, modifier = Modifier.graphicsLayer { rotationZ = rot })
         }
@@ -429,11 +426,11 @@ private fun JunkItems(mode: String) {
             onDismissRequest = { confirm = null },
             title = { Text(stringResource(R.string.junk_delete_title)) },
             text = { Text(stringResource(if (k == cc.skysparkle.alata.data.Privileged.Junk.INSTALLERS) R.string.junk_installers_desc else R.string.junk_thumbs_desc)) },
-            confirmButton = { TextButton(shape = Pill, onClick = {
+            confirmButton = { Btn(tone = Tone.Plain, onClick = {
                 confirm = null
                 scope.launch { cc.skysparkle.alata.data.Privileged.clean(mode, k); sizes = sizes + (k to cc.skysparkle.alata.data.Privileged.scan(mode, k)) }
             }) { Text(stringResource(R.string.delete), color = Nx.Err) } },
-            dismissButton = { TextButton(shape = Pill, onClick = { confirm = null }) { Text(stringResource(R.string.cancel), color = Nx.Muted) } },
+            dismissButton = { Btn(tone = Tone.Plain, onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

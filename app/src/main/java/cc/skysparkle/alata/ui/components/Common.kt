@@ -35,10 +35,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -208,12 +205,15 @@ fun PlatformIcons(platforms: List<String>, tint: Color = Nx.Muted, size: Dp = 13
 
 /* ---------------- карточки игр ---------------- */
 
-/** Подпись карточки как в Google Play: жанр · оценка (или скачивания) */
+/** «4.5 ★», а пока оценок нет — число скачиваний со значком, как на сайте */
 @Composable
-fun cardMeta(g: Game): String {
-    val genre = genreName(g.genre).takeIf { g.genre != null && g.genre != "other" && it.isNotBlank() }
-    val score = g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: g.stats.downloads.takeIf { it > 0 }?.let { "${compact(it)} ↓" }
-    return listOfNotNull(genre ?: g.developer.displayName.ifBlank { null }, score).joinToString(" · ")
+private fun Score(g: Game, style: androidx.compose.ui.text.TextStyle, color: Color) {
+    val rating = g.stats.rating
+    if (rating != null) Text(String.format(java.util.Locale.ROOT, "%.1f ★", rating), style = style, color = color, maxLines = 1)
+    else if (g.stats.downloads > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(compact(g.stats.downloads), style = style, color = color, maxLines = 1)
+        Icon(Ph.Download, stringResource(R.string.downloads_label), tint = color, modifier = Modifier.padding(start = 3.dp).size(13.dp))
+    }
 }
 
 /**
@@ -242,14 +242,13 @@ fun GameCard(g: Game, modifier: Modifier = Modifier, width: Dp? = null, wide: Bo
                 DropdownMenuItem(text = { Text(stringResource(R.string.not_interested)) }, leadingIcon = { Icon(Ph.VisibilityOff, null) }, onClick = { menu = false; onHide() })
             }
         }
-        Text(g.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodySmall, color = Nx.Text.copy(alpha = .8f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         Text(g.developer.displayName.ifBlank { g.developer.username }, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         val genre = genreName(g.genre).takeIf { g.genre != null && g.genre != "other" && it.isNotBlank() }
-        val score = g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: g.stats.downloads.takeIf { it > 0 }?.let { "${compact(it)} ↓" }
-        if (genre != null || score != null) Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (genre != null || g.stats.rating != null || g.stats.downloads > 0) Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(genre.orEmpty(), style = MaterialTheme.typography.labelMedium, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (score != null) Text(score, style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = Nx.Text)
+            Score(g, MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), Nx.Text)
         }
     }
 }
@@ -307,9 +306,10 @@ fun RankRow(g: Game, n: Int, modifier: Modifier = Modifier, onClick: () -> Unit)
             Text(g.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(g.developer.displayName, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val genre = genreName(g.genre).takeIf { g.genre != null && g.genre != "other" }
-            val score = g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: g.stats.downloads.takeIf { it > 0 }?.let { "${compact(it)} ↓" }
-            val meta = listOfNotNull(genre, score).joinToString(" · ")
-            if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (genre != null) Text(genre + if (g.stats.rating != null || g.stats.downloads > 0) " · " else "", style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
+                Score(g, MaterialTheme.typography.bodySmall, Nx.Muted)
+            }
         }
     }
 }
@@ -318,7 +318,7 @@ fun RankRow(g: Game, n: Int, modifier: Modifier = Modifier, onClick: () -> Unit)
 
 @Composable
 fun Loading(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Nx.Accent, strokeWidth = 3.dp) }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ShapeLoader() }
 }
 
 @Composable
@@ -327,7 +327,7 @@ fun ErrorBox(e: Throwable, modifier: Modifier = Modifier, onRetry: () -> Unit) {
         Icon(Ph.CloudOff, null, tint = Nx.Dim, modifier = Modifier.size(44.dp))
         Text(errorText(e), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
         Spacer(Modifier.height(16.dp))
-        FilledTonalButton(shape = Pill, onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        TextBtn(stringResource(R.string.retry), onClick = onRetry)
     }
 }
 

@@ -1,12 +1,16 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.components.Segments
+import cc.skysparkle.alata.ui.components.TextBtn
+import cc.skysparkle.alata.ui.components.Tone
+import cc.skysparkle.alata.ui.components.WaveProgress
+import cc.skysparkle.alata.ui.theme.Figures
+import cc.skysparkle.alata.ui.theme.MorphShape
+import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.IconShape
 import cc.skysparkle.alata.ui.theme.TagShape
 import cc.skysparkle.alata.ui.theme.Ph
-import cc.skysparkle.alata.ui.theme.Pill
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,22 +21,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -139,17 +138,8 @@ fun LibraryScreen(openGame: (String) -> Unit) {
 fun LibraryContent(rows: List<LibraryRow>, checking: Boolean, checked: Boolean, autoUpdateOff: Boolean, a: LibraryActions, startTab: Int = 0) {
     var tab by rememberSaveable { mutableStateOf(startTab) }
     Column(Modifier.fillMaxSize()) {
-        Text(stringResource(R.string.manage_apps), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp))
-        // вкладки с подчёркиванием
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-            listOf(R.string.tab_overview, R.string.tab_manage).forEachIndexed { i, t ->
-                Column(Modifier.clickable { tab = i }.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(t), style = MaterialTheme.typography.titleMedium, color = if (tab == i) Nx.Text else Nx.Muted, modifier = Modifier.padding(vertical = 12.dp))
-                    Box(Modifier.height(3.dp).width(56.dp).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(if (tab == i) Nx.Accent else androidx.compose.ui.graphics.Color.Transparent))
-                }
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Nx.Line))
+        Text(stringResource(R.string.manage_apps), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp))
+        Segments(listOf(stringResource(R.string.tab_overview), stringResource(R.string.tab_manage)), tab, Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { tab = it }
         if (tab == 0) Overview(rows, checking, checked, autoUpdateOff, a) else Manage(rows, a)
     }
 }
@@ -166,27 +156,23 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
             return@LazyColumn
         }
         if (autoUpdateOff && rows.any { it.installed }) item {
-            Column(Modifier.padding(20.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().clip(CardShape).background(Nx.Sec).padding(20.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.apps_can_stop), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.apps_can_stop_text), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 8.dp))
+                        Text(stringResource(R.string.apps_can_stop), style = MaterialTheme.typography.titleLarge, color = Nx.OnSec)
+                        Text(stringResource(R.string.apps_can_stop_text), style = MaterialTheme.typography.bodyMedium, color = Nx.OnSec, modifier = Modifier.padding(top = 6.dp))
                     }
-                    Icon(Ph.SystemUpdate, null, tint = Nx.AccentText, modifier = Modifier.padding(start = 12.dp).size(48.dp))
+                    Box(Modifier.padding(start = 12.dp).size(56.dp).clip(MorphShape(Figures.Cookie9)).background(Nx.Panel), contentAlignment = Alignment.Center) { Icon(Ph.SystemUpdate, null, tint = Nx.OnSec, modifier = Modifier.size(28.dp)) }
                 }
-                Text(
-                    stringResource(R.string.turn_on_wifi_updates), style = MaterialTheme.typography.titleSmall, color = Nx.AccentText,
-                    modifier = Modifier.padding(top = 12.dp).clip(TagShape).clickable(onClick = a.enableWifiUpdates).padding(vertical = 6.dp),
-                )
-                Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(Nx.Line))
+                TextBtn(stringResource(R.string.turn_on_wifi_updates), Modifier.padding(top = 14.dp), Tone.Accent, height = 44.dp, onClick = a.enableWifiUpdates)
             }
         }
         // обновления
         item {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (upd.isNotEmpty()) stringResource(R.string.updates_available_n, upd.size) else stringResource(R.string.no_updates),
-                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(end = 12.dp),
                 )
                 if (upd.isNotEmpty()) PillButton(stringResource(R.string.update_all), filled = true, onClick = a.updateAll)
                 else Row(Modifier.clip(CircleShape).clickable(enabled = !checking, onClick = a.check).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +189,7 @@ private fun Overview(rows: List<LibraryRow>, checking: Boolean, checked: Boolean
             item { SectionTitle(stringResource(R.string.downloading)) }
             items(running, key = { "d" + it.item.slug + it.item.fileId }) { r ->
                 AppRow(r, sub = progressText(r.progress), progress = r.progress, onClick = { a.open(r.item.slug) }) {
-                    TextButton(shape = Pill, onClick = { a.cancel(r) }) { Text(stringResource(R.string.cancel), color = Nx.Muted) }
+                    TextBtn(stringResource(R.string.cancel), tone = Tone.Plain) { a.cancel(r) }
                 }
             }
         }
@@ -258,11 +244,11 @@ private fun Manage(rows: List<LibraryRow>, a: LibraryActions) {
         }
         // панель действий для выбранного
         if (selected.isNotEmpty()) Row(
-            Modifier.fillMaxWidth().background(Nx.Panel).padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().clip(CardShape).background(Nx.Panel).padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.selected_n, selected.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            PillButton(stringResource(R.string.delete), filled = true) {
+            TextBtn(stringResource(R.string.delete), tone = Tone.Danger) {
                 a.delete(rows.filter { key(it) in selected }); selected.clear()
             }
         }
@@ -281,10 +267,7 @@ private fun AppRow(r: LibraryRow, sub: String, progress: DownloadProgress? = nul
             trailing()
         }
         if (progress?.running == true) {
-            val f = progress.fraction
-            val pa by animateFloatAsState(f ?: 0f, tween(450), label = "p")
-            if (f != null) LinearProgressIndicator(progress = { pa }, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = Nx.Accent, trackColor = Nx.Soft)
-            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp).clip(CircleShape), color = Nx.Accent, trackColor = Nx.Soft)
+            WaveProgress(progress.fraction, Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -298,13 +281,7 @@ private fun SectionTitle(t: String) =
 
 /** Кнопка: главная («Обновить всё») или спокойная («Обновить») */
 @Composable
-fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) {
-    Text(
-        text, style = MaterialTheme.typography.labelLarge, color = if (filled) Nx.OnAccent else Nx.Text,
-        modifier = Modifier.clip(Pill).then(if (filled) Modifier.background(Nx.Accent) else Modifier.background(Nx.Soft))
-            .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
-    )
-}
+fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) = TextBtn(text, tone = if (filled) Tone.Accent else Tone.Tonal, onClick = onClick)
 
 @Composable
 private fun EmptyLibrary() {

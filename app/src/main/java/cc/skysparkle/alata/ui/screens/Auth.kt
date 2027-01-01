@@ -5,8 +5,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.IconButtonDefaults
-import cc.skysparkle.alata.ui.theme.CoverShape
-import cc.skysparkle.alata.ui.theme.IconShape
+import cc.skysparkle.alata.ui.components.Btn
+import cc.skysparkle.alata.ui.components.InputField
+import cc.skysparkle.alata.ui.components.Segments
+import cc.skysparkle.alata.ui.components.ShapeLoader
+import androidx.compose.foundation.shape.RoundedCornerShape
 import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
@@ -36,16 +39,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -120,17 +118,17 @@ fun AuthScreen(register: Boolean, done: () -> Unit) {
     var reg by rememberSaveable { mutableStateOf(register) }
     BackHandler(onBack = done)
     Column(Modifier.fillMaxSize().background(Nx.Bg).statusBarsPadding().imePadding()) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(top = 8.dp, bottom = 32.dp)) {
             // богиня с венком — старый знак Alata, отчеканенный на золотой медали
             Box {
-                Image(painterResource(R.drawable.statue), null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.6f), modifier = Modifier.fillMaxWidth().height(224.dp).clip(CardShape))
+                Image(painterResource(R.drawable.statue), null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.6f), modifier = Modifier.fillMaxWidth().height(minOf(232, (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .28f).toInt()).dp).clip(RoundedCornerShape(28.dp, 28.dp, 96.dp, 28.dp)))
                 IconButton(onClick = done, modifier = Modifier.padding(8.dp), colors = IconButtonDefaults.iconButtonColors(containerColor = Nx.Scrim, contentColor = Color.White)) { Icon(Ph.Close, stringResource(R.string.close)) }
             }
-            Column(Modifier.padding(horizontal = 8.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp)) {
             AnimatedContent(reg, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "authTitle") { r ->
                 Text(stringResource(if (r) R.string.auth_title_register else R.string.auth_title_login), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 18.dp))
             }
-            Segmented(
+            Segments(
                 listOf(stringResource(R.string.sign_in), stringResource(R.string.create_account)), if (reg) 1 else 0,
                 Modifier.padding(top = 22.dp),
             ) { reg = it == 1 }
@@ -171,8 +169,8 @@ private fun LoginForm(app: AlataApp?, done: () -> Unit) {
         if (error != null) Text(error!!, color = Nx.Err, style = MaterialTheme.typography.bodySmall)
         SubmitButton(stringResource(R.string.sign_in), busy, enabled = login.isNotBlank() && password.isNotEmpty(), onClick = ::submit)
         Text(
-            stringResource(R.string.forgot_password), style = MaterialTheme.typography.labelLarge, color = Nx.Muted,
-            modifier = Modifier.clip(Pill).clickable { app?.let { ctx.openUrl(it.api.server + "/forgot") } }.padding(horizontal = 4.dp, vertical = 8.dp),
+            stringResource(R.string.forgot_password), style = MaterialTheme.typography.labelLarge, color = Nx.AccentText,
+            modifier = Modifier.clip(Pill).clickable { app?.let { ctx.openUrl(it.api.server + "/forgot") } }.padding(horizontal = 12.dp, vertical = 10.dp),
         )
     }
 }
@@ -213,13 +211,10 @@ fun VerifyForm(app: AlataApp?, email: String, back: () -> Unit, done: () -> Unit
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.verify_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.verify_sent, email), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted)
-        OutlinedTextField(
-            code, { v -> code = v.filter { it.isDigit() }.take(6); error = null; if (code.length == 6) submit() },
-            label = { Text(stringResource(R.string.verify_code)) }, singleLine = true,
+        InputField(
+            code, { v -> code = v.filter { it.isDigit() }.take(6); error = null; if (code.length == 6) submit() }, label = stringResource(R.string.verify_code),
             textStyle = MaterialTheme.typography.headlineMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(8f, androidx.compose.ui.unit.TextUnitType.Sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            shape = Pill, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done), actions = KeyboardActions(onDone = { submit() }),
         )
         if (error != null) Text(error!!, color = Nx.Err, style = MaterialTheme.typography.bodySmall)
         if (info != null) Text(info!!, color = Nx.Muted, style = MaterialTheme.typography.bodySmall)
@@ -232,10 +227,10 @@ fun VerifyForm(app: AlataApp?, email: String, back: () -> Unit, done: () -> Unit
                     scope.launch {
                         try { app!!.api.resend(email); info = sentAgain; wait = 60 } catch (e: Exception) { error = msg(e) }
                     }
-                }.padding(horizontal = 4.dp, vertical = 8.dp),
+                }.padding(horizontal = 12.dp, vertical = 10.dp),
             )
             Text(stringResource(R.string.change_email), style = MaterialTheme.typography.labelLarge, color = Nx.Muted,
-                modifier = Modifier.clip(Pill).clickable(onClick = back).padding(horizontal = 4.dp, vertical = 8.dp))
+                modifier = Modifier.clip(Pill).clickable(onClick = back).padding(horizontal = 12.dp, vertical = 10.dp))
         }
         Text(stringResource(R.string.verify_spam), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
     }
@@ -282,7 +277,7 @@ private fun RegisterFields(app: AlataApp?, done: () -> Unit, verify: (String) ->
     }
     fun errFor(f: String) = fieldError?.takeIf { it.first == f }?.second
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Segmented(listOf(stringResource(R.string.role_player), stringResource(R.string.role_developer)), if (developer) 1 else 0) { developer = it == 1 }
+        Segments(listOf(stringResource(R.string.role_player), stringResource(R.string.role_developer)), if (developer) 1 else 0, tonal = true) { developer = it == 1 }
         Field(username, { username = it.trim(); fieldError = null }, stringResource(R.string.username), auto = "username",
             support = errFor("username") ?: stringResource(R.string.username_hint), isError = errFor("username") != null || (username.isNotEmpty() && !userOk))
         Field(email, { email = it; fieldError = null }, stringResource(R.string.email), keyboard = KeyboardType.Email,
@@ -333,63 +328,30 @@ private fun errorText(): (Exception) -> String {
 }
 
 @Composable
-private fun Segmented(items: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    Row(modifier.fillMaxWidth().clip(CoverShape).background(Nx.Soft).padding(4.dp)) {
-        items.forEachIndexed { i, t ->
-            val on = i == selected
-            Box(
-                Modifier.weight(1f).height(40.dp).clip(IconShape).background(if (on) Nx.Panel else Color.Transparent).clickable { onSelect(i) },
-                contentAlignment = Alignment.Center,
-            ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Text else Nx.Muted) }
-        }
-    }
-}
-
-@Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Accent,
-    focusedLabelColor = Nx.Text, cursorColor = Nx.Accent,
-)
-
-@Composable
 private fun Field(
     value: String, onChange: (String) -> Unit, label: String, keyboard: KeyboardType = KeyboardType.Text,
     auto: String? = null, support: String? = null, isError: Boolean = false,
-) {
-    OutlinedTextField(
-        value, onChange, label = { Text(label) }, singleLine = true, isError = isError,
-        supportingText = support?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-        shape = Pill, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
-    )
-}
+) = InputField(value, onChange, label = label, support = support, isError = isError, keyboard = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next, autoCorrectEnabled = false))
 
 @Composable
 private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, support: String? = null, isError: Boolean = false, done: () -> Unit) {
     var show by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value, onChange, label = { Text(label) }, singleLine = true, isError = isError,
-        supportingText = support?.let { { Text(it) } },
-        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            IconButton(onClick = { show = !show }) {
-                Icon(if (show) Ph.VisibilityOff else Ph.Visibility, stringResource(R.string.show_password), tint = Nx.Muted)
-            }
+    InputField(
+        value, onChange, label = label, support = support, isError = isError,
+        visual = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+        trailing = {
+            IconButton(onClick = { show = !show }) { Icon(if (show) Ph.VisibilityOff else Ph.Visibility, stringResource(R.string.show_password), tint = Nx.Muted) }
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-        keyboardActions = KeyboardActions(onDone = { done() }),
-        shape = Pill, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        actions = KeyboardActions(onDone = { done() }),
     )
 }
 
 @Composable
 private fun SubmitButton(text: String, busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Button(
-        onClick = onClick, enabled = enabled && !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = Pill,
-        colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent, disabledContainerColor = Nx.Soft, disabledContentColor = Nx.Muted),
-    ) {
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Nx.Muted)
-        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = if (busy) 10.dp else 0.dp))
+    Btn(onClick, Modifier.fillMaxWidth(), enabled = enabled && !busy, height = 56.dp) {
+        if (busy) ShapeLoader(size = 22.dp, color = Nx.Muted)
+        Text(text, modifier = Modifier.padding(start = if (busy) 10.dp else 0.dp))
     }
 }
 

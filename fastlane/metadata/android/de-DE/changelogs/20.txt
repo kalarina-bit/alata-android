@@ -1,0 +1,4 @@
+• Neues Aussehen wie auf der Website: Titelbild und Begrüßung mit Suche auf der Startseite, Formen und Farben von Material You 3, Google Sans
+• Untere Leiste mit Beschriftungen, übersichtlichere Spielseite, Bibliothek und Einstellungen
+• Wellenförmiger Download-Fortschritt, Tasten reagieren auf Berührung
+• Passt auf kleine Bildschirme und zu großer Systemschrift

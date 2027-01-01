@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cc.skysparkle.alata.R
-import cc.skysparkle.alata.ui.theme.CommissionerFlair
+import cc.skysparkle.alata.ui.theme.LogoFont
 import cc.skysparkle.alata.ui.theme.Nx
 
 private const val LEG = "M53 5C59 5 63 8 65.5 14L98 94L78 94L48.5 19C46 12 47 5 53 5Z"
@@ -40,6 +40,6 @@ fun Sign(size: Dp, modifier: Modifier = Modifier) {
 fun Logo(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Sign(28.dp)
-        Text(stringResource(R.string.app_name), style = TextStyle(fontFamily = CommissionerFlair, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, letterSpacing = (-.7).sp))
+        Text(stringResource(R.string.app_name), style = TextStyle(fontFamily = LogoFont, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, letterSpacing = (-.7).sp))
     }
 }

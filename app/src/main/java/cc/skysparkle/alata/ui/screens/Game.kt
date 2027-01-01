@@ -1,7 +1,14 @@
 package cc.skysparkle.alata.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
+import cc.skysparkle.alata.ui.theme.FieldShape
+import cc.skysparkle.alata.ui.components.Btn
+import cc.skysparkle.alata.ui.components.Tone
+import cc.skysparkle.alata.ui.components.WaveProgress
+import cc.skysparkle.alata.ui.components.tap
+import cc.skysparkle.alata.ui.theme.Figures
+import cc.skysparkle.alata.ui.theme.MorphShape
 import cc.skysparkle.alata.ui.theme.CardShape
-import cc.skysparkle.alata.ui.theme.CoverShape
 import cc.skysparkle.alata.ui.theme.TagShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
@@ -22,8 +29,6 @@ import cc.skysparkle.alata.ui.components.SocialState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
@@ -62,16 +67,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -112,8 +112,6 @@ import cc.skysparkle.alata.ui.LocalApp
 import cc.skysparkle.alata.ui.components.Art
 import cc.skysparkle.alata.ui.components.ErrorBox
 import cc.skysparkle.alata.ui.components.Loading
-import cc.skysparkle.alata.ui.components.PlatformIcons
-import cc.skysparkle.alata.ui.components.Stars
 import cc.skysparkle.alata.ui.components.ago
 import cc.skysparkle.alata.ui.components.brandOf
 import cc.skysparkle.alata.ui.components.bytes
@@ -349,8 +347,8 @@ fun GameScreen(slug: String, a: GameActions) {
                 onDismissRequest = { askPermission = false },
                 title = { Text(stringResource(R.string.install_permission)) },
                 text = { Text(stringResource(R.string.install_permission_text)) },
-                confirmButton = { TextButton(shape = Pill, onClick = { askPermission = false; runCatching { permission.launch(app.library.installPermissionIntent()) } }) { Text(stringResource(R.string.open_settings)) } },
-                dismissButton = { TextButton(shape = Pill, onClick = { askPermission = false }) { Text(stringResource(R.string.cancel)) } },
+                confirmButton = { Btn(tone = Tone.Plain, onClick = { askPermission = false; runCatching { permission.launch(app.library.installPermissionIntent()) } }) { Text(stringResource(R.string.open_settings)) } },
+                dismissButton = { Btn(tone = Tone.Plain, onClick = { askPermission = false }) { Text(stringResource(R.string.cancel)) } },
             )
         }
     }
@@ -424,7 +422,7 @@ fun GameContent(
             Column(Modifier.padding(horizontal = 20.dp)) {
                 // как в макете: крупный значок, рядом название и студия
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Art(g.iconUrl ?: g.coverUrl, Modifier.padding(end = 16.dp).size(88.dp).border(3.dp, Nx.Bg, CardShape), shape = CardShape)
+                    Art(g.iconUrl ?: g.coverUrl, Modifier.padding(end = 16.dp).size(92.dp).border(4.dp, Nx.Bg, RoundedCornerShape(28.dp)), shape = RoundedCornerShape(28.dp))
                     Column(Modifier.weight(1f)) {
                         Text(g.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 3)
                         Text(
@@ -436,15 +434,16 @@ fun GameContent(
                 if (g.tagline.isNotBlank()) Text(g.tagline, style = MaterialTheme.typography.bodyLarge, color = Nx.Muted, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        /* ---- цифры — «таблетками», как в макете ---- */
+        /* ---- цифры в ряд через черту, как на сайте ---- */
         if (M) item {
-            Row(Modifier.padding(top = 16.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                StatPill(Ph.Star, (g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f", it) } ?: "—") +
-                    if (g.stats.ratings > 0) " · " + pluralStringResource(R.plurals.ratings, g.stats.ratings, g.stats.ratings) else "", onClick = toRatings)
-                StatPill(Ph.Download, compact(g.stats.downloads))
-                g.apk?.size?.let { StatPill(Ph.Database, bytes(it)) }
-                if (g.genre != null && g.genre != "other") StatPill(genreIcon(g.genre), genreName(g.genre)) { a.openGenre(g.genre, g.kind) }
-                if (g.mature) StatPill(null, "18+", onClick = a.openAdult)
+            Row(Modifier.padding(top = 18.dp).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                StatCell(g.stats.rating?.let { String.format(java.util.Locale.ROOT, "%.1f ★", it) } ?: "—",
+                    if (g.stats.ratings > 0) pluralStringResource(R.plurals.ratings, g.stats.ratings, g.stats.ratings) else stringResource(R.string.no_ratings), onClick = toRatings)
+                StatDivider()
+                StatCell(compact(g.stats.downloads), stringResource(R.string.downloads_label))
+                g.apk?.size?.let { StatDivider(); StatCell(bytes(it), stringResource(R.string.size_label)) }
+                if (g.genre != null && g.genre != "other") { StatDivider(); StatCell(null, genreName(g.genre), genreIcon(g.genre)) { a.openGenre(g.genre, g.kind) } }
+                if (g.mature) { StatDivider(); StatCell("18+", stringResource(R.string.adults_label), onClick = a.openAdult) }
             }
         }
         /* ---- события игры ---- */
@@ -515,7 +514,7 @@ fun GameContent(
                     g.links.forEach { l ->
                         val b = brandOf(l.url)
                         Row(
-                            Modifier.clip(Pill).background(Nx.Panel).clickable { ctx.openUrl(l.url) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                            Modifier.tap(Nx.Sec) { ctx.openUrl(l.url) }.padding(horizontal = 16.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(16.dp))
@@ -532,7 +531,7 @@ fun GameContent(
                 FlowRow(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     g.tagNames.forEach { t ->
                         Text(t.pick(lang), style = MaterialTheme.typography.labelMedium, color = Nx.Text,
-                            modifier = Modifier.clip(Pill).background(Nx.Panel).clickable { a.openTag(t.key) }.padding(horizontal = 12.dp, vertical = 7.dp))
+                            modifier = Modifier.tap(Nx.Hi, rest = 10.dp, pressed = 18.dp) { a.openTag(t.key) }.padding(horizontal = 13.dp, vertical = 9.dp))
                     }
                 }
             }
@@ -581,36 +580,24 @@ private fun RoundIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Chip(t: String) {
-    Text(t, style = MaterialTheme.typography.labelMedium, color = Nx.Text.copy(alpha = .9f),
-        modifier = Modifier.clip(Pill).background(Nx.Soft).border(1.dp, Nx.Line, Pill).padding(horizontal = 10.dp, vertical = 5.dp))
-}
-
-@Composable
 private fun SubTitle(t: String) = Text(t, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
 
+/** Число или значок и подпись под ним */
 @Composable
-private fun StatCell(top: @Composable () -> Unit, label: String) {
-    Column(Modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        top()
-        Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-    }
-}
-
-@Composable
-private fun StatPill(icon: ImageVector?, text: String, onClick: (() -> Unit)? = null) {
-    Row(
-        Modifier.clip(Pill).background(Nx.Panel).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun StatCell(top: String?, label: String, icon: ImageVector? = null, onClick: (() -> Unit)? = null) {
+    Column(
+        Modifier.widthIn(min = 92.dp).clip(FieldShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (icon != null) Icon(icon, null, tint = if (icon == Ph.Star) Nx.Star else Nx.AccentText, modifier = Modifier.padding(end = 6.dp).size(16.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
+            if (icon != null) Icon(icon, null, tint = Nx.Text, modifier = Modifier.size(20.dp)) else Text(top.orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        }
+        Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
 @Composable
-private fun StatDivider() = Box(Modifier.padding(horizontal = 14.dp).width(1.dp).height(26.dp).background(Nx.Line2))
+private fun StatDivider() = Box(Modifier.width(1.dp).height(34.dp).background(Nx.Line2))
 
 @Composable
 private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
@@ -625,7 +612,7 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
         when (s) {
             InstallState.NoApk -> {
                 if (g.play != null || g.playableInBrowser) {
-                    Button(shape = Pill, onClick = { ctx.openUrl(g.url) }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
+                    Btn(onClick = { ctx.openUrl(g.url) }, modifier = Modifier.fillMaxWidth(), height = 56.dp) {
                         Icon(Ph.Language, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.in_browser))
                     }
                 } else {
@@ -636,12 +623,12 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.not_for_android), style = MaterialTheme.typography.titleSmall)
                         }
-                        OutlinedButton(shape = Pill, onClick = { ctx.shareText("${g.title} — ${g.url}") }) { Text(stringResource(R.string.share_link), color = Nx.Text) }
+                        Btn(tone = Tone.Tonal, onClick = { ctx.shareText("${g.title} — ${g.url}") }) { Text(stringResource(R.string.share_link)) }
                     }
                 }
             }
             InstallState.Idle, InstallState.Failed -> {
-                Button(shape = Pill, onClick = ia.download, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
+                Btn(onClick = ia.download, modifier = Modifier.fillMaxWidth(), height = 56.dp) {
                     Icon(Ph.Download, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.install) + (g.apk?.size?.let { " · " + bytes(it) } ?: ""))
                 }
                 if (s == InstallState.Failed) Text(stringResource(R.string.download_failed), color = Nx.Err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
@@ -649,19 +636,17 @@ private fun ActionBlock(g: GameDetail, s: InstallState, ia: InstallActions) {
             is InstallState.Downloading -> Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.downloading) + (s.progress?.let { "  ${(it * 100).toInt()}%" } ?: ""), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    TextButton(shape = Pill, onClick = ia.cancel) { Text(stringResource(R.string.cancel), color = Nx.Muted) }
+                    Btn(tone = Tone.Plain, onClick = ia.cancel) { Text(stringResource(R.string.cancel)) }
                 }
-                val p by animateFloatAsState(s.progress ?: 0f, tween(450), label = "progress")
-                if (s.progress != null) LinearProgressIndicator(progress = { p }, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Nx.Accent, trackColor = Nx.Soft)
-                else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Nx.Accent, trackColor = Nx.Soft)
+                WaveProgress(s.progress)
             }
             is InstallState.Ready -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 // как в магазине: «Удалить» слева, главное действие справа
-                if (s.installed) OutlinedButton(shape = Pill, onClick = ia.uninstall, modifier = Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.uninstall), color = Nx.Text) }
+                if (s.installed) Btn(tone = Tone.Tonal, onClick = ia.uninstall, modifier = Modifier.weight(1f), height = 56.dp) { Text(stringResource(R.string.uninstall)) }
                 when {
-                    s.outdated -> Button(shape = Pill, onClick = ia.download, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) { Text(stringResource(R.string.update)) }
-                    s.installed -> Button(shape = Pill, onClick = ia.launch, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) { Text(stringResource(R.string.open)) }
-                    else -> Button(shape = Pill, onClick = ia.install, modifier = Modifier.weight(1f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) { Text(stringResource(R.string.install)) }
+                    s.outdated -> Btn(onClick = ia.download, modifier = Modifier.weight(1f), height = 56.dp) { Text(stringResource(R.string.update)) }
+                    s.installed -> Btn(onClick = ia.launch, modifier = Modifier.weight(1f), height = 56.dp) { Text(stringResource(R.string.open)) }
+                    else -> Btn(onClick = ia.install, modifier = Modifier.weight(1f), height = 56.dp) { Text(stringResource(R.string.install)) }
                 }
             }
         }
@@ -720,18 +705,6 @@ private fun labelColor(kind: String) = when (kind) { "bad" -> Nx.Text; else -> N
 private fun LabelIcon(l: Label, size: Int) {
     val id = afIcon(l.key)
     if (id != 0) Icon(painterResource(id), null, tint = labelColor(l.kind), modifier = Modifier.size(size.dp))
-}
-
-@Composable
-private fun LabelChip(l: Label, lang: String) {
-    val c = labelColor(l.kind)
-    Row(
-        Modifier.clip(Pill).background(c.copy(alpha = .1f)).border(1.dp, c.copy(alpha = .35f), Pill).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LabelIcon(l, 14)
-        Text(l.name.pick(lang).ifBlank { l.key }, style = MaterialTheme.typography.labelMedium, color = c, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
-    }
 }
 
 private fun afIcon(key: String): Int = when (key) {
@@ -827,14 +800,14 @@ private fun Files(files: List<GameFile>) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val b = platformBrand(f.platform)
-                    Box(Modifier.size(38.dp).clip(Pill).background(Nx.Soft), contentAlignment = Alignment.Center) {
-                        if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(18.dp))
+                    Box(Modifier.size(40.dp).clip(MorphShape(Figures.Cookie9)).background(Nx.Sec), contentAlignment = Alignment.Center) {
+                        if (b != null) Icon(painterResource(b.icon), null, tint = Nx.OnSec, modifier = Modifier.size(18.dp))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(f.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             if (f.channel != "stable") Text(stringResource(if (f.channel == "beta") R.string.channel_beta else R.string.channel_alpha), style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(start = 6.dp).clip(Pill).border(1.dp, Nx.Line2, Pill).padding(horizontal = 7.dp, vertical = 2.dp))
+                                modifier = Modifier.padding(start = 6.dp).clip(TagShape).background(Nx.Ter).padding(horizontal = 7.dp, vertical = 2.dp))
                         }
                         Text(
                             if (f.external) stringResource(R.string.external_file) else listOf(bytes(f.size), f.filename.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
@@ -875,7 +848,7 @@ private fun Support(g: GameDetail) {
                 val b = brandOf(s.url)
                 val host = runCatching { java.net.URI(s.url).host?.removePrefix("www.") }.getOrNull() ?: s.url
                 Row(
-                    Modifier.fillMaxWidth().clip(CoverShape).background(Nx.Panel).clickable { ctx.openUrl(s.url) }.padding(horizontal = 16.dp, vertical = 13.dp),
+                    Modifier.fillMaxWidth().tap(Nx.Panel, rest = 20.dp, pressed = 12.dp) { ctx.openUrl(s.url) }.padding(horizontal = 18.dp, vertical = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(18.dp))

@@ -3,7 +3,6 @@ package cc.skysparkle.alata.ui.screens
 import cc.skysparkle.alata.ui.theme.CardShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.ui.text.withStyle
 import cc.skysparkle.alata.ui.theme.Ph
@@ -18,7 +17,6 @@ import cc.skysparkle.alata.ui.components.ExploreTile
 import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,9 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -67,7 +63,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -192,7 +187,7 @@ fun BrowseContent(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onSearched(text); onQuery(query.copy(q = text)) }),
                     shape = Pill,
-                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line, focusedBorderColor = Nx.Accent),
+                    colors = cc.skysparkle.alata.ui.components.fieldColors(),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 // понятый запрос: одно нажатие — и фильтры стоят
@@ -216,7 +211,7 @@ fun BrowseContent(
                                 kind = intent.kind ?: query.kind, without = if (intent.noAds) query.without + "ads" else query.without,
                             ))
                         },
-                        shape = Pill, color = Nx.AccentSoft, border = BorderStroke(1.dp, Nx.Line),
+                        shape = cc.skysparkle.alata.ui.theme.CoverShape, color = Nx.Pri,
                         modifier = Modifier.padding(top = 10.dp).fillMaxWidth(),
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -268,7 +263,7 @@ fun BrowseContent(
                         Modifier.fillMaxWidth().clip(CardShape).clickable { text = r; kb?.hide(); onSearched(r); onQuery(query.copy(q = r)) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Soft), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Nx.Hi), contentAlignment = Alignment.Center) {
                             Icon(Ph.History, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
                         }
                         Text(r, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 16.dp))
@@ -348,7 +343,7 @@ fun BrowseContent(
                     }
                 }
             }
-            TextButton(shape = Pill, onClick = { onQuery(Api.Query(q = query.q)) }) { Text(stringResource(R.string.clear), color = Nx.AccentText) }
+            cc.skysparkle.alata.ui.components.TextBtn(stringResource(R.string.clear), Modifier.padding(top = 6.dp)) { onQuery(Api.Query(q = query.q)) }
         }
     }
 }
@@ -362,15 +357,4 @@ private fun sorts() = listOf(
 )
 
 @Composable
-fun FilterPill(text: String, on: Boolean, icon: Int? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(Pill)
-            .background(if (on) Nx.AccentSoft else Nx.Panel)
-            .border(1.dp, if (on) Nx.Accent else Nx.Line, Pill)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) Icon(painterResource(icon), null, tint = if (on) Nx.Text else Nx.Muted, modifier = Modifier.size(14.dp).padding(end = 0.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.AccentText else Nx.Text, modifier = Modifier.padding(start = if (icon != null) 6.dp else 0.dp))
-    }
-}
+fun FilterPill(text: String, on: Boolean, onClick: () -> Unit) = cc.skysparkle.alata.ui.components.Choice(text, on, onClick = onClick)

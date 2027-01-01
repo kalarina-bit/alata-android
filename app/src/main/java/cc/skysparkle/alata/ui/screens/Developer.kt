@@ -1,13 +1,12 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.components.Btn
+import cc.skysparkle.alata.ui.components.Tone
+import cc.skysparkle.alata.ui.components.tap
 import cc.skysparkle.alata.ui.theme.Ph
-import cc.skysparkle.alata.ui.theme.Pill
 
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -16,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,12 +128,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                     }
                 }
                 if (!own) {
-                    val bg by animateColorAsState(if (following) Nx.Soft else Nx.Accent, label = "fol")
-                    val fg = if (following) Nx.Text else Nx.OnAccent
-                    Button(shape = Pill, 
-                        onClick = onFollow, colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
-                        modifier = Modifier.offset(y = (-24).dp).fillMaxWidth().height(46.dp),
-                    ) {
+                    Btn(onFollow, Modifier.offset(y = (-24).dp).fillMaxWidth(), if (following) Tone.Tonal else Tone.Accent, height = 52.dp) {
                         Icon(if (following) Ph.Check else Ph.PersonAdd, null, modifier = Modifier.size(18.dp))
                         Text("  " + stringResource(if (following) R.string.following else R.string.follow))
                     }
@@ -145,7 +138,7 @@ fun DeveloperContent(d: Developer, back: () -> Unit, openGame: (String) -> Unit,
                     d.links.forEach { l ->
                         val b = brandOf(l.url)
                         Row(
-                            Modifier.clip(Pill).background(Nx.Panel).clickable { ctx.openUrl(l.url) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            Modifier.tap(Nx.Panel, rest = 12.dp, pressed = 20.dp) { ctx.openUrl(l.url) }.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (b != null) Icon(painterResource(b.icon), null, tint = Nx.Text, modifier = Modifier.size(15.dp))

@@ -433,4 +433,8 @@
     <string name="without_x">ohne %1$s</string>
     <string name="completed_only">abgeschlossen</string>
     <string name="no_ads">ohne Werbung</string>
+    <string name="no_ratings">Keine Bewertungen</string>
+    <string name="downloads_label">Downloads</string>
+    <string name="size_label">Größe</string>
+    <string name="adults_label">Erwachsene</string>
 </resources>

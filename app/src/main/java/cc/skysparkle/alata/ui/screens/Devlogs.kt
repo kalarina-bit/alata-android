@@ -1,16 +1,16 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.components.Btn
+import cc.skysparkle.alata.ui.components.Choice
+import cc.skysparkle.alata.ui.components.tap
 import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.CoverShape
-import androidx.compose.foundation.shape.CircleShape
 import cc.skysparkle.alata.ui.theme.Ph
 import cc.skysparkle.alata.ui.theme.Pill
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,20 +18,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,8 +77,8 @@ fun DevlogsContent(list: List<Devlog>, openDevlog: (Int) -> Unit, following: Boo
                 Text(stringResource(R.string.devlogs), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(R.string.devlogs_sub), style = MaterialTheme.typography.bodyMedium, color = Nx.Muted, modifier = Modifier.padding(top = 2.dp))
                 if (onTab != null) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TabPill(stringResource(R.string.latest), !following) { onTab(false) }
-                    TabPill(stringResource(R.string.from_followed), following) { onTab(true) }
+                    Choice(stringResource(R.string.latest), !following) { onTab(false) }
+                    Choice(stringResource(R.string.from_followed), following) { onTab(true) }
                 }
             }
         }
@@ -94,20 +88,13 @@ fun DevlogsContent(list: List<Devlog>, openDevlog: (Int) -> Unit, following: Boo
 }
 
 @Composable
-private fun TabPill(t: String, on: Boolean, click: () -> Unit) {
-    Text(t, style = MaterialTheme.typography.labelLarge, color = if (on) Nx.Text else Nx.Muted,
-        modifier = Modifier.clip(Pill).background(if (on) Nx.Soft else androidx.compose.ui.graphics.Color.Transparent)
-            .border(1.dp, if (on) Nx.Line2 else androidx.compose.ui.graphics.Color.Transparent, Pill).clickable(onClick = click).padding(horizontal = 12.dp, vertical = 8.dp))
-}
-
-@Composable
 private fun DevlogRow(d: Devlog, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().padding(vertical = 6.dp).clip(CardShape).background(Nx.Panel).clickable(onClick = onClick).padding(12.dp),
     ) {
         Art(d.game.artUrl ?: d.game.coverUrl, Modifier.width(112.dp).aspectRatio(315f / 250f), CoverShape)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(d.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(d.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(byLine(d), style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             val ex = d.points.takeIf { it.isNotEmpty() }?.joinToString(" • ") ?: d.excerpt
             if (ex.isNotBlank()) Text(ex, style = MaterialTheme.typography.bodyMedium, color = Nx.Text.copy(alpha = .85f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
@@ -176,7 +163,7 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit, openD
                     Text(stringResource(R.string.get_game, d.game.title), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (d.game.tagline.isNotBlank()) Text(d.game.tagline, style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Button(shape = Pill, onClick = { openGame(d.game.slug) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
+                Btn(onClick = { openGame(d.game.slug) }) {
                     Text(stringResource(R.string.open))
                 }
             }
@@ -204,7 +191,7 @@ fun DevlogContent(d: Devlog, back: () -> Unit, openGame: (String) -> Unit, openD
 private fun NeighbourCard(r: cc.skysparkle.alata.data.DevlogRef?, label: String, end: Boolean, modifier: Modifier, open: (Int) -> Unit) {
     if (r == null) { Spacer(modifier); return }
     Column(
-        modifier.clip(CoverShape).background(Nx.Panel).clickable { open(r.id) }.padding(12.dp),
+        modifier.tap(Nx.Panel, rest = 20.dp, pressed = 10.dp) { open(r.id) }.padding(14.dp),
         horizontalAlignment = if (end) Alignment.End else Alignment.Start,
     ) {
         Text(if (end) "$label →" else "← $label", style = MaterialTheme.typography.labelMedium, color = Nx.Muted)

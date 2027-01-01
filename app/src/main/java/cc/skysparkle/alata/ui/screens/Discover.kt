@@ -3,17 +3,10 @@ package cc.skysparkle.alata.ui.screens
 import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.IconShape
 import cc.skysparkle.alata.ui.theme.Ph
-import cc.skysparkle.alata.ui.theme.Pill
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,8 +16,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,12 +27,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -55,12 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cc.skysparkle.alata.R
@@ -68,7 +56,6 @@ import cc.skysparkle.alata.data.Devlog
 import cc.skysparkle.alata.data.Game
 import cc.skysparkle.alata.data.Genre
 import cc.skysparkle.alata.data.Home
-import cc.skysparkle.alata.data.TagGroup
 import cc.skysparkle.alata.ui.Load
 import cc.skysparkle.alata.ui.LocalApp
 import cc.skysparkle.alata.ui.components.Art
@@ -81,8 +68,16 @@ import cc.skysparkle.alata.ui.rememberLoad
 import cc.skysparkle.alata.ui.theme.Nx
 import kotlinx.coroutines.launch
 import cc.skysparkle.alata.ui.components.Logo
-import cc.skysparkle.alata.ui.components.PlayChip
-import cc.skysparkle.alata.ui.components.Wing
+import cc.skysparkle.alata.ui.components.Choice
+import cc.skysparkle.alata.ui.components.FigureLink
+import cc.skysparkle.alata.ui.components.TextBtn
+import cc.skysparkle.alata.ui.components.Tone
+import cc.skysparkle.alata.ui.components.tap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import cc.skysparkle.alata.ui.components.ItchRow
 import cc.skysparkle.alata.ui.components.PlayFeatureRow
 import cc.skysparkle.alata.ui.components.PlayHeader
@@ -139,11 +134,9 @@ fun DiscoverContent(
 ) {
     val hidden = remember(h) { mutableStateListOf<Int>() }
     val open = a.openGame
-    // на крыле — сначала игра недели и выбор редакции, затем подборка, популярное и новинки
-    val wing = remember(h) { (listOfNotNull(h.gameOfWeek?.game) + h.featured + h.forYou + h.topCharts + h.fresh + h.updated).distinctBy { it.id } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "top") { TopBar(a, avatar, name, signedIn, kind, wing) }
-        item(key = "chips") { ShortcutChips(h.genres, a) }
+        item(key = "top") { TopBar(a, avatar, name, signedIn, kind) }
+        item(key = "chips") { FigureRail(h.genres, a) }
         item(key = "updates") { UpdatesCard() }
         if (h.featured.isEmpty() && h.fresh.isEmpty()) {
             item { Empty(stringResource(if (kind == "app") R.string.empty_apps else R.string.empty_games)) }
@@ -189,20 +182,22 @@ fun DiscoverContent(
 
 @Composable
 private fun Section(title: String, subtitle: String? = null, more: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    Column(Modifier.padding(top = 22.dp)) {
+    Column(Modifier.padding(top = 26.dp)) {
         PlayHeader(title, subtitle, more)
         Spacer(Modifier.height(6.dp))
         content()
     }
 }
 
-/** Ряд чипов под шапкой: топ-чарты, новинки, обновлённые, Android и жанры */
+/** Ряд фигур под приветствием, как на сайте: топ-чарты, новинки, обновлённые, проверка и жанры */
 @Composable
-private fun ShortcutChips(genres: List<Genre>, a: DiscoverActions) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { PlayChip(stringResource(R.string.top_charts), Ph.Leaderboard, a.openTop) }
-        item { PlayChip(stringResource(R.string.review_queue), Ph.VerifiedUser, a.openReview) }
-        items(genres.filter { it.key != "other" }, key = { it.key }) { g -> PlayChip(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
+private fun FigureRail(genres: List<Genre>, a: DiscoverActions) {
+    val links = listOf(
+        Triple(stringResource(R.string.top_charts), Ph.Leaderboard, a.openTop), Triple(stringResource(R.string.sort_new), Ph.AutoAwesome) { a.openBrowse("new", "") },
+        Triple(stringResource(R.string.sort_updated), Ph.Refresh) { a.openBrowse("updated", "") }, Triple(stringResource(R.string.review_queue), Ph.VerifiedUser, a.openReview),
+    ) + genres.filter { it.key != "other" }.map { g -> Triple(genreName(g.key), genreIcon(g.key)) { a.openGenre(g.key) } }
+    LazyRow(Modifier.padding(top = 20.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(links) { i, (text, icon, open) -> FigureLink(text, icon, i, open) }
     }
 }
 
@@ -220,14 +215,10 @@ private fun InterestPicker(genres: List<cc.skysparkle.alata.data.Genre>, done: (
         Text(stringResource(R.string.interests_title), style = MaterialTheme.typography.titleMedium)
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             genres.take(12).forEach { g ->
-                FilterPill(g.name.pick(lang).ifBlank { g.key }, g.key in picked) { if (g.key in picked) picked -= g.key else picked += g.key }
+                Choice(g.name.pick(lang).ifBlank { g.key }, g.key in picked, onPanel = true) { if (g.key in picked) picked -= g.key else picked += g.key }
             }
         }
-        Text(
-            stringResource(R.string.interests_go), style = MaterialTheme.typography.labelLarge, color = if (picked.isEmpty()) Nx.Muted else Nx.OnAccent,
-            modifier = Modifier.padding(top = 14.dp).clip(Pill).background(if (picked.isEmpty()) Nx.Soft else Nx.Accent)
-                .clickable(enabled = picked.isNotEmpty()) { done(picked.toList()) }.padding(horizontal = 18.dp, vertical = 10.dp),
-        )
+        TextBtn(stringResource(R.string.interests_go), Modifier.padding(top = 14.dp), Tone.Accent, enabled = picked.isNotEmpty(), height = 44.dp) { done(picked.toList()) }
     }
 }
 
@@ -243,57 +234,57 @@ private fun RecsPrompt(enable: () -> Unit) {
             Text(stringResource(R.string.recs_prompt_title), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.recs_prompt_text), style = MaterialTheme.typography.bodySmall, color = Nx.Muted)
         }
-        Text(
-            stringResource(R.string.turn_on), style = MaterialTheme.typography.labelLarge, color = Nx.OnAccent,
-            modifier = Modifier.clip(Pill).background(Nx.Accent).clickable(onClick = enable).padding(horizontal = 14.dp, vertical = 8.dp),
-        )
+        TextBtn(stringResource(R.string.turn_on), tone = Tone.Accent, onClick = enable)
     }
 }
 
 @Composable
-private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean, kind: String = "game", wing: List<Game> = emptyList()) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+private fun TopBar(a: DiscoverActions, avatar: String?, name: String, signedIn: Boolean, kind: String = "game") {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Logo()
             Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Nx.Panel).then(if (signedIn) Modifier.border(1.5.dp, Nx.Accent, CircleShape) else Modifier).clickable(onClick = a.openAccount),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (signedIn) cc.skysparkle.alata.ui.components.Avatar(avatar, name, 36.dp)
-                else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Text, modifier = Modifier.size(20.dp))
+            Box(Modifier.size(44.dp).tap(if (signedIn) Nx.Sec else Nx.Panel, pressed = 14.dp, onClick = a.openAccount), contentAlignment = Alignment.Center) {
+                if (signedIn) cc.skysparkle.alata.ui.components.Avatar(avatar, name, 38.dp)
+                else Icon(Ph.Person, stringResource(R.string.account), tint = Nx.Text, modifier = Modifier.size(21.dp))
             }
         }
-        Hero(greeting(name.takeIf { signedIn }), stringResource(if (kind == "app") R.string.hello_apps else R.string.hello_games), wing, a.openGame)
-        Row(
-            Modifier.padding(top = 10.dp).fillMaxWidth().height(50.dp).clip(Pill).background(Nx.Panel)
-                .border(1.dp, Nx.Line, Pill).clickable(onClick = a.openSearch).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Ph.Search, null, tint = Nx.Muted, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.search_hint), color = Nx.Muted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 10.dp))
+        Hero(greeting(name.takeIf { signedIn }), stringResource(if (kind == "app") R.string.hello_apps else R.string.hello_games), a.openSearch)
+    }
+}
+
+private val CoverFrame = RoundedCornerShape(56.dp, 28.dp, 96.dp, 28.dp)
+private val HelloFrame = RoundedCornerShape(28.dp, 96.dp, 28.dp, 28.dp)
+
+/** Обложка и приветствие с поиском — те же две фигуры, что на главной сайта */
+@Composable
+private fun Hero(title: String, sub: String, search: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        val w = maxWidth
+        if (w >= 560.dp) Row(Modifier.fillMaxWidth().height(300.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Hello(title, sub, search, Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(28.dp, 28.dp, 28.dp, 96.dp))
+            Cover(Modifier.weight(1.25f).fillMaxHeight(), RoundedCornerShape(96.dp, 28.dp, 56.dp, 28.dp))
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // на низком экране обложка ниже, чтобы поиск и разделы были видны сразу
+            Cover(Modifier.fillMaxWidth().height(minOf(w / 1.3f, (LocalConfiguration.current.screenHeightDp * .31f).dp)), CoverFrame)
+            Hello(title, sub, search, Modifier.fillMaxWidth(), HelloFrame)
         }
     }
 }
 
-/** Приветствие и крыло: каждое перо — игра, нажатие открывает её */
 @Composable
-private fun Hero(title: String, sub: String, wing: List<Game>, open: (String) -> Unit) {
-    val measurer = rememberTextMeasurer()
-    val big = MaterialTheme.typography.headlineMedium
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth >= 560.dp
-        val wingW = if (wide) 250.dp else (maxWidth * .54f).coerceAtMost(200.dp)
-        // самое длинное слово должно поместиться целиком — иначе уменьшаем заголовок
-        val room = with(LocalDensity.current) { (maxWidth - wingW).toPx() }
-        val word = remember(title, big) { title.split(' ').maxOf { measurer.measure(it, big, softWrap = false).size.width } }
-        val k = (room / (word + 1)).coerceIn(.55f, 1f)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (wide) 48.dp else 0.dp)) {
-            Column(Modifier.weight(1f, fill = !wide)) {
-                Text(title, style = big.copy(fontSize = big.fontSize * k, lineHeight = big.lineHeight * k), maxLines = 4, overflow = TextOverflow.Ellipsis)
-                Text(sub, color = Nx.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-            }
-            Wing(wing, open, Modifier.width(wingW))
+private fun Cover(modifier: Modifier, shape: RoundedCornerShape) =
+    Image(painterResource(R.drawable.cover), null, modifier.clip(shape), contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.72f))
+
+@Composable
+private fun Hello(title: String, sub: String, search: () -> Unit, modifier: Modifier, shape: RoundedCornerShape) {
+    Column(modifier.clip(shape).background(Nx.Sec).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.Center) {
+        // у правого верхнего угла большое скругление: заголовок туда не заходит
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = Nx.OnSec, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 40.dp))
+        Text(sub, color = Nx.OnSec, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+        Row(Modifier.padding(top = 18.dp).fillMaxWidth().height(54.dp).tap(Nx.Panel, pressed = 16.dp, onClick = search).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Ph.Search, null, tint = Nx.Text, modifier = Modifier.size(22.dp))
+            Text(stringResource(R.string.search_hint), color = Nx.Muted, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }
@@ -326,13 +317,10 @@ private fun UpdatesCard() {
             Text(pluralStringResource(R.plurals.updates_ready, outdated.size, outdated.size), style = MaterialTheme.typography.titleSmall)
             Text(outdated.take(2).joinToString { it.title } + if (outdated.size > 2) " +${outdated.size - 2}" else "", style = MaterialTheme.typography.bodySmall, color = Nx.Muted, maxLines = 1)
         }
-        Text(
-            stringResource(R.string.update_all), style = MaterialTheme.typography.labelLarge, color = Nx.OnAccent,
-            modifier = Modifier.clip(Pill).background(Nx.Accent).clickable {
-                val list = outdated; outdated = emptyList()
-                scope.launch { list.forEach { runCatching { cc.skysparkle.alata.data.Updates.update(app, it) } } }
-            }.padding(horizontal = 16.dp, vertical = 10.dp),
-        )
+        TextBtn(stringResource(R.string.update_all), tone = Tone.Accent) {
+            val list = outdated; outdated = emptyList()
+            scope.launch { list.forEach { runCatching { cc.skysparkle.alata.data.Updates.update(app, it) } } }
+        }
     }
 }
 
@@ -385,7 +373,7 @@ fun TopContent(chart: String, onChart: (String) -> Unit, list: List<Game>?, erro
             IconButton(onClick = back) { Icon(Ph.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.top_charts), style = MaterialTheme.typography.titleLarge)
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(charts) { (k, l) -> FilterPill(l, chart == k) { onChart(k) } }
         }
         when {

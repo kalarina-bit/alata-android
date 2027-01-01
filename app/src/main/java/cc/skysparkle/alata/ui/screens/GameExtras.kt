@@ -1,5 +1,11 @@
 package cc.skysparkle.alata.ui.screens
 
+import cc.skysparkle.alata.ui.components.Btn
+import cc.skysparkle.alata.ui.components.Tone
+import cc.skysparkle.alata.ui.components.InputField
+import cc.skysparkle.alata.ui.components.Full
+import cc.skysparkle.alata.ui.components.tap
+import cc.skysparkle.alata.ui.theme.FieldShape
 import cc.skysparkle.alata.ui.theme.CardShape
 import cc.skysparkle.alata.ui.theme.IconShape
 import cc.skysparkle.alata.ui.theme.TagShape
@@ -35,14 +41,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,8 +107,8 @@ fun eventKind(k: String): String = stringResource(
 
 /** Подсветка карточки события: мягкое свечение, пульс или бегущая рамка («сияние») */
 @Composable
-fun Modifier.glow(kind: String, color: Color, radius: Dp = 18.dp): Modifier {
-    if (kind == "none") return this.border(1.dp, Nx.Line, RoundedCornerShape(radius))
+fun Modifier.glow(kind: String, color: Color, radius: Dp = 24.dp): Modifier {
+    if (kind == "none") return this
     val t = rememberInfiniteTransition(label = "glow")
     val pulse by t.animateFloat(.35f, .9f, infiniteRepeatable(tween(1300), RepeatMode.Reverse), label = "pulse")
     val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "angle")
@@ -156,8 +157,8 @@ fun EventCard(e: GameEvent, width: Dp = 300.dp, onClick: () -> Unit) {
                 Text(e.game.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 e.game.rating?.let { Text(String.format(java.util.Locale.ROOT, "%.1f ★", it), style = MaterialTheme.typography.labelSmall, color = Nx.Muted) }
             }
-            Text(stringResource(R.string.open), style = MaterialTheme.typography.labelLarge, color = Nx.Text,
-                modifier = Modifier.clip(Pill).background(Nx.Soft).padding(horizontal = 16.dp, vertical = 9.dp))
+            Text(stringResource(R.string.open), style = MaterialTheme.typography.labelLarge, color = Nx.OnSec,
+                modifier = Modifier.clip(Pill).background(Nx.Sec).padding(horizontal = 16.dp, vertical = 9.dp))
         }
     }
 }
@@ -173,8 +174,8 @@ fun EventsRow(events: List<GameEvent>, open: (GameEvent) -> Unit) {
 @Composable
 fun EventBanner(e: GameEvent, modifier: Modifier = Modifier) {
     val glowColor = remember(e.glowColor) { parseColor(e.glowColor) }
-    Row(modifier.fillMaxWidth().glow(e.glow, glowColor, 18.dp).clip(CardShape).background(Nx.Panel).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        e.posterUrl?.let { Art(it, Modifier.width(110.dp).aspectRatio(2f), Pill) }
+    Row(modifier.fillMaxWidth().glow(e.glow, glowColor).clip(CardShape).background(Nx.Panel).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        e.posterUrl?.let { Art(it, Modifier.width(110.dp).aspectRatio(2f), IconShape) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text("${eventKind(e.kind)} · ${eventTimeLeft(e)}", style = MaterialTheme.typography.labelSmall, color = Nx.Muted)
             Text(e.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -188,7 +189,7 @@ fun EventBanner(e: GameEvent, modifier: Modifier = Modifier) {
 fun SponsoredLabel(modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.sponsored), style = MaterialTheme.typography.labelSmall,
-        color = Nx.Muted, modifier = modifier.clip(TagShape).border(1.dp, Nx.Line2, TagShape).padding(horizontal = 6.dp, vertical = 3.dp),
+        color = Nx.Muted, modifier = modifier.clip(TagShape).border(1.dp, Nx.Line2, TagShape).padding(horizontal = 7.dp, vertical = 3.dp),
     )
 }
 
@@ -235,9 +236,9 @@ fun BannerCard(p: Promoted, modifier: Modifier = Modifier, onClick: () -> Unit) 
 @Composable
 fun PreregBlock(g: GameDetail, me: Boolean, count: Int, toggle: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        if (me) OutlinedButton(shape = Pill, onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        if (me) Btn(tone = Tone.Tonal, onClick = toggle, modifier = Modifier.fillMaxWidth(), height = 56.dp) {
             Icon(Ph.Check, null, tint = Nx.Text, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregistered), color = Nx.Text)
-        } else Button(shape = Pill, onClick = toggle, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
+        } else Btn(onClick = toggle, modifier = Modifier.fillMaxWidth(), height = 56.dp) {
             Icon(Ph.NotificationsActive, null, modifier = Modifier.size(18.dp)); Text("  " + stringResource(R.string.preregister))
         }
         Text(
@@ -264,15 +265,15 @@ fun TestingCard(
         Text(t.note.ifBlank { stringResource(R.string.testing_hint) }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
-                !signedIn -> OutlinedButton(shape = Pill, onClick = login) { Text(stringResource(R.string.sign_in_to_join), color = Nx.Text) }
+                !signedIn -> Btn(tone = Tone.Tonal, onClick = login) { Text(stringResource(R.string.sign_in_to_join)) }
                 t.me == "active" -> {
-                    if (g.betaApk != null) Button(shape = Pill, onClick = { switchBeta(!usingBeta) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
+                    if (g.betaApk != null) Btn(onClick = { switchBeta(!usingBeta) }) {
                         Text(stringResource(if (usingBeta) R.string.use_release else R.string.use_beta))
                     }
-                    OutlinedButton(shape = Pill, onClick = leave) { Text(stringResource(R.string.leave_testing), color = Nx.Muted) }
+                    Btn(tone = Tone.Tonal, onClick = leave) { Text(stringResource(R.string.leave_testing)) }
                 }
                 t.me == "requested" -> Text(stringResource(R.string.request_pending), style = MaterialTheme.typography.labelLarge, color = Nx.Muted)
-                else -> Button(shape = Pill, onClick = join, colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) {
+                else -> Btn(onClick = join) {
                     Text(stringResource(if (t.mode == "open") R.string.join_beta else R.string.request_access))
                 }
             }
@@ -376,16 +377,12 @@ private fun WriteReview(stars: Int, initial: String, post: (Int, String) -> Unit
     var open by remember { mutableStateOf(initial.isNotBlank()) }
     Column(modifier.fillMaxWidth()) {
         if (!open) Text(stringResource(R.string.write_review), style = MaterialTheme.typography.labelLarge, color = Nx.AccentText,
-            modifier = Modifier.clip(CircleShape).clickable { open = true }.padding(vertical = 8.dp))
+            modifier = Modifier.clip(Pill).clickable { open = true }.padding(horizontal = 12.dp, vertical = 10.dp))
         else {
-            OutlinedTextField(
-                text, { text = it.take(2000) }, placeholder = { Text(stringResource(R.string.review_placeholder)) }, minLines = 3,
-                shape = CardShape, modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Nx.Panel, focusedContainerColor = Nx.Panel, unfocusedBorderColor = Nx.Line2, focusedBorderColor = Nx.Accent, cursorColor = Nx.Accent),
-            )
+            InputField(text, { text = it.take(2000) }, placeholder = stringResource(R.string.review_placeholder), singleLine = false, minLines = 3)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Spacer(Modifier.weight(1f))
-                Button(shape = Pill, onClick = { post(stars, text.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = Nx.Accent, contentColor = Nx.OnAccent)) { Text(stringResource(R.string.post)) }
+                Btn(onClick = { post(stars, text.trim()) }) { Text(stringResource(R.string.post)) }
             }
         }
     }
@@ -410,7 +407,7 @@ fun ReviewCard(r: Review, devName: String, signedIn: Boolean, vote: (Review, Boo
             VotePill(stringResource(R.string.no), r.myVote == false) { vote(r, if (r.myVote == false) null else false) }
         }
         r.reply?.let { rp ->
-            Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(CardShape).background(Nx.Soft).padding(12.dp)) {
+            Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(FieldShape).background(Nx.Hi).padding(14.dp)) {
                 Text("$devName · ${shortDate(rp.date)}", style = MaterialTheme.typography.labelMedium)
                 Text(rp.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
             }
@@ -420,6 +417,6 @@ fun ReviewCard(r: Review, devName: String, signedIn: Boolean, vote: (Review, Boo
 
 @Composable
 private fun VotePill(t: String, on: Boolean, click: () -> Unit) {
-    Text(t, style = MaterialTheme.typography.labelMedium, color = if (on) Nx.OnAccent else Nx.Text,
-        modifier = Modifier.clip(Pill).background(if (on) Nx.Accent else Color.Transparent).border(1.dp, if (on) Nx.Accent else Nx.Line2, Pill).clickable(onClick = click).padding(horizontal = 14.dp, vertical = 4.dp))
+    Text(t, style = MaterialTheme.typography.labelMedium, color = if (on) Nx.OnSec else Nx.Text,
+        modifier = Modifier.tap(if (on) Nx.Sec else Nx.Hi, rest = if (on) Full else 10.dp, pressed = 6.dp, onClick = click).padding(horizontal = 16.dp, vertical = 7.dp))
 }
